@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jeff (xoxide101) — Projects</title>
+  <style>
+    :root { --bg: #0d1117; --card: #161b22; --text: #e6edf3; --dim: #8b949e; --accent: #58a6ff; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 3rem 1rem; }
+    h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+    .sub { color: var(--dim); margin-bottom: 2rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; width: 100%; max-width: 900px; }
+    .card { background: var(--card); border: 1px solid #30363d; border-radius: 8px; padding: 1.25rem; transition: border-color 0.2s; }
+    .card:hover { border-color: var(--accent); }
+    .card h2 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+    .card h2 a { color: var(--accent); text-decoration: none; }
+    .card p { color: var(--dim); font-size: 0.9rem; }
+    footer { margin-top: 3rem; color: var(--dim); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>Jeff / xoxide101</h1>
+  <p class="sub">Craft app suite &amp; projects — testing ground for local Qwen coding sessions</p>
+  <div class="grid" id="repos">
+    <p style="color: var(--dim);">Loading repositories…</p>
+  </div>
+  <footer>Hosted on GitHub Pages · <a href="https://github.com/xoxide101" style="color: var(--accent);">github.com/xoxide101</a></footer>
+  <script>
+    fetch('https://api.github.com/users/xoxide101/repos?sort=pushed&per_page=100')
+      .then(r => r.json())
+      .then(repos => {
+        const grid = document.getElementById('repos');
+        grid.innerHTML = '';
+        repos
+          .filter(r => !r.fork && r.name !== 'xoxide101.github.io')
+          .forEach(r => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `<h2><a href="${r.html_url}">${r.name}</a></h2><p>${r.description || 'No description'}</p>`;
+            grid.appendChild(card);
+          });
+        if (!grid.children.length) grid.innerHTML = '<p style="color: var(--dim);">No public repos yet.</p>';
+      })
+      .catch(() => {
+        document.getElementById('repos').innerHTML = '<p style="color: var(--dim);">Could not load repos.</p>';
+      });
+  </script>
+</body>
+</html>
