@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stroke lab – ABDGCraft</title>
+<style>
+  body { font: 13px system-ui, sans-serif; margin: 0; background: #f6f4f0; color: #222; }
+  header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #2b2118; color: #fff; }
+  header b { font-size: 15px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 8px 12px; background: #fff; border-bottom: 1px solid #ddd; }
+  .bar label { display: flex; gap: 6px; align-items: center; }
+  main { display: grid; grid-template-columns: 260px 1fr; height: calc(100vh - 96px); }
+  #list { overflow: auto; border-right: 1px solid #ddd; background: #fff; }
+  #list div { padding: 3px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #list div:hover { background: #f0ebe3; } #list div.on { background: #2b2118; color: #fff; }
+  #view { overflow: auto; padding: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 6px; text-align: center; font-size: 12px; }
+  .card svg { display: block; background: #fffdf8; }
+  h3 { margin: 14px 0 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header><b>✒ Stroke lab</b><span>line art as strokes, drawn by pens and brushes</span></header>
+<div class="bar">
+  <label title="Which pictures: the line art, or the early colour pictures (colours kept, every outline redrawn with the brush)">Set <select id="set"><option value="line">Line art</option><option value="colour">Colour pictures</option></select></label>
+  <label title="Find a line-art picture by name">Find <input id="q" placeholder="cup, owl, leaf…" style="width:130px"></label>
+  <label title="Brush type: a named mix of tip, stroke and medium (change any part to make your own)">Type <select id="type"></select></label>
+  <label title="Brush shape: the tip that touches the paper">Tip <select id="tipK"></select></label>
+  <label title="Brush medium: what the mark is made of">Medium <select id="medium"></select></label>
+  <label title="Ink colour">Ink <input id="ink" type="color" value="#2a1d14"></label>
+  <label title="Seed: another hand of the same kind (pressure, steadiness and dryness change)">Seed <input id="seed" type="number" min="1" max="999" value="1" style="width:52px"></label>
+  <button id="save" title="Save the big brushed picture as an SVG file">💾 Save SVG</button>
+  <button id="all" title="Every picture of this set (or those matching Find) drawn with this brush; click one to open it">🖼 All of this set</button>
+</div>
+<div class="bar" title="Brush stroke: how the hand moves the tip">
+  <b title="Brush stroke: how the hand moves the tip">Stroke</b>
+  <label title="Angle of a chisel or flat tip, in degrees (0 = flat, 90 = upright)">Angle <input id="angle" type="range" min="0" max="180" value="40"><span id="angleV">40°</span></label>
+  <label title="Tip turns with the stroke (like a brush rolled in the fingers) instead of keeping its angle"><input id="follow" type="checkbox"> Turns</label>
+  <label title="Taper: how long the pen takes to land and lift (0 = blunt ends, 100 = long tapers)">Taper <input id="taper" type="range" min="0" max="100" value="40"><span id="taperV">40</span></label>
+  <label title="Speed: 0 = no effect; + wider where the hand slows (curves); − wider on fast straights (double-click: 0)">Speed <input id="speedFx" type="range" min="-100" max="100" value="0"><span id="speedFxV">0</span></label>
+  <label title="Steadiness: 0 = a steady hand; more = the line drifts a little (1/f, like the Hand slider)">Unsteady <input id="wobble" type="range" min="0" max="100" value="20"><span id="wobbleV">20</span></label>
+  <label title="Size: 0 = normal; − finer, + bigger (double-click: 0)">Size <input id="size" type="range" min="-100" max="100" value="0"><span id="sizeV">0</span></label>
+  <label title="Hold: keeps the original line strong: strokes run a little past their ends, shorter tapers, ends keep some weight (0 = free hand, fades at the ends)">Hold <input id="hold" type="range" min="0" max="100" value="70"><span id="holdV">70</span></label>
+  <label title="Corner: how sharp a turn must be to start a new stroke (smaller = more, shorter strokes)">Corner <input id="corner" type="range" min="25" max="130" value="58"><span id="cornerV">58°</span></label>
+</div>
+<main>
+  <div id="list"></div>
+  <div id="view"></div>
+</main>
+<script src="../abdcraft/border_icons.js"></script>
+<script src="../abdcraft/border_icons2.js"></script>
+<script>window.__colourKeys = Object.keys(window.LAB_ICONS || {});</script>
+<script src="../abdcraft/border_icons_lineart.js"></script>
+<script src="../abdcraft/border_icons_lineart2.js"></script>
+<script src="../abdcraft/abd-strokes-draw.js"></script>
+<script src="../abdcraft/abd-strokes.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), K = 200 / 24, ST = window.ABD_strokes;
+  const dOf = (v) => { const m = [...String(v).matchAll(/\sd="([^"]+)"/g)].map((x) => x[1]); return m.length ? m.join('') : /^M/.test(v) ? v : ''; };
+  const LINE = Object.entries(window.LAB_ICONS || {}).filter(([k]) => /^l(a|2)-/.test(k)).map(([k, v]) => ({ k, l: v[0], g: v[1], d: dOf(v[2]) })).filter((i) => i.d && /^[\sMLZz\d.,-]+$/.test(i.d)).sort((a, b) => a.l.localeCompare(b.l));
+  const COLOUR = (window.__colourKeys || []).map((k) => { const v = window.LAB_ICONS[k]; return v && { k, l: v[0], g: v[1], svg: v[2] }; }).filter(Boolean);   // kept in their first order (the early set)
+  let items = LINE, cur = items.find((i) => i.k === 'la-coffee-1') || items[0];
+  // a colour picture: its fills, plus each drawn line brushed (dark outlines take the Ink colour, coloured lines keep theirs)
+  const pic = (it, sp, gid) => ST.brushPicture(it.svg, sp, Object.assign(opts(gid), { corner: +$('corner').value, key: it.k }));
+  const asStored = (it) => `<g transform="scale(${K})">${it.svg}</g>`;
+  const fill = (sel, obj) => Object.entries(obj).forEach(([k, b]) => { const o = new Option(b.l, k); o.title = b.tip; $(sel).append(o); });
+  fill('type', ST.TYPES); $('type').append(new Option('(your own mix)', 'mix')); fill('tipK', ST.TIPS); fill('medium', ST.MEDIA);
+  const SL = ['angle', 'taper', 'speedFx', 'wobble', 'size', 'hold', 'corner'], unit = { angle: '°', corner: '°' };
+  const show = () => SL.forEach((k) => ($(k + 'V').textContent = $(k).value + (unit[k] || '')));
+  function useType(t) { const T = ST.TYPES[t]; if (!T || T.plain) return; $('tipK').value = T.tipK; $('medium').value = T.medium; $('angle').value = T.angle == null ? 40 : T.angle; $('follow').checked = !!T.follow;
+    $('taper').value = Math.round((T.taper || 0) * 100); $('speedFx').value = Math.round((T.speedFx || 0) * 100); $('wobble').value = Math.round((T.wobble || 0) * 100); show(); }
+  const sizeK = () => { const v = +$('size').value; return v < 0 ? 1 + (v / 100) * 0.6 : 1 + (v / 100) * 1.5; };
+  const spec = () => { const t = $('type').value, T = ST.TYPES[t]; if (T && T.plain) return T;
+    return { tipK: $('tipK').value, medium: $('medium').value, angle: +$('angle').value, follow: $('follow').checked, taper: $('taper').value / 100, speedFx: $('speedFx').value / 100, wobble: $('wobble').value / 100, size: T && t !== 'mix' ? T.size || 1 : 1 }; };
+  const opts = (gid) => ({ ink: $('ink').value, size: sizeK(), seed: +$('seed').value || 1, gid, hold: $('hold').value / 100 });
+  const hue = (i) => `hsl(${(i * 137.508) % 360} 70% 42%)`;
+  function list() { const q = $('q').value.trim().toLowerCase(), L = $('list'); L.replaceChildren();
+    items.filter((i) => !q || i.l.toLowerCase().includes(q) || i.g.toLowerCase().includes(q)).slice(0, 400).forEach((i) => { const d = document.createElement('div'); d.textContent = i.l; d.title = i.l + ' · ' + i.g + ' · ' + i.k; if (i === cur) d.className = 'on'; d.onclick = () => { cur = i; list(); draw(); }; L.append(d); }); }
+  const card = (svg, cap, px, tip) => `<div class="card" title="${(tip || cap).replace(/"/g, '')}"><svg viewBox="0 0 200 200" width="${px}" height="${px}">${svg}</svg>${cap}</div>`;
+  let lastBig = '';
+  function draw() {
+    if (!cur) return;
+    if (cur.svg) { const sp = spec(), t = $('type').value; lastBig = pic(cur, sp, 'big'); const name = t === 'mix' ? 'Your own mix' : ST.TYPES[t].l;
+      let h = `<div class="row">${card(lastBig, `<b>${name}</b> over the colours`, 360)}<div><div class="row">${card(asStored(cur), 'As stored', 170, 'The picture as it is saved: colours with one even outline')}${card(`<g class="nolines"><style>.nolines *{stroke:none!important}</style>${asStored(cur)}</g>`, 'Colours only', 170, 'Just the colours: the lines the brush redraws are taken off')}</div></div></div>`;
+      h += `<h3 title="Each brush type redraws the outlines over the same colours">Every brush type</h3><div class="row">` + Object.entries(ST.TYPES).map(([k, b]) => card(ST.brushPicture(cur.svg, k, Object.assign(opts('t' + k), { corner: +$('corner').value, key: cur.k })), b.l, 140, b.tip)).join('') + '</div>';
+      $('view').innerHTML = h; mapEd(); return; } const sep = ST.separate(cur.d, { k: K, corner: +$('corner').value }), sp = spec(), t = $('type').value, own = ST.ownStrokes(cur.k, K); if (own) sep.strokes = own.map((x) => x.P);
+    lastBig = ST.render(sep.strokes, sp, Object.assign(opts('big'), { keepStart: !!own }));
+    const name = t === 'mix' ? 'Your own mix' : ST.TYPES[t].l, parts = sp.plain ? 'one even line' : `${ST.TIPS[sp.tipK].l} · ${ST.MEDIA[sp.medium].l}`;
+    let h = `<div class="row">${card(lastBig, `<b>${name}</b> — ${parts}`, 360)}<div>`;
+    h += `<div class="row">${card(sep.pieces.map((P) => `<path d="${ST.polyD(P)}" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join(''), 'As stored', 170, 'The picture as it is saved: one even line')}`;
+    h += card(sep.pieces.map((P, i) => `<path d="${ST.polyD(P)}" fill="none" stroke="${hue(i)}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`).join(''), sep.pieces.length + ' pieces as saved', 170, 'Each colour is one piece as the file keeps it (long runs, corners buried inside)');
+    h += card(sep.strokes.map((P, i) => `<path d="${ST.polyD(P)}" fill="none" stroke="${hue(i)}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${P[0][0].toFixed(1)}" cy="${P[0][1].toFixed(1)}" r="2.6" fill="${hue(i)}"/>`).join(''), sep.strokes.length + ' strokes (dot = start)', 170, 'Split where the line turns sharply, and turned to run the way people draw (top → down, left → right). The dot is where the pen lands.') + '</div></div></div>';
+    h += `<h3 title="Each brush type is a mix of a tip, a stroke and a medium">Every brush type</h3><div class="row">` + Object.entries(ST.TYPES).map(([k, b]) => card(ST.render(sep.strokes, k, opts('t' + k)), b.l, 140, b.tip)).join('') + '</div>';
+    const base = sp.plain ? ST.TYPES.brushpen : sp;
+    h += `<h3 title="Every tip with every medium, using the stroke settings above">Tip × medium (with the stroke settings above)</h3><div style="display:grid;grid-template-columns:110px repeat(${Object.keys(ST.MEDIA).length},128px);gap:6px;align-items:center;font-size:12px"><div></div>` + Object.values(ST.MEDIA).map((m) => `<b title="${m.tip}">${m.l}</b>`).join('');
+    for (const [tk, T] of Object.entries(ST.TIPS)) { h += `<b title="${T.tip}">${T.l}</b>`; for (const mk of Object.keys(ST.MEDIA)) h += card(ST.render(sep.strokes, Object.assign({}, base, { tipK: tk, medium: mk, size: 1 }), opts('x' + tk + mk)), '', 120, T.l + ' · ' + ST.MEDIA[mk].l); }
+    $('view').innerHTML = h + '</div>'; mapEd();
+  }
+  $('type').oninput = () => { useType($('type').value); redraw(); };
+  ['tipK', 'medium', 'angle', 'follow', 'taper', 'speedFx', 'wobble'].forEach((id) => $(id).addEventListener('input', () => { show(); $('type').value = 'mix'; redraw(); }));
+  ['ink', 'seed', 'size', 'hold', 'corner'].forEach((id) => $(id).addEventListener('input', () => { show(); redraw(); }));
+  ['size', 'speedFx'].forEach((id) => ($(id).ondblclick = () => { $(id).value = 0; show(); if (id === 'speedFx') $('type').value = 'mix'; draw(); }));
+  // ---- STROKE MAP EDITOR: how the picture is drawn (order, direction, start, pieces); saved per picture, only for the few that need it
+  let ED = null;
+  const autoStrokes = (it) => it.svg ? ST.brushPicture(it.svg, 'brushpen', { key: it.k, corner: +$('corner').value, strokesOnly: true })
+    : (ST.ownStrokes(it.k, K) || ST.separate(it.d, { k: K, corner: +$('corner').value }).strokes.map((P) => ({ P, ink: '#2b2118', sw: 0.9 })));
+  const savedMaps = () => { try { return JSON.parse(localStorage.getItem('abd-stroke-draw') || '{}'); } catch (e) { return {}; } };
+  function mapEd() {
+    if (!ED || ED.k !== cur.k) ED = { k: cur.k, S: autoStrokes(cur).map((x) => ({ P: x.P.map((p) => p.slice()), ink: x.ink, sw: x.sw })), sel: [], mode: '', dirty: false };
+    const has = !!ST.DRAW[cur.k], box = document.createElement('div');
+    box.innerHTML = `<h3 title="The stroke map: how this picture is drawn, stroke by stroke. Most pictures never need one; fix the odd one here">✏ Stroke map — ${has ? '<b>own map</b>' + (savedMaps()[cur.k] ? ' (saved in this browser)' : ' (from the file)') : 'automatic'}${ED.dirty ? ' · <i>changed, not saved</i>' : ''}</h3>
+      <div class="row"><div class="card" style="padding:4px"><svg id="edsv" viewBox="0 0 200 200" width="380" height="380" style="cursor:pointer"></svg><div id="edinfo" style="height:16px"></div></div>
+      <div style="display:flex;flex-direction:column;gap:5px;min-width:190px">
+        <button data-a="flip" title="Turn the selected strokes round: the pen starts at the other end">⇄ Flip direction</button>
+        <button data-a="join" title="Join the two selected strokes into one (their nearest ends meet)">🔗 Join two</button>
+        <button data-a="split" title="Then click on a selected stroke: it is cut in two there">✂ Split at a click</button>
+        <button data-a="start" title="Then click on a closed shape (circle, box): the pen starts there">◉ Start here (closed shapes)</button>
+        <button data-a="up" title="Draw the selected stroke earlier">▲ Earlier</button>
+        <button data-a="down" title="Draw the selected stroke later">▼ Later</button>
+        <button data-a="del" title="Remove the selected strokes (a doubled line, a stray bit)">🗑 Remove</button>
+        <hr style="width:100%;border:0;border-top:1px solid #ddd">
+        <button data-a="save" title="Keep this map for the picture (in this browser) and draw with it">💾 Save map</button>
+        <button data-a="copy" title="Copy the map as a line for abdcraft/abd-strokes-draw.js, so it goes with the app">📋 Copy for the file</button>
+        <button data-a="reset" title="Forget this picture's own map and go back to the automatic strokes">↺ Automatic again</button>
+        <div style="font-size:11px;color:#666;max-width:200px">Click a stroke to pick it · Shift+click to pick more · the dot is where the pen lands, the arrow its way</div>
+      </div></div>`;
+    $('view').prepend(box); paintEd();
+    box.querySelectorAll('button[data-a]').forEach((b) => (b.onclick = () => edAct(b.dataset.a)));
+    $('edsv').onclick = edClick;
+  }
+  function paintEd() {
+    const sv = $('edsv'); if (!sv) return; let h = cur.svg ? `<g opacity=".25" transform="scale(${K})">${cur.svg}</g>` : '';
+    ED.S.forEach((x, i) => { const on = ED.sel.includes(i), c = on ? '#e2231a' : hue(i), P = x.P, m = P[Math.floor(P.length * 0.6)] || P[0], m2 = P[Math.min(P.length - 1, Math.floor(P.length * 0.6) + 2)] || m, a = Math.atan2(m2[1] - m[1], m2[0] - m[0]) * 180 / Math.PI;
+      h += `<path d="${ST.polyD(P)}" data-i="${i}" fill="none" stroke="${c}" stroke-width="${on ? 4.2 : 2.6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${ST.polyD(P)}" data-i="${i}" fill="none" stroke="transparent" stroke-width="10"/>`;
+      h += `<circle cx="${P[0][0].toFixed(1)}" cy="${P[0][1].toFixed(1)}" r="${on ? 4 : 3}" fill="${c}"/><path d="M-3.5,-3 L3.5,0 L-3.5,3z" fill="${c}" transform="translate(${m[0].toFixed(1)} ${m[1].toFixed(1)}) rotate(${a.toFixed(0)})"/>`; });
+    sv.innerHTML = h; $('edinfo').textContent = ED.mode === 'split' ? 'Click where to cut a selected stroke' : ED.mode === 'start' ? 'Click on a closed shape where the pen should start' : `${ED.S.length} strokes · ${ED.sel.length} picked`;
+  }
+  const svgPt = (ev) => { const sv = $('edsv'), p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(sv.getScreenCTM().inverse()); return [p.x, p.y]; };
+  const nearIdx = (P, q) => { let b = 0, bd = Infinity; P.forEach((p, i) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < bd) { bd = d; b = i; } }); return [b, bd]; };
+  function edClick(ev) {
+    const q = svgPt(ev);
+    if (ED.mode === 'split' || ED.mode === 'start') { let best = null; (ED.sel.length ? ED.sel : ED.S.map((_, i) => i)).forEach((i) => { const [j, d] = nearIdx(ED.S[i].P, q); if (!best || d < best.d) best = { i, j, d }; });
+      if (best && best.d < 8) { const x = ED.S[best.i], P = x.P;
+        if (ED.mode === 'split' && best.j > 1 && best.j < P.length - 2) { ED.S.splice(best.i, 1, { ...x, P: P.slice(0, best.j + 1) }, { ...x, P: P.slice(best.j) }); ED.sel = [best.i, best.i + 1]; edDirty(); }
+        if (ED.mode === 'start') { const closed = Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) < 1.5; if (closed) { const Q = P.slice(0, -1); x.P = Q.slice(best.j).concat(Q.slice(0, best.j)); x.P.push(x.P[0].slice()); ED.sel = [best.i]; edDirty(); } else alert('That stroke is not closed: use Flip direction to start it from the other end.'); } }
+      ED.mode = ''; paintEd(); return; }
+    const t = ev.target.closest('[data-i]'); if (!t) { ED.sel = []; paintEd(); return; } const i = +t.dataset.i;
+    ED.sel = ev.shiftKey ? (ED.sel.includes(i) ? ED.sel.filter((v) => v !== i) : ED.sel.concat(i)) : [i]; paintEd();
+  }
+  const edDirty = () => { ED.dirty = true; const h = document.querySelector('#view h3'); if (h && !/changed/.test(h.innerHTML)) h.innerHTML += ' · <i>changed, not saved</i>'; };
+  function edAct(a) {
+    const S = ED.S, sel = ED.sel.slice().sort((x, y) => x - y);
+    if (a === 'flip') { sel.forEach((i) => S[i].P.reverse()); edDirty(); }
+    else if (a === 'join') { if (sel.length !== 2) return alert('Pick exactly two strokes (Shift+click the second).'); const [A, B] = [S[sel[0]].P, S[sel[1]].P], d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+      const opts2 = [[A, B], [A, B.slice().reverse()], [A.slice().reverse(), B], [A.slice().reverse(), B.slice().reverse()]]; let best = opts2[0]; opts2.forEach((o) => { if (d(o[0][o[0].length - 1], o[1][0]) < d(best[0][best[0].length - 1], best[1][0])) best = o; });
+      S[sel[0]] = { ...S[sel[0]], P: best[0].concat(best[1]) }; S.splice(sel[1], 1); ED.sel = [sel[0]]; edDirty(); }
+    else if (a === 'split' || a === 'start') { ED.mode = a; }
+    else if (a === 'up' || a === 'down') { if (sel.length !== 1) return alert('Pick one stroke.'); const i = sel[0], j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= S.length) return; [S[i], S[j]] = [S[j], S[i]]; ED.sel = [j]; edDirty(); }
+    else if (a === 'del') { if (!sel.length) return; sel.reverse().forEach((i) => S.splice(i, 1)); ED.sel = []; edDirty(); }
+    else if (a === 'save') { const M = savedMaps(); M[cur.k] = ST.toMap(S, K); localStorage.setItem('abd-stroke-draw', JSON.stringify(M)); ST.DRAW[cur.k] = M[cur.k]; ED = null; draw(); return; }
+    else if (a === 'copy') { const line = `  ${/^[a-z_$][\w$]*$/i.test(cur.k) ? cur.k : JSON.stringify(cur.k)}: ${JSON.stringify(ST.toMap(S, K))},`; (navigator.clipboard ? navigator.clipboard.writeText(line) : Promise.reject()).then(() => alert('Copied: paste it into abdcraft/abd-strokes-draw.js'), () => prompt('Copy this line into abdcraft/abd-strokes-draw.js', line)); return; }
+    else if (a === 'reset') { const M = savedMaps(); delete M[cur.k]; localStorage.setItem('abd-stroke-draw', JSON.stringify(M)); delete ST.DRAW[cur.k]; if (window.ABD_STROKE_DRAW && window.ABD_STROKE_DRAW[cur.k]) ST.DRAW[cur.k] = window.ABD_STROKE_DRAW[cur.k]; ED = null; draw(); return; }
+    paintEd();
+  }
+  let galleryOn = false, gTok = 0;
+  function gallery() {   // every picture (or the Find matches) with the current brush, drawn a few at a time so the page stays live
+    galleryOn = true; const q = $('q').value.trim().toLowerCase(), L = items.filter((i) => !q || i.l.toLowerCase().includes(q) || i.g.toLowerCase().includes(q)), tok = ++gTok, sp = spec(), corner = +$('corner').value;
+    $('view').innerHTML = `<h3 title="Click a picture to open it in the big view">${L.length} ${items === COLOUR ? 'colour' : 'line-art'} pictures — ${sp.plain ? 'Plain SVG line' : ($('type').value === 'mix' ? 'your own mix' : ST.TYPES[$('type').value].l)} <button id="back" title="Back to the single picture">✕ Back</button></h3><div id="grid" class="row"></div>`;
+    $('back').onclick = () => { galleryOn = false; draw(); }; const G = $('grid'); let n = 0;
+    const step = () => { if (tok !== gTok) return; const t0 = performance.now(); while (n < L.length && performance.now() - t0 < 30) { const it = L[n++], c = document.createElement('div');
+        c.className = 'card'; c.title = it.l + ' · ' + it.g; c.style.cursor = 'pointer'; c.innerHTML = `<svg viewBox="0 0 200 200" width="110" height="110">${it.svg ? pic(it, sp, 'g' + n) : (() => { const own = ST.ownStrokes(it.k, K); return ST.render(own ? own.map((x) => x.P) : ST.separate(it.d, { k: K, corner }).strokes, sp, Object.assign(opts('g' + n), { keepStart: !!own })); })()}</svg><div style="width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.l.replace(/ \(line art( \d+)?\)/, '')}</div>`;
+        c.onclick = () => { cur = it; galleryOn = false; list(); draw(); window.scrollTo(0, 0); }; G.append(c); }
+      if (n < L.length) setTimeout(step, 0); };
+    step(); }
+  $('all').onclick = gallery;
+  $('set').oninput = () => { items = $('set').value === 'colour' ? COLOUR : LINE; cur = items[0]; list(); redraw(); };
+  const redraw = () => (galleryOn ? gallery() : draw());
+  $('q').oninput = list;
+  $('save').onclick = () => { const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1200" height="1200">${lastBig}</svg>`, a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a.download = cur.k + '-' + $('type').value + '.svg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  $('type').value = 'brushpen'; useType('brushpen'); list(); draw();
+})();
+</script>
+</body>
+</html>

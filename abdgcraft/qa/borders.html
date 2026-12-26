@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ABDGCraft – border check (every object as strip, corner and centre piece)</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css">
+<style>
+  body { margin: 0; font: 13px system-ui, "Segoe UI", sans-serif; background: #e7eaf0; color: var(--abdg-ink); }
+  header { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; background: var(--abdg-head); color: var(--abdg-head-ink); }
+  header b { font-size: 13px; font-weight: 600; } header small { color: #aab3c0; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 8px; background: var(--abdg-rib); border-bottom: 1px solid var(--abdg-rib-line); }
+  #bar button, #bar select { height: 28px; padding: 0 10px; border: 1px solid var(--abdg-field-line); border-radius: 5px; background: #fff; font: 13px system-ui; color: var(--abdg-ink); cursor: pointer; }
+  #bar button:hover { background: var(--abdg-hover); border-color: var(--abdg-hover-line); }
+  #bar button.pri { background: var(--abdg-accent); border-color: var(--abdg-accent); color: #fff; }
+  #rep { margin: 8px; padding: 8px 10px; background: #fff; border: 1px solid var(--abdg-rib-line); border-radius: 6px; white-space: pre-wrap; font: 12px/1.5 ui-monospace, Consolas, monospace; display: none; }
+  #rep .ok { color: #15803d; } #rep .bad { color: #b91c1c; }
+  #sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; padding: 8px; }
+  .fr { background: #fff; border: 1px solid var(--abdg-rib-line); border-radius: 6px; padding: 4px; text-align: center; font-size: 11.5px; color: var(--abdg-ink2); }
+  .fr svg { width: 100%; height: auto; display: block; } .fr b { color: var(--abdg-ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<header><b>Border check</b><small>every object made into a strip, a matching corner and a centre piece, then put together as a whole border</small></header>
+<div id="bar">
+  <button class="pri" id="run" title="Every object, in colour, black and white and one ink: made into a strip (From one art), a corner (Ornament 4) and a centre piece (From one art, round); each checked as vector, using the object, and not too heavy. Then every Graph strip setting is checked for seamless joins">Run all checks</button>
+  <label title="Which section’s objects to show as whole borders">Section <select id="sec"></select></label>
+  <label title="How each object is used: repeated along the band, or the band a Graph strip with the object only at the corners and in the middle">As <select id="as"><option value="motif">Strip from the object</option><option value="graph">Graph strip + object</option></select></label>
+  <label title="Colour, black and white, or one ink">Look <select id="mode"><option value="colour">Colour</option><option value="bw">Black and white</option><option value="one">One ink</option></select></label>
+  <button id="graphs" title="The six Graph strips (rolling wheel, guilloché, Fourier, figure eights, beats, petal row) as whole borders">Graph strips</button>
+</div>
+<div id="rep"></div>
+<div id="sheet"></div>
+<script src="../artgen/artgen-host.js"></script>
+<script src="../abdcraft/border_icons.js"></script>
+<script src="../abdcraft/border_icons2.js"></script>
+<script src="../abdcraft/border_icons_lineart.js"></script>
+<script src="../abdcraft/border_icons_lineart2.js"></script>
+<script src="../abdcraft/border_icons_artist.js"></script>
+<script src="../abdcraft/abd-data.js"></script>
+<script src="../abdcraft/craft-colors.js"></script>
+<script src="../abdcraft/abd-packs.js"></script>
+<script src="../abdcraft/abd-vector.js"></script>
+<script src="../abdcraft/abd-picedit.js"></script>
+<script src="../abdcraft/abd-repo.js"></script>
+<script src="../abdcraft/abd-artist.js"></script>
+<script src="../abdcraft/abd-geo.js"></script>
+<script src="../abdcraft/abd-strokes.js"></script>
+<script src="../abdcraft/abd-shapes-nature.js"></script>
+<script src="../abdcraft/abd-shapes-plants.js"></script>
+<script src="../abdcraft/abd-shapes-xmas.js"></script>
+<script src="../abdcraft/abd-shapes-sweets.js"></script>
+<script src="../abdcraft/abd-shapes-occasions.js"></script>
+<script src="../abdcraft/abd-shapes-paws.js"></script>
+<script src="../abdcraft/abd-shapes-compass.js"></script>
+<script src="../abdcraft/abd-shapes-dividers.js"></script>
+<script src="../abdcraft/abd-shapes-fills.js"></script>
+<script src="../abdcraft/abd-shapes-office.js"></script>
+<script src="../abdcraft/abd-shapes-network.js"></script>
+<script src="../abdcraft/abd-shapes-desk.js"></script>
+<script src="../abdcraft/abd-shapes-harvest.js"></script>
+<script src="../abdcraft/abd-objkit.js"></script>
+<script src="../abdcraft/abd-shapes-turned.js"></script>
+<script src="../abdcraft/abd-shapes-orbs.js"></script>
+<script src="../abdcraft/abd-shapes-gems.js"></script>
+<script src="../abdcraft/abd-shapes-wings.js"></script>
+<script src="../abdcraft/abd-shapes-sea.js"></script>
+<script src="../abdcraft/abd-shapes-bakery.js"></script>
+<script src="../abdcraft/abd-shapes-party.js"></script>
+<script src="../abdcraft/abd-shapes-buildings.js"></script>
+<script src="../abdcraft/abd-shapes-space.js"></script>
+<script src="../abdcraft/paintings/index.js"></script>
+<script src="../abdcraft/abd-shapes-painting.js"></script>
+<script src="../abdcraft/abd-shapes-leaves.js"></script>
+<script src="../abdcraft/abd-shapes-geometry.js"></script>
+<script src="../abdcraft/abd-presets.js"></script>
+<script src="../abdcraft/abd-picvary.js"></script>
+<script src="../abdcraft/abd-generate.js"></script>
+<script src="../abdcraft/abd-pack.js"></script>
+<script src="../abdcraft/abd-listing.js"></script>
+<script>
+'use strict';
+(function () {
+  const G = ABD_geo, $ = (id) => document.getElementById(id), P = new DOMParser();
+  const svgOf = (a) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${a.vb.join(' ')}">${a.body}</svg>`;
+  const valid = (a) => { const s = svgOf(a); return P.parseFromString(s, 'image/svg+xml').querySelector('parsererror') ? 0 : s.length; };
+  const COL = ['#2453c7', '#8e4ec6', '#0f766e', '#b45309', '#be123c', '#1d2330'];
+  const GRAPHS = ['Rolling wheel', 'Guilloché', 'Fourier', 'Figure eights', 'Beats', 'Petal row'];
+  const gv = (k, more) => ({ kind: (k - 1) / 5 * 200 - 100, ...(more || {}) });   // Graph curve k (1…6) as a zero-centred slider value
+
+  // one object → its three border pieces (the same chain as the Shape maker’s ✦ All from it)
+  function pieces(fam, mode, as, col, seed) {
+    const d = G.make({ kind: 'deco', fam, v: {}, seed, mode }), src = G.borderSrc({ fam, v: {}, seed, mode }); src.box = inkBox(src);   // the same hand-off as ✦ Border from it
+    const k = 1 + (Math.abs(seed) % 6), sv = as === 'graph' ? { fam: 'graph', v: gv(k) } : { fam: 'motif', v: { link: 34 }, src };
+    return { d, src,
+      seg: G.make({ kind: 'seg', ...sv, col }),
+      cor: G.make({ kind: 'corner', fam: 'match', v: { orn: 100 }, col, seg: sv, dz: { fam: 'radial', v: {}, src }, src }),
+      dz: G.make({ kind: 'design', fam: 'radial', v: {}, col, src }) };
+  }
+
+  // the art's ink (not its empty canvas), as the Shape maker measures it before using it
+  const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); host.setAttribute('style', 'position:absolute;left:-9999px;width:200px;height:200px'); document.body.append(host);
+  function inkBox(src) { host.setAttribute('viewBox', src.vb.join(' ')); host.innerHTML = src.body; try { const b = host.getBBox(); if (b.width > 1 && b.height > 1) return [b.x, b.y, b.width, b.height]; } catch (e) { /* use the canvas */ } return undefined; }
+  function famsOfSection(id) { const s = (ABD_gen.sections() || []).find((x) => x.id === id); if (!s) return [];
+    const out = []; Object.entries(s.subjects).forEach(([sub, list]) => list.forEach((e) => { if (G.shapes[e] || (G.W === undefined && false)) out.push([sub, e]); })); return out; }
+
+  function show(list) { const sh = $('sheet'); sh.textContent = ''; let i = 0;
+    const step = () => { const t0 = performance.now(); while (i < list.length && performance.now() - t0 < 40) { const [title, seg, cor, dz] = list[i++]();
+        const c = document.createElement('div'); c.className = 'fr'; c.innerHTML = G.frameSvg(seg, cor, dz) + `<b>${title}</b>`; sh.append(c); }
+      if (i < list.length) requestAnimationFrame(step); };
+    step(); }
+
+  function sectionSheet() { const mode = $('mode').value, as = $('as').value;
+    show(famsOfSection($('sec').value).map(([sub, f], n) => () => { const p = pieces(f, mode, as, COL[n % COL.length], 3 + n);
+      return [`${sub} · ${(G.shapes[f] || {}).l || f}`, p.seg, p.cor, p.dz]; })); }
+  function graphSheet() { const L = [];
+    for (let k = 1; k <= 6; k++) [0, 100].forEach((sh, j) => L.push(() => { const v = gv(k, { shape: sh - 50 * j, strands: j ? 60 : 0 }), col = COL[k - 1];
+      return [`Graph · ${GRAPHS[k - 1]}${j ? ' (more)' : ''}`, G.make({ kind: 'seg', fam: 'graph', v, col }), G.make({ kind: 'corner', fam: 'match', v: {}, col, seg: { fam: 'graph', v }, dz: { fam: 'spiro', v: {} } }), G.make({ kind: 'design', fam: 'spiro', v: { small: k * 20 - 70 }, col })]; }));
+    show(L); }
+
+  // every object × every look, and every Graph setting: the report
+  async function runAll() { const rep = $('rep'); rep.style.display = 'block'; rep.textContent = 'Checking…'; await new Promise((r) => setTimeout(r, 30));
+    const fams = Object.keys(G.shapes), bad = [], t0 = performance.now(); let ok = 0, worst = [0, ''];
+    for (const f of fams) for (const mode of ['colour', 'bw', 'one']) { try { const p = pieces(f, mode, 'motif', '#2453c7', 7), L = [p.d, p.seg, p.cor, p.dz].map(valid);
+        if (L.some((x) => !x)) bad.push(`${f} (${mode}): not valid SVG`); else if (!p.seg.usesSrc || !p.dz.usesSrc || !p.cor.refs) bad.push(`${f} (${mode}): a piece does not use the object`); else ok++;
+        const r = Math.max(...L.slice(1)) / L[0]; if (r > worst[0]) worst = [r, f]; } catch (e) { bad.push(`${f} (${mode}): ${e.message}`); } }
+    const seams = []; let gn = 0;
+    for (let k = 1; k <= 6; k++) for (const n of [-100, -50, 0, 50, 100]) for (const sh of [-100, 0, 100]) for (const st of [-100, 0, 100]) for (const rails of [-100, 0]) { gn++;
+      const a = G.make({ kind: 'seg', fam: 'graph', v: gv(k, { n, shape: sh, strands: st, rails }), col: '#000' });
+      P.parseFromString(svgOf(a), 'image/svg+xml').querySelectorAll('path').forEach((pa) => { const d = pa.getAttribute('d'); if (/H200$/.test(d)) return;
+        const nums = d.match(/-?[\d.]+/g).map(Number), x0 = nums[0], y0 = nums[1], x1 = nums[nums.length - 2], y1 = nums[nums.length - 1];
+        if (Math.abs(x0) > 0.02 || Math.abs(x1 - 200) > 0.02 || Math.abs(y0 - y1) > 0.02) seams.push(`${GRAPHS[k - 1]} periods ${n} shape ${sh} strands ${st}: starts ${x0},${y0}, ends ${x1},${y1}`); }); }
+    const s = ((performance.now() - t0) / 1000).toFixed(1);
+    rep.innerHTML = `<span class="${bad.length ? 'bad' : 'ok'}">Objects: ${ok} of ${fams.length * 3} good (${fams.length} objects × colour, black and white, one ink → strip, corner, centre piece)</span>\n`
+      + (bad.length ? bad.slice(0, 40).map((b) => `<span class="bad">  ✗ ${b}</span>`).join('\n') + '\n' : '')
+      + `Heaviest piece: ${worst[0].toFixed(1)} × its object (${worst[1]}); each piece holds the object once and refers to it\n`
+      + `<span class="${seams.length ? 'bad' : 'ok'}">Graph strips: ${gn} settings, ${seams.length ? seams.length + ' joins off' : 'every line joins seamlessly (same height at both ends of the repeat)'}</span>\n`
+      + seams.slice(0, 20).map((b) => `<span class="bad">  ✗ ${b}</span>`).join('\n') + `\n(${s} s)`;
+    window.QA = { ok, total: fams.length * 3, bad, seams: seams.length, graphs: gn, worst }; }
+
+  const secs = (ABD_gen.sections() || []).filter((s) => famsOfSection(s.id).length);
+  $('sec').innerHTML = secs.map((s) => `<option value="${s.id}">${s.name} (${famsOfSection(s.id).length})</option>`).join('');
+  $('sec').value = secs.some((s) => s.id === 'geometry') ? 'geometry' : (secs[0] || {}).id;
+  ['sec', 'as', 'mode'].forEach((id) => $(id).addEventListener('change', sectionSheet));
+  $('run').onclick = runAll; $('graphs').onclick = graphSheet;
+  const q = new URLSearchParams(location.search); if (q.get('sec')) $('sec').value = q.get('sec'); if (q.get('as')) $('as').value = q.get('as'); if (q.get('mode')) $('mode').value = q.get('mode');
+  if (q.get('view') === 'graphs') graphSheet(); else sectionSheet();
+  if (q.get('run')) runAll();
+})();
+</script>
+<script src="../shared/abdg-suite.js"></script>
+</body>
+</html>

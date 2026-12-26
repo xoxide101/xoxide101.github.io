@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art generator – PluginsCraft</title>
+<style>
+  body{margin:0;font:13px system-ui,sans-serif;color:var(--abdg-ink,#1d2330);background:#e7eaf0}
+  header{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;background:var(--abdg-head,#2b313b);color:var(--abdg-head-ink,#e8ecf2)}
+  header b{font-size:13px;font-weight:600}header small{color:#aab3c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ag-bar{display:flex;flex-wrap:wrap;gap:8px;padding:6px 8px;background:var(--abdg-rib,#f7f8fa);border-bottom:1px solid var(--abdg-rib-line,#d9dde4)}
+  .ag-grp{display:flex;flex-direction:column;border:1px solid #e3e6ee;border-radius:8px;padding:6px 8px 2px;background:#fff}
+  .ag-items{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1}
+  .ag-gl{font-size:11px;color:#6b7280;text-align:center;margin-top:3px}
+  .ag-btn{height:30px;padding:0 12px;border:1px solid var(--abdg-field-line,#c9cedb);border-radius:5px;background:#fff;cursor:pointer;font:13px system-ui;color:var(--abdg-ink,#1d2330)}.ag-btn:hover{background:var(--abdg-hover,#e6ebf4);border-color:var(--abdg-hover-line,#c9d5ec)}
+  #ag-info{padding:8px 14px;color:#4b5563}
+  #ag-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;padding:0 14px 20px}
+  .ag-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid #e3e6ee;border-radius:8px;background:#fff;cursor:pointer;height:150px}
+  .ag-tile svg{flex:1;min-height:0;width:100%}.ag-tile span{font-size:11px;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #ag-rib{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;padding:5px 10px;background:var(--abdg-rib,#f7f8fa);border-bottom:1px solid var(--abdg-rib-line,#d9dde4);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  #ag-rib .rg{display:flex;flex-direction:column;border:1px solid #e3e6ee;border-radius:7px;padding:3px 6px 1px;background:#fff}#ag-rib .ri{display:flex;gap:4px;align-items:center;flex:1}
+  #ag-rib .rl{font-size:10.5px;color:#6b7280;text-align:center}#ag-rib button{height:26px;padding:0 9px;border:1px solid #c9cedb;border-radius:5px;background:#fff;cursor:pointer;font:12.5px system-ui}#ag-rib button:disabled{opacity:.45;cursor:default}
+  #ag-rib .sel{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;font-size:12px;color:#374151;padding:0 6px}#ag-rib .sel svg{width:34px;height:34px;border:1px solid #e3e6ee;border-radius:5px;background:#fff}
+  #ag-status{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:16px;align-items:center;height:24px;padding:0 10px;background:var(--abdg-head,#2b313b);color:var(--abdg-head-ink,#e8ecf2);font:12px system-ui}#ag-status span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body{padding-bottom:26px}.ag-tile.on{outline:2px solid var(--abdg-accent,#2453c7);outline-offset:1px}
+  .ag-tile:hover{border-color:var(--abdg-accent,#2453c7)}.ag-err{color:#b91c1c;font-size:11px}
+  /* 2026-12-26 formal layout: menu bar, two compact ribbon bands (tools · sections in 3 rows), zoom in the status bar */
+  #ag-menus{display:flex;gap:2px}#ag-menus button{height:26px;padding:0 10px;border:0;border-radius:4px;background:none;color:inherit;font:13px system-ui;cursor:pointer}#ag-menus button:hover,#ag-menus button.on{background:rgba(255,255,255,.16)}
+  .ag-drop{position:fixed;z-index:900;min-width:230px;padding:4px;background:#fff;border:1px solid #cfd5e1;border-radius:7px;box-shadow:0 8px 24px rgba(0,0,0,.18)}.ag-drop button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;border-radius:4px;background:none;font:12.5px system-ui;cursor:pointer;color:#1d2330}.ag-drop button:hover{background:var(--abdg-hover,#e6ebf4)}.ag-drop hr{border:0;border-top:1px solid #e3e6ee;margin:3px 4px}
+  #ag-ribbon{background:var(--abdg-rib,#f7f8fa);border-bottom:1px solid var(--abdg-rib-line,#d9dde4)}body.ag-noribbon #ag-ribbon{display:none}
+  #ag-bar{display:flex;flex-wrap:nowrap;gap:6px;padding:5px 8px 3px;border:0;background:none;overflow-x:auto;align-items:stretch}
+  #ag-sec{padding:0 8px 5px;overflow-x:auto}
+  .ag-grp{padding:3px 6px 1px;border-radius:7px;flex:0 0 auto}.ag-gl{font-size:10.5px;margin-top:1px}
+  .ag-col{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}.ag-col .ag-grp{flex:1}.ag-col .ag-items{gap:4px}
+  .ag-make .ag-items{display:grid;grid-template-columns:repeat(3,62px);grid-auto-rows:40px;gap:4px}
+  .ag-big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;border:1px solid var(--abdg-field-line,#c9cedb);border-radius:6px;background:#fff;cursor:pointer;font:10.5px system-ui;color:var(--abdg-ink,#1d2330);line-height:1.1}
+  .ag-big .ic{font-size:17px;line-height:1}.ag-big:hover,.ag-kinds:hover{background:var(--abdg-hover,#e6ebf4);border-color:var(--abdg-hover-line,#c9d5ec)}
+  .ag-make .ag-kinds{height:auto!important;padding:2px 3px!important;font:10.5px system-ui!important;white-space:normal;line-height:1.1;border-radius:6px}
+  #ag-bar .abd-genticks{grid-template-rows:repeat(4,auto);gap:0 8px;font-size:11px;padding:0 2px}#ag-bar .abd-genticks input{width:12px;height:12px}
+  #ag-bar .abd-genopt{gap:3px 8px;padding:1px 2px 0}#ag-bar .ag-btn{height:24px;padding:0 9px;font-size:12px}
+  #ag-bar input[type=range]{height:14px}
+  header b{white-space:nowrap}
+  #ag-bar [data-g="Art style & shape"] .abd-genticks,#ag-bar [data-g="Overlay effects"] .abd-genticks{grid-template-rows:repeat(5,auto)}
+  #ag-sec{display:flex;gap:6px;align-items:stretch}#ag-sec .ag-grp{flex:0 0 auto}#ag-sec .ag-secs{flex:1 1 auto;min-width:190px;overflow:hidden}#ag-sec{overflow-x:auto}
+  #ag-sec [data-g="Options"] .ag-items{display:grid;grid-template-columns:auto auto;gap:3px 8px;align-content:center}#ag-sec [data-g="Options"] .abd-genopt{display:contents}#ag-sec [data-g="Options"] label{display:flex;gap:5px;align-items:center;font:11.5px system-ui;color:#3b4150}#ag-sec [data-g="Options"] select{max-width:120px}
+  #ag-sec [data-g="Saving"] .ag-items > *{display:grid;grid-template-columns:auto auto;gap:3px 8px;font:11.5px system-ui}
+  #ag-sec [data-g="Maths"] .ag-items{justify-content:center}#ag-sec .ag-big{width:58px;height:44px}
+  #ag-bar [data-g="Art style & shape"] input[type=range],#ag-bar [data-g="Overlay effects"] input[type=range]{width:56px}
+  #ag-bar [data-g="Art style & shape"] .abd-genopt{gap:2px 6px}#ag-bar [data-g="Overlay effects"] label{font-size:11px}
+  .ag-row{display:flex;gap:4px}.ag-row .ag-grp{flex:1}.ag-row .ag-big{height:30px;flex-direction:row;gap:4px;padding:0 8px;font-size:11.5px}.ag-row .ag-big .ic{font-size:14px}
+  .ag-make .ag-items{grid-template-columns:repeat(3,58px)}
+  .ag-secs{display:flex;flex-direction:column}.ag-secs .ag-items{align-items:stretch}.ag-secs .abd-pick{align-items:stretch}
+  .ag-secs .abd-gen{grid-template-rows:repeat(3,30px);grid-auto-columns:30px;gap:2px}
+  .ag-secs .abd-gen > *{width:30px!important;height:30px!important}
+  body:not(.ag-pick) #ag-info{display:none}
+  #ag-status{gap:0}#ag-status .sl{display:flex;gap:16px;flex:1;min-width:0;align-items:center}
+  .ag-zoom{display:flex;gap:4px;align-items:center;margin-left:12px}.ag-zoom button{height:18px;min-width:22px;padding:0 5px;border:1px solid rgba(255,255,255,.25);border-radius:4px;background:rgba(255,255,255,.08);color:inherit;font:11px system-ui;cursor:pointer}.ag-zoom button:hover{background:rgba(255,255,255,.2)}
+  .ag-zoom input{width:120px;height:12px;accent-color:#9bb6ff}.ag-zoom .zv{min-width:46px;text-align:right}
+</style>
+<link rel="stylesheet" href="../shared/abdg-theme.css">
+</head>
+<body>
+<header><b>🎨 Art generator</b><nav id="ag-menus" role="menubar" aria-label="Menus"></nav><small>shapes, flowers, occasions, hearts and every picture, in styles and colours · packs of SVG, PNG and JPG with the maths · to ClipArtCraft</small></header>
+<div id="ag-ribbon"><div id="ag-bar"></div><div id="ag-sec"></div></div>
+<div id="ag-info"></div>
+<div id="ag-rib" role="toolbar" aria-label="Edit and modify the selected piece"></div>
+<div id="ag-gal"></div>
+<div id="ag-status" role="status"></div>
+<!-- the generator, from the border designer’s folder (one copy) -->
+<script src="artgen-host.js"></script>
+<script src="../abdcraft/border_icons.js"></script>
+<script src="../abdcraft/border_icons2.js"></script>
+<script src="../abdcraft/border_icons_lineart.js"></script>
+<script src="../abdcraft/border_icons_lineart2.js"></script>
+<script src="../abdcraft/border_icons_artist.js"></script>
+<script src="../abdcraft/abd-data.js"></script>
+<script src="../abdcraft/clipart-picker.js"></script>
+<script src="../abdcraft/craft-colors.js"></script>
+<script src="../abdcraft/craft-color-tool.js"></script>
+<script src="../abdcraft/abd-packs.js"></script>
+<script src="../abdcraft/abd-styles.js"></script>
+<script src="../abdcraft/abd-fit.js"></script>
+<script src="../abdcraft/abd-vector.js"></script>
+<script src="../shared/abdg-editor.js?v=20261226-e2"></script>
+<script src="../shared/abdg-dialogs.js?v=20261226-d1"></script>
+<script src="../shared/abdg-geotools.js"></script>
+<script src="../abdcraft/abd-picedit.js"></script>
+<script src="../abdcraft/abd-repo.js"></script>
+<script src="../abdcraft/abd-import.js"></script>
+<script src="../abdcraft/abd-artist.js"></script>
+<script src="../abdcraft/abd-geo.js"></script>
+<script src="../abdcraft/abd-strokes.js"></script>
+<script src="../abdcraft/abd-shapes-nature.js"></script>
+<script src="../abdcraft/abd-shapes-plants.js"></script>
+<script src="../abdcraft/abd-shapes-xmas.js"></script>
+<script src="../abdcraft/abd-shapes-sweets.js"></script>
+<script src="../abdcraft/abd-shapes-occasions.js"></script>
+<script src="../abdcraft/abd-shapes-paws.js"></script>
+<script src="../abdcraft/abd-shapes-compass.js"></script>
+<script src="../abdcraft/abd-shapes-dividers.js"></script>
+<script src="../abdcraft/abd-shapes-fills.js"></script>
+<script src="../abdcraft/abd-shapes-office.js"></script>
+<script src="../abdcraft/abd-shapes-network.js"></script>
+<script src="../abdcraft/abd-shapes-desk.js"></script>
+<script src="../abdcraft/abd-shapes-harvest.js"></script>
+<script src="../abdcraft/abd-objkit.js"></script>
+<script src="../abdcraft/abd-shapes-turned.js"></script>
+<script src="../abdcraft/abd-shapes-orbs.js"></script>
+<script src="../abdcraft/abd-shapes-gems.js"></script>
+<script src="../abdcraft/abd-shapes-wings.js"></script>
+<script src="../abdcraft/abd-shapes-sea.js"></script>
+<script src="../abdcraft/abd-shapes-bakery.js"></script>
+<script src="../abdcraft/abd-shapes-party.js"></script>
+<script src="../abdcraft/abd-shapes-buildings.js"></script>
+<script src="../abdcraft/abd-shapes-space.js"></script>
+<script src="../abdcraft/paintings/index.js"></script>
+<script src="../abdcraft/abd-shapes-painting.js"></script>
+<script src="../abdcraft/abd-shapes-leaves.js"></script>
+<script src="../abdcraft/abd-shapes-geometry.js"></script>
+<script src="../abdcraft/abd-presets.js"></script>
+<script src="../abdcraft/abd-picvary.js"></script>
+<script src="../abdcraft/abd-generate.js"></script>
+<script src="../abdcraft/abd-pack.js"></script>
+<script src="../abdcraft/abd-listing.js"></script>
+<script src="../abdcraft/abd-originals.js"></script>
+<script src="../abdcraft/abd-maths.js"></script>
+<script src="artgen.js"></script>
+<script src="../shared/abdg-suite.js"></script>
+<script src="../shared/abdg-source.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# the user's own test pictures: server only
+abdcraft/abd-testpics.js
+# art packs (purchased/stock art): server only
+abdcraft/packs/
+*.local.php
+*.bak-*
+# built databases (rebuild with qa/art-db.py)
+data/
+__pycache__/
+
+# famous paintings: data files (48 MB) and cleaned SVG masters live in data/paintings; rebuild with qa/paintings-clean.py, deploy to the server
+abdcraft/paintings/
+qa/_tmp-paint/

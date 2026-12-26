@@ -1,0 +1,38 @@
+{
+  "about": "Art quality review (user request 2026-12-25): every picture master looked at one at a time; weak ones remade. Order: coloured pictures, then formula shape families, then line art.",
+  "coloured_pictures": {
+    "count": 385,
+    "seen": "0-384 (qa/review.html, load order)",
+    "remade": {
+      "groundhog": "artist master (REBUILT, 2026-12-25)",
+      "partypopper": "artist master",
+      "cupcake": "artist master",
+      "snowman": "artist master",
+      "paw": "artist master",
+      "creditcard": "artist master",
+      "handshake": "artist master",
+      "bird": "redrawn 2026-12-26 (songbird on a branch)",
+      "dove": "redrawn 2026-12-26 (wings up, olive branch)",
+      "cornucopia": "redrawn 2026-12-26 (wicker horn, fruit spilling)"
+    },
+    "ok": "all others: consistent emoji-style clip art"
+  },
+  "shape_families": {
+    "seen": "planet (space): Venus, Uranus, Pluto, Makemake, Io, Europa, Ganymede remade 2026-12-26; hand: 16 gestures seen, thumbs up/down enlarged",
+    "remade": {
+      "planet/Pluto": "big heart (Tombaugh Regio + Sputnik Planitia), Cthulhu, dark north",
+      "planet/Io": "sulphur mottling, dark poles, calderas, Pele ring",
+      "planet/Europa": "great-circle double-ridge cracks, chaos patches",
+      "planet/Ganymede": "dark regions, grooved terrain, ray craters, frosty pole",
+      "planet/Makemake": "blotchy methane ice, soft cap",
+      "planet/Venus": "cloud bands + sideways Y",
+      "planet/Uranus": "polar haze, faint bands"
+    },
+    "still_weak": [
+      "hand: fist bump face-on (13), praying (14), handshake (15) read poorly as formula shapes (artist masters exist as pictures)"
+    ]
+  },
+  "line_art": {
+    "seen": "none yet"
+  }
+}

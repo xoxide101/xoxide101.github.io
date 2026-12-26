@@ -1,0 +1,42 @@
+/* ABDGCraft: one look for every part (ABDCraft, Art generator, GeoCraft).
+   The colours are ABDCraft's own (its heading bar, menu row, ribbon, menus and status bar), so the three parts
+   read as one app. Change a colour here and every part follows. */
+:root {
+  --abdg-head: #2b313b;        /* the dark heading bar at the very top */
+  --abdg-head-ink: #e8ecf2;
+  --abdg-head-line: #4a525e;
+  --abdg-menu: #f3f5f8;        /* the menu row (File, Edit… and the ribbon tabs) */
+  --abdg-menu-line: #e1e5eb;
+  --abdg-rib: #f7f8fa;         /* the ribbon */
+  --abdg-rib-line: #d9dde4;
+  --abdg-grp-line: #dde1e7;
+  --abdg-cap: #7a8294;         /* small captions under ribbon groups */
+  --abdg-ink: #1d2330;
+  --abdg-ink2: #3b4352;
+  --abdg-muted: #6f7890;
+  --abdg-hover: #e6ebf4;
+  --abdg-hover-line: #c9d5ec;
+  --abdg-on: #dbe6fd;          /* a button that is switched on */
+  --abdg-on-line: #9fb9ef;
+  --abdg-on-ink: #173a91;
+  --abdg-accent: #2453c7;      /* the one accent: selected tabs, main buttons, slider thumbs */
+  --abdg-accent2: #8e4ec6;     /* the second accent, used only in the mark */
+  --abdg-panel: #ffffff;
+  --abdg-panel-line: #c9cedb;
+  --abdg-field: #ffffff;
+  --abdg-field-line: #c9cedb;
+  --abdg-sec: #f7f8fa;
+  --abdg-status: #3b3f8f;      /* the status bar at the bottom */
+  --abdg-status-ink: #eef0ff;
+  --abdg-shadow: 0 8px 26px rgba(0, 0, 0, .18);
+  --abdg-font: 13px/1.35 system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+/* the suite switcher: ABDG mark + Borders · Components · Drafting, in each part's top bar */
+.abdg-suite { display: inline-flex; align-items: center; gap: 2px; margin: 0 6px 0 2px; flex: none; font: 600 11.5px/1 system-ui, "Segoe UI", sans-serif; }
+.abdg-suite .abdg-mark { font: 800 11px/1 system-ui; letter-spacing: .06em; padding: 4px 7px; border-radius: 6px; color: #fff; text-decoration: none;
+  background: linear-gradient(135deg, var(--abdg-accent2), var(--abdg-accent)); margin-right: 4px; }
+.abdg-suite a.abdg-part { color: var(--abdg-head-ink); opacity: .78; text-decoration: none; padding: 4px 8px; border-radius: 5px; white-space: nowrap; }
+.abdg-suite a.abdg-part:hover { opacity: 1; background: rgba(255, 255, 255, .12); }
+.abdg-suite a.abdg-part.on { opacity: 1; background: rgba(255, 255, 255, .18); box-shadow: inset 0 -2px 0 #8ab0ff; }
+.abdg-suite .abdg-sep { width: 1px; height: 16px; background: var(--abdg-head-line); margin: 0 4px; }

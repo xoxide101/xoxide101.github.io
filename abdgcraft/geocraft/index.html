@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeoCraft — Geometric Drawing &amp; Shape Experimentation Studio</title>
+<style>
+  :root {
+    --bg: #313945;
+    --bar: #38424f;
+    --panel: #323b47;
+    --line: #4b5768;
+    --ink: #eef2f7;
+    --muted: #b0bccb;
+    --teal: #077568;
+    --teal-hi: #0d9488;
+    --teal-soft: #7dd3fc;
+    --meas-blue: #60a5fa;
+    --meas-purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font: 12px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; background: #e2e6ed; color: #1d2330; }
+
+  /* Craft Suite 4-Tier Header: 26px Menu + 28px Tab Strip + 92px Visual Ribbon + 28px Contextual Selection Bar = 174px */
+  #gc-ribbon-wrap {
+    position: fixed; top: 0; left: 0; right: 0; height: 174px; z-index: 500;
+    background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column;
+  }
+  #gc-menubar {
+    height: 26px; display: flex; align-items: center; gap: 2px; padding: 0 10px;
+    background: #29303a; border-bottom: 1px solid #434e5e; font-size: 11.5px;
+  }
+  .gc-mbtn {
+    height: 22px; padding: 0 9px; border: 0; border-radius: 4px; background: transparent;
+    color: #dbe4ef; font: 600 11.5px/1 inherit; cursor: pointer;
+  }
+  .gc-mbtn:hover, .gc-mbtn.on { background: #414d5e; color: #fff; }
+  #gc-menu-pop {
+    position: fixed; z-index: 960; background: #2f3743; border: 1px solid #818cf8; border-radius: 7px;
+    padding: 4px; min-width: 195px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42); display: none;
+  }
+  .gc-mitem {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    padding: 6px 10px; border: 0; border-radius: 4px; background: transparent;
+    color: #eef2f7; font: 500 11.5px/1.2 inherit; cursor: pointer; text-align: left;
+  }
+  .gc-mitem:hover { background: var(--teal); }
+  .gc-msep { height: 1px; background: #475569; margin: 4px 2px; }
+  #gc-ruler-readout {
+    font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 800; color: #0f172a;
+    background: linear-gradient(180deg, #cdd5df, #b4becb); border: 1.5px solid #64748b; border-radius: 5px; padding: 2px 10px;
+    cursor: pointer; white-space: nowrap; letter-spacing: 0.01em;
+  }
+
+  #gc-tab-strip {
+    height: 28px; display: flex; align-items: center; gap: 4px; padding: 0 10px;
+    background: #2e3642; border-bottom: 1px solid #455162; overflow-x: auto; scrollbar-width: none;
+  }
+  #gc-tab-strip::-webkit-scrollbar { display: none; }
+  .gc-brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; color: #fff; margin-right: 8px; white-space: nowrap; }
+  .gc-brand svg { width: 17px; height: 17px; flex: none; }
+  .gc-rtab {
+    height: 24px; padding: 0 11px; border: 0; border-radius: 5px 5px 0 0; margin-top: 4px;
+    background: transparent; color: #94a3b8; font: 600 11.5px/1 inherit; cursor: pointer; white-space: nowrap;
+    border-bottom: 2px solid transparent;
+  }
+  .gc-rtab:hover { color: #e2e8f0; background: #202730; }
+  .gc-rtab.on { color: #fff; background: var(--bar); border-bottom-color: var(--teal-hi); }
+
+  #gc-rib-shell {
+    position: relative; height: 92px; background: var(--bar); display: flex; align-items: stretch;
+  }
+  .gc-rib-scroll {
+    width: 20px; flex: none; border: 0; background: #2c3440; color: #cbd5e1;
+    font: 700 13px/1 system-ui; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    z-index: 2;
+  }
+  .gc-rib-scroll:hover { background: #3f4b5c; color: #fff; }
+  .gc-rib-scroll.l { border-right: 1px solid #455162; }
+  .gc-rib-scroll.r { border-left: 1px solid #455162; }
+  #gc-rib-pane {
+    flex: 1; height: 92px; background: var(--bar); display: flex; align-items: stretch; gap: 8px;
+    padding: 5px 8px 4px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth;
+  }
+  #gc-rib-pane::-webkit-scrollbar { display: none; }
+  .gc-grp {
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 1px 10px 1px 2px; border-right: 1px solid #4b5768; flex: none;
+  }
+  .gc-grp:last-child { border-right: 0; }
+  .gc-grp-row { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+  .gc-grp-cap { font-size: 9.5px; font-weight: 700; color: #9fb0c6; text-align: center; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; line-height: 1.1; }
+
+  .gc-btn {
+    height: 28px; padding: 0 8px; border-radius: 5px; border: 1px solid #526175;
+    background: #424d5c; color: #eef2f7; font: 600 11px/1 inherit; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .gc-btn svg.gc-ic { width: 16px; height: 16px; flex: none; stroke: currentColor; }
+  .gc-btn.tile {
+    height: 62px; min-width: 58px; padding: 5px 7px; flex-direction: column; justify-content: center; gap: 4px;
+    font-size: 10.5px; line-height: 1.1; text-align: center;
+  }
+  .gc-btn.tile svg.gc-ic { width: 26px; height: 26px; }
+  .gc-btn.media-tile {
+    height: 29px; padding: 2px 7px; gap: 6px;
+  }
+  .gc-btn.media-tile .gc-swatch-svg { width: 34px; height: 16px; border-radius: 3px; flex: none; border: 1px solid #5a697e; }
+  .gc-btn:hover { background: #4d5a6c; border-color: #7c8da3; }
+  .gc-btn.pri { background: var(--teal); border-color: var(--teal-hi); color: #fff; }
+  .gc-btn.pri:hover { background: var(--teal-hi); }
+  .gc-btn.sm { height: 22px; padding: 0 7px; font-size: 10.5px; }
+  .gc-sel, .gc-num {
+    height: 28px; padding: 0 6px; border-radius: 4px; border: 1px solid #526175;
+    background: #272f3a; color: #eef2f7; font: 600 11px/1 inherit;
+  }
+  .gc-num { width: 52px; }
+  .gc-in-lbl { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; color: #d5dfeb; white-space: nowrap; }
+
+  /* Floating & Left/Right Anchorable Shape Lab Drawer (hovers cleanly above everything + width & height resizable!) */
+  #gc-lab {
+    position: fixed; top: 204px; left: 46px; width: 346px; min-width: 280px; max-width: 560px; max-height: calc(100vh - 236px); min-height: 200px;
+    z-index: 620; background: #2f3743; color: #eef2f7; border: 1px solid #818cf8;
+    border-radius: 9px; box-shadow: 0 16px 42px rgba(0, 0, 0, 0.42);
+    display: flex; flex-direction: column; overflow: hidden; resize: both;
+  }
+  #gc-subbar {
+    height: 28px; background: #2c3440; border-top: 1px solid #485466;
+    display: flex; align-items: center; gap: 6px; padding: 0 10px;
+    font-size: 11px; color: #dbe4ef; overflow-x: auto; scrollbar-width: none;
+  }
+  #gc-subbar::-webkit-scrollbar { display: none; }
+  .gc-sub-sep { width: 1px; height: 16px; background: #4b5768; flex: none; }
+  .gc-sub-pill {
+    font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #93c5fd;
+    background: #232a34; border: 1px solid #475569; border-radius: 4px; padding: 2px 7px; white-space: nowrap;
+  }
+  .gc-sub-num {
+    width: 48px; height: 21px; padding: 0 4px; border-radius: 4px; border: 1px solid #526175;
+    background: #222933; color: #eef2f7; font: 600 10.5px/1 ui-monospace, Consolas, monospace;
+  }
+  .gc-sub-col { width: 22px; height: 20px; border: 1px solid #64748b; border-radius: 3px; padding: 0; background: none; cursor: pointer; }
+  #gc-statusbar {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 28px; z-index: 510;
+    background: #28303b; color: #d5dfeb; border-top: 1px solid #485466;
+    display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 11px;
+  }
+  .gc-st-badge {
+    background: #077568; color: #fff; font-weight: 700; font-size: 10.5px;
+    padding: 2px 8px; border-radius: 4px; white-space: nowrap;
+  }
+  .gc-st-meta { color: #b6c4d6; white-space: nowrap; font-size: 10.5px; }
+  #gc-st-hint { flex: 1; color: #9fb0c6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; font-size: 10.5px; }
+  #gc-st-coords {
+    font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; font-weight: 800; color: #0f172a;
+    background: linear-gradient(180deg, #cdd5df, #b4becb); border: 1px solid #64748b; border-radius: 4px; padding: 1px 8px;
+    white-space: nowrap;
+  }
+  #gc-st-zoom-sl { width: 82px; accent-color: #60a5fa; cursor: pointer; }
+  #gc-lab.dock-left { left: 70px !important; /* clear of the 44px tool strip + the wall-tab rail (geom-dock.js LEFT_EDGE + 26) */ right: auto !important; top: 204px !important; height: calc(100vh - 238px); border-radius: 0 9px 9px 0; border-left: 3px solid #60a5fa; }
+  #gc-lab.dock-right { right: 26px !important; /* clear of the right wall-tab rail */ left: auto !important; top: 204px !important; height: calc(100vh - 238px); border-radius: 9px 0 0 9px; border-right: 3px solid #a78bfa; }
+  #gc-lab.hidden { display: none; }
+  #gc-lab.minimized { width: 244px; height: auto !important; max-height: 36px; border-radius: 9px; }
+  #gc-lab.minimized.dock-left { border-radius: 0 9px 9px 0; }
+  #gc-lab.minimized.dock-right { border-radius: 9px 0 0 9px; }
+  #gc-lab.minimized .gc-tabs, #gc-lab.minimized .gc-lab-body { display: none; }
+  .gc-hd-acts .gc-btn.sm.on { background: #077568; border-color: #0d9488; color: #fff; }
+  .gc-lab-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 7px 10px; background: #272e38; border-bottom: 1px solid #475569; cursor: move;
+  }
+  .gc-lab-hd strong { font-size: 12px; color: var(--teal-soft); white-space: nowrap; }
+  .gc-hd-acts { display: flex; align-items: center; gap: 4px; }
+  .gc-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 3px; background: #1c232d; border-bottom: 1px solid #364150; flex: none; }
+  .gc-tab {
+    height: 24px; border: 1px solid #334050; border-radius: 4px; background: #252d39; color: #b6c4d6;
+    font: 600 10px/1 inherit; cursor: pointer; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .gc-tab:hover { background: #313c4b; color: #fff; }
+  .gc-tab.on { color: #fff; border-color: var(--teal-hi); background: var(--teal); }
+  .gc-lab-body { padding: 9px; overflow-y: auto; overflow-x: hidden; display: grid; gap: 8px; flex: 1; align-content: start; }
+  .gc-sec, .gc-field, .gc-grid2, .gc-grid3 { min-width: 0; }
+  .gc-field { display: grid; gap: 3px; font-size: 11px; color: #cbd5e1; }
+  .gc-field .row { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .gc-field .val { font-family: ui-monospace, Consolas, monospace; color: var(--teal-soft); font-size: 11px; }
+  .gc-field input[type="range"] { width: 100%; accent-color: var(--teal-hi); margin: 0; }
+  .gc-field select, .gc-field input[type="number"] {
+    width: 100%; min-width: 0; height: 26px; border-radius: 5px; border: 1px solid #3c4858; background: #14191f; color: #f8fafc; padding: 0 6px; font: 500 11px/1 inherit;
+  }
+  .gc-prev {
+    height: 118px; background: #ffffff; border-radius: 6px; border: 1px solid #3c4858;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .gc-prev svg { width: 108px; height: 108px; }
+  .gc-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .gc-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .gc-sec { padding: 8px; background: #242b35; border: 1px solid #333e4d; border-radius: 6px; display: grid; gap: 7px; }
+  .gc-sec-t { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--teal-soft); }
+  /* Compact Lower-Right Line Weight Dialog (attached above status bar, minimizable & draggable) */
+  #gc-lw-dlg {
+    position: fixed; right: 12px; bottom: 34px; width: 222px; z-index: 615;
+    background: #2b3340; color: #eef2f7; border: 1px solid #60a5fa; border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; overflow: hidden;
+    font: 11px system-ui;
+  }
+  #gc-lw-dlg.minimized .gc-lw-body { display: none; }
+  #gc-lw-dlg.minimized { width: 176px; }
+  .gc-lw-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 5px 8px; background: #222933; border-bottom: 1px solid #475569; cursor: move;
+  }
+  .gc-lw-hd strong { font-size: 11px; color: #93c5fd; white-space: nowrap; }
+  .gc-lw-badge {
+    font: 700 10px ui-monospace, Consolas, monospace; color: #0f172a;
+    background: linear-gradient(180deg, #d8e0ea, #bcc7d6); border: 1px solid #64748b;
+    border-radius: 4px; padding: 1px 5px; white-space: nowrap;
+  }
+  .gc-lw-body { padding: 7px 8px; display: grid; gap: 6px; }
+  .gc-lw-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+  .gc-lw-pre {
+    height: 24px; border-radius: 4px; border: 1px solid #4d5b6e; background: #364150; color: #e2e8f0;
+    font: 700 10px/1 ui-monospace, Consolas, monospace; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; padding: 2px;
+  }
+  .gc-lw-pre:hover { background: #48566a; border-color: #93c5fd; }
+  .gc-lw-pre.on { background: var(--teal); border-color: var(--teal-hi); color: #fff; }
+  .gc-lw-bar { width: 70%; border-radius: 2px; background: currentColor; }
+  body.gc-wireframe #vdoc path, body.gc-wireframe #vdoc circle, body.gc-wireframe #vdoc rect, body.gc-wireframe #vdoc polygon { fill: none !important; stroke: #1d2330 !important; stroke-opacity: 0.92 !important; }
+  .gc-toast {
+    position: fixed; bottom: 34px; left: 50%; transform: translateX(-50%); z-index: 9999;
+    background: #0f172a; color: #f8fafc; border: 1px solid var(--teal-hi);
+    padding: 6px 14px; border-radius: 18px; font: 600 12px/1.3 inherit;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); pointer-events: none; opacity: 0; transition: opacity 0.18s;
+  }
+  .gc-toast.show { opacity: 1; }
+</style>
+<link rel="stylesheet" href="../shared/abdg-theme.css">
+<link rel="stylesheet" href="../shared/abdg-theme-geo.css">
+</head>
+<body>
+  <header id="gc-ribbon-wrap">
+    <div id="gc-menubar">
+      <div class="gc-brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="1.8" stroke-linejoin="round">
+          <polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/>
+          <circle cx="12" cy="12" r="4.2" stroke="#ffffff"/>
+          <line x1="12" y1="2" x2="12" y2="22" stroke-opacity="0.5"/>
+        </svg>
+        <span>GeoCraft</span>
+      </div>
+      <button type="button" class="gc-mbtn" data-menu="file">File</button>
+      <button type="button" class="gc-mbtn" data-menu="edit">Edit</button>
+      <button type="button" class="gc-mbtn" data-menu="select">Select</button>
+      <button type="button" class="gc-mbtn" data-menu="view">View</button>
+      <button type="button" class="gc-mbtn" data-menu="arrange">Arrange</button>
+      <span style="width:1px;height:15px;background:#4b5768;margin:0 4px"></span>
+      <button type="button" class="gc-btn sm" id="gc-top-undo" title="Undo (Ctrl+Z)" style="height:21px;padding:0 8px">↶ Undo</button>
+      <button type="button" class="gc-btn sm" id="gc-top-redo" title="Redo (Ctrl+Y)" style="height:21px;padding:0 8px">↷ Redo</button>
+      <div style="flex:1"></div>
+      <span id="gc-ruler-readout" title="Live coordinates from movable (0,0) zero-origin · Click to cycle units">0,0:(0,0) · X:— Y:— px</span>
+      <button type="button" class="gc-btn sm" id="gc-clean-view" title="Toggle Clean Art View (hide grids, rulers &amp; tools)">Clean View</button>
+      <button type="button" class="gc-btn sm" id="gc-exp-logo" title="Export Transparent-Background Logo PNG (2×)">Logo PNG</button>
+      <button type="button" class="gc-btn sm" id="gc-math-toggle" title="Open/Minimize Live Math Inspector (Page · Object · Segment — Ctrl+Click or tap Ctrl to cycle segments)">∑ Math</button>
+      <button type="button" class="gc-btn sm" id="gc-plugins-btn" title="Open PluginsCraft Shared Tools (Colour Picker, Colour Hive, Colour Reference, Clip Art, ABDCraft, Hashes)">🧩 Plugins</button>
+      <button type="button" class="gc-btn sm pri" id="gc-lab-toggle" title="Toggle Floating Shape Lab Drawer">◈ Lab Drawer</button>
+    </div>
+    <div id="gc-tab-strip">
+      <button type="button" class="gc-rtab on" data-rtab="draw">Draw &amp; Media</button>
+      <button type="button" class="gc-rtab" data-rtab="gears">Gears &amp; Contact Points</button>
+      <button type="button" class="gc-rtab" data-rtab="draft">Drafting Tools &amp; Discs</button>
+      <button type="button" class="gc-rtab" data-rtab="cut">Cut, Trim &amp; Build</button>
+      <button type="button" class="gc-rtab" data-rtab="lab">Shape Lab</button>
+      <div style="flex:1"></div>
+      <button type="button" class="gc-btn sm" id="gc-new" title="Fresh 1600×1600 baseline canvas">New</button>
+      <button type="button" class="gc-btn sm" id="gc-imp-svg" title="Import SVG">Import SVG</button>
+      <button type="button" class="gc-btn sm" id="gc-exp-svg" title="Export Vector SVG + Companion Math (.md)">SVG+MD</button>
+      <button type="button" class="gc-btn sm" id="gc-exp-png" title="Export PNG 2×">PNG</button>
+      <button type="button" class="gc-btn sm" id="gc-exp-jpg" title="Export JPG 2×">JPG</button>
+      <button type="button" class="gc-btn sm" id="gc-exp-md" title="Export Math &amp; Geometry Details (.md)">MD</button>
+      <button type="button" class="gc-btn sm pri" id="gc-exp-pack" title="Open Art &amp; Clipart Export Studio (SVG · PNG · JPG · MD)">📦 Export</button>
+      <button type="button" class="gc-btn sm" id="gc-save-json" title="Save .geo.json">Save</button>
+      <button type="button" class="gc-btn sm" id="gc-load-json" title="Open .geo.json">Open</button>
+    </div>
+    <div id="gc-rib-shell">
+      <button type="button" class="gc-rib-scroll l" id="gc-rib-prev" title="Scroll Ribbon Left">‹</button>
+      <div id="gc-rib-pane"></div>
+      <button type="button" class="gc-rib-scroll r" id="gc-rib-next" title="Scroll Ribbon Right">›</button>
+    </div>
+    <div id="gc-subbar" aria-label="Selection &amp; Quick Options Bar">
+      <span class="gc-sub-pill" id="gc-sel-info" title="Click to resize or expand canvas">Artboard 1600×1600</span>
+      <button type="button" class="gc-btn sm" id="gc-sub-canvas" title="Add more canvas space (expand Left/Right/Top/Bottom, Fit to Art, or pick Studio Size)">⊞ +Canvas</button>
+      <label class="gc-in-lbl">X:<input type="number" class="gc-sub-num" id="gc-sub-x" step="1" title="Selected Left X (px)"></label>
+      <label class="gc-in-lbl">Y:<input type="number" class="gc-sub-num" id="gc-sub-y" step="1" title="Selected Top Y (px)"></label>
+      <label class="gc-in-lbl">W:<input type="number" class="gc-sub-num" id="gc-sub-w" step="1" title="Selected Width from Center (px)"></label>
+      <button type="button" class="gc-btn sm pri" id="gc-sub-ratio" title="Lock Aspect Ratio (keep proportional when resizing with handles, W/H, or Ctrl+Drag)" style="padding:0 5px">🔗</button>
+      <label class="gc-in-lbl">H:<input type="number" class="gc-sub-num" id="gc-sub-h" step="1" title="Selected Height from Center (px)"></label>
+      <label class="gc-in-lbl" title="Scale selected object(s) numerically from their Center Point (%)">Scale%:<input type="number" class="gc-sub-num" id="gc-sub-scale" value="100" min="5" max="500" step="5" style="width:46px"></label>
+      <button type="button" class="gc-btn sm" id="gc-sub-sc-dn" title="Scale −10% from Center">−</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-sc-up" title="Scale +10% from Center">+</button>
+      <span class="gc-sub-sep"></span>
+      <label class="gc-in-lbl" title="Stroke Color">Stroke:<input type="color" class="gc-sub-col" id="gc-sub-stroke" value="#077568"></label>
+      <label class="gc-in-lbl" title="Fill Color">Fill:<input type="color" class="gc-sub-col" id="gc-sub-fill" value="#0d9488"></label>
+      <button type="button" class="gc-btn sm" id="gc-sub-cpick" title="Open PluginsCraft Colour Picker (Click = Stroke · Shift+Click = Fill · Shares Swatches &amp; Palettes with all Craft apps)">🎨 Picker</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-nofill" title="Clear Fill (wireframe line)">⌀ Fill</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-wire" title="Toggle pure Wireframe Construction View (hides all fills while drafting)">Wireframe</button>
+      <button type="button" class="gc-btn sm pri" id="gc-sub-centers" title="Show &amp; snap to every object's Center Anchor point for connecting lines &amp; tools">⊕ Centers ✓</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-pin" title="Pin Pivot: stick a virtual brass pin into ANY anchor point along an object (vertex, midpoint, or center) and smoothly swing/rotate the object around it">📌 Pin Pivot</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-xform" title="Illustrator Copy/Paste, Rotate, Scale, Skew/Shear &amp; Free Distort Studio">⤢ Transform</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-snip" title="Snip / Remove any segment between intersections &amp; tangent touches (Shift+Click = keep only, Alt+Click = edit nodes)">✂ Snip</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-paint" title="Live Paint: click inside ANY enclosed space between shapes/lines to fill as editable vector shape">🖌 Fill Space</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-wave" title="Waveform Path-Follow: wrap Sine/Zigzag/Square/Scallop/Guilloché waves along any selected line or shape with live draggable chain points">∿ Wave Follow</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-ext" title="External Center-Inline Anchors: place measured anchor points OUTSIDE shapes (even outside artboard) for unconfined orbits, tangent beams &amp; satellites">⊕ Ext Anchors</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-brush" title="Variable-Width Vector Brush &amp; Calligraphy Nib (Slanted, Chiseled, Quill, Flare, Split Twin)">✒ Brush</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-sym" title="Live Multi-Axis Symmetry &amp; Kaleidoscope Mirror (2×, 4×, 6×, 8×, 12×)">✳ Symmetry</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-fractal" title="Recursive Object-Follows-Object Geometric Fractaling — any object can follow any object, and every new generation can immediately be followed again">❄ Fractal</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-filters" title="Non-Destructive Color/Gradient &amp; Shape/Pattern Filter Layers (keeps all vector lines untouched!)">✦ Filters</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-nodes" title="Direct Node &amp; Segment Handle Editor (A) — bend or modify any segment">◈ Nodes</button>
+      <span class="gc-sub-sep"></span>
+      <button type="button" class="gc-btn sm pri" id="gc-sub-snap" title="Toggle Grid &amp; Anchor Snapping">Snap ✓</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-mz" title="Toggle Merge Zones curve-warping">⟷ Merge</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-undo" title="Undo (Ctrl+Z)">↶</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-redo" title="Redo (Ctrl+Y)">↷</button>
+      <span class="gc-sub-sep"></span>
+      <label class="gc-in-lbl">Units:<select class="gc-sel" id="gc-sub-units" style="height:21px;font-size:10.5px"><option value="px">px</option><option value="in">in</option><option value="mm">mm</option><option value="cm">cm</option><option value="pt">pt</option></select></label>
+      <button type="button" class="gc-btn sm" id="gc-sub-origin" title="Toggle (0,0) Origin between Top-Left and Center">⊕ 0,0</button>
+      <button type="button" class="gc-btn sm" id="gc-sub-fit" title="Fit Canvas to Window">Fit</button>
+    </div>
+  </header>
+
+  <div id="gc-menu-pop"></div>
+
+  <aside id="gc-lab" class="dock-left" aria-label="Geometric Shape Experimentation Lab">
+    <div class="gc-lab-hd" id="gc-lab-drag">
+      <strong>◈ Geometric Shape Lab</strong>
+      <div class="gc-hd-acts">
+        <button type="button" class="gc-btn sm" id="gc-lab-view" title="View / Explore Mode — Simple ON/OFF switchboard for all filters, live modes &amp; drafting guides">👁 View</button>
+        <button type="button" class="gc-btn sm on" id="gc-lab-dock-l" title="Anchor to Left edge">◧</button>
+        <button type="button" class="gc-btn sm" id="gc-lab-dock-r" title="Anchor to Right edge">◨</button>
+        <button type="button" class="gc-btn sm" id="gc-lab-min" title="Minimize / Expand Shape Lab">—</button>
+        <button type="button" class="gc-btn sm" id="gc-lab-x" title="Hide Shape Lab">✕</button>
+      </div>
+    </div>
+    <div class="gc-tabs">
+      <button type="button" class="gc-tab on" data-tab="gen" title="Parametric Shape &amp; Wave Generators">Gen</button>
+      <button type="button" class="gc-tab" data-tab="strokes" title="Hand &amp; Art Strokes — 12 Corel Painter-Inspired Natural-Media Vector Brushes">Strokes</button>
+      <button type="button" class="gc-tab" data-tab="fractal" title="Recursive Object-Follows-Object Geometric Fractals">Fractal</button>
+      <button type="button" class="gc-tab" data-tab="text" title="Typography, Live Text &amp; Circular Arc Crest Text">Text</button>
+      <button type="button" class="gc-tab" data-tab="parts" title="Design Components: Borders, Dividers, Table Art &amp; Badges">Parts</button>
+      <button type="button" class="gc-tab" data-tab="stencils" title="Drafting Stencils &amp; Symmetry Hole Templates">Stencils</button>
+      <button type="button" class="gc-tab" data-tab="spiro" title="Tactile Spirograph Position, Size &amp; Teeth">Spiro</button>
+      <button type="button" class="gc-tab" data-tab="gearmap" title="Inner Gear &amp; Outer Frame Placement Mini-Maps">Gears</button>
+      <button type="button" class="gc-tab" data-tab="cut" title="Precision Segment Snip, Split &amp; Boolean Trim">Cut/Trim</button>
+      <button type="button" class="gc-tab" data-tab="sym" title="Symmetry, Mirror &amp; Radial Arrays">Sym</button>
+      <button type="button" class="gc-tab" data-tab="mut" title="Start→End Path Blend, Shape Morph &amp; Mutators">Morph</button>
+      <button type="button" class="gc-tab" data-tab="hatch" title="Vector Hatching, Engraved Contours &amp; Seamless Pattern Tiler">Hatch</button>
+      <button type="button" class="gc-tab" data-tab="layers" title="Unflattened Vector Layers &amp; Anchors">Layers</button>
+      <button type="button" class="gc-tab" data-tab="library" title="Saved Brush Templates, Vector Plates &amp; Offline Library">Library</button>
+      <button type="button" class="gc-tab" data-tab="recipes" title="Math Formulas &amp; SHA-256 Recipes">Recipes</button>
+    </div>
+    <div class="gc-lab-body" id="gc-lab-body"></div>
+  </aside>
+
+  <aside id="gc-lw-dlg" aria-label="Line Weight Controls">
+    <div class="gc-lw-hd" id="gc-lw-drag">
+      <strong>✎ Line Weight</strong>
+      <div style="display:flex;align-items:center;gap:3px">
+        <span class="gc-lw-badge" id="gc-lw-badge">0.05 px</span>
+        <button type="button" class="gc-btn sm" data-gc-snap="left" title="Snap Line Weight to Left Border" style="height:18px;padding:0 4px">◧</button>
+        <button type="button" class="gc-btn sm pri" data-gc-snap="right" title="Snap Line Weight to Right Border" style="height:18px;padding:0 4px">◨</button>
+        <button type="button" class="gc-btn sm" id="gc-lw-min" title="Minimize / Expand Line Weight" style="height:18px;padding:0 5px">—</button>
+      </div>
+    </div>
+    <div class="gc-lw-body">
+      <div class="gc-lw-grid" id="gc-lw-presets">
+        <button type="button" class="gc-lw-pre on" data-sw="0.05" title="Standard Default 0.05 Ultra-Fine Hairline"><span>.05</span><span class="gc-lw-bar" style="height:1px;opacity:.55"></span></button>
+        <button type="button" class="gc-lw-pre" data-sw="0.1" title="0.10 Fine Drafting Pencil"><span>.10</span><span class="gc-lw-bar" style="height:1px;opacity:.85"></span></button>
+        <button type="button" class="gc-lw-pre" data-sw="0.25" title="0.25 Technical Pen"><span>.25</span><span class="gc-lw-bar" style="height:1.4px"></span></button>
+        <button type="button" class="gc-lw-pre" data-sw="0.5" title="0.50 Drafting Ink"><span>.50</span><span class="gc-lw-bar" style="height:2px"></span></button>
+        <button type="button" class="gc-lw-pre" data-sw="1" title="1.0 Medium Line"><span>1.0</span><span class="gc-lw-bar" style="height:2.5px"></span></button>
+        <button type="button" class="gc-lw-pre" data-sw="2" title="2.0 Bold Stroke"><span>2.0</span><span class="gc-lw-bar" style="height:3.2px"></span></button>
+        <button type="button" class="gc-lw-pre" data-sw="4" title="4.0 Heavy Stroke"><span>4.0</span><span class="gc-lw-bar" style="height:4.2px"></span></button>
+        <button type="button" class="gc-lw-pre" data-sw="8" title="8.0 Poster Stroke"><span>8.0</span><span class="gc-lw-bar" style="height:5.5px"></span></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <input type="range" id="gc-lw-sl" min="0.05" max="8" step="0.05" value="0.05" style="flex:1;accent-color:#60a5fa;margin:0" title="Slide Line Weight (0.05 fine pencil to 8.0 bold)">
+        <input type="number" id="gc-lw-num" class="gc-sub-num" min="0.05" max="40" step="0.05" value="0.05" style="width:48px" title="Exact Line Weight">
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+        <button type="button" class="gc-btn sm pri" id="gc-lw-crisp" style="flex:1;justify-content:center;height:21px;font-size:10px" title="Keep ultra-fine .05 / .1 pencil lines razor-sharp at any zoom level">✦ Crisp Hairline ✓</button>
+        <span style="font-size:9.5px;color:#94a3b8;white-space:nowrap" id="gc-lw-mode">Hairline .05</span>
+      </div>
+    </div>
+  </aside>
+
+  <footer id="gc-statusbar" aria-label="GeoCraft Status Bar">
+    <span class="gc-st-badge" id="gc-st-mode">GeoCraft Studio</span>
+    <span class="gc-st-meta" id="gc-st-counts">Objects: 2 · Selected: 0</span>
+    <span class="gc-st-meta" id="gc-st-env">White Paper · Square 40px</span>
+    <span style="width:1px;height:15px;background:#4b5768;flex:none"></span>
+    <button type="button" class="gc-btn sm" id="gc-st-pts-all" title="Show/Hide ALL Anchor &amp; Connection Points (Centers + Obj↔Obj + Obj↔Grid)">✦ All Pts</button>
+    <button type="button" class="gc-btn sm pri" id="gc-st-pts-center" title="Show Central Anchor Points on every object">⊕ Centers</button>
+    <button type="button" class="gc-btn sm pri" id="gc-st-pts-obj" title="Show Object↔Object Connection &amp; Touch Points (amber diamonds)">◆ Obj↔Obj</button>
+    <button type="button" class="gc-btn sm" id="gc-st-pts-bg" title="Show Object↔Background Grid/Axis/Margin Connection Points (cyan dots)">⊞ Obj↔Grid</button>
+    <span id="gc-st-hint">Click to select · Drag ⊕0,0 corner to relocate origin · Right-click rulers for units</span>
+    <span id="gc-st-coords">0,0:(0,0) · X:— Y:— px</span>
+    <button type="button" class="gc-btn sm" id="gc-st-zout" title="Zoom Out">−</button>
+    <input type="range" id="gc-st-zoom-sl" min="20" max="300" step="5" value="100" title="Zoom Level">
+    <button type="button" class="gc-btn sm" id="gc-st-zin" title="Zoom In">+</button>
+    <span class="gc-st-meta" id="gc-st-zoom" style="min-width:36px;text-align:right;font-family:ui-monospace,Consolas,monospace">100%</span>
+    <button type="button" class="gc-btn sm" id="gc-st-fit" title="Fit Canvas">Fit</button>
+  </footer>
+
+  <div class="gc-toast" id="gc-toast"></div>
+  <input type="file" id="gc-svg-in" accept=".svg,image/svg+xml" hidden>
+  <input type="file" id="gc-json-in" accept=".json,.geo.json,.geom.json,application/json" hidden>
+
+  <script src="js/abd-vector.js?v=20261226-g113"></script>
+  <script src="js/geom-recipe.js?v=20261221-g37"></script>
+  <script src="js/geom-rulers.js?v=20261221-g67"></script>
+  <script src="js/geom-tools.js?v=20261221-g93"></script>
+  <script src="js/geom-cut.js?v=20261221-g93"></script>
+  <script src="js/geom-vector-pro.js?v=20261221-g93"></script>
+  <script src="js/geom-wave.js?v=20261221-g93"></script>
+  <script src="js/geom-anchors.js?v=20261221-g93"></script>
+  <script src="js/vendor/perfect-freehand.js?v=20261221-g75"></script>
+  <script src="js/vendor/craft-colors.js?v=20261221-g94"></script>
+  <script src="js/vendor/craft-color-tool.js?v=20261221-g94"></script>
+  <script>window.CraftPluginsBase = '/craft/pluginscraft/';   /* ABDGCraft: the main PluginsCraft on the server */</script>
+  <script src="js/vendor/craft-plugins.js?v=20261221-g94"></script>
+  <script src="js/geom-styles.js?v=20261221-g94"></script>
+  <script src="js/geom-shapes.js?v=20261221-g95"></script>
+  <script src="js/geom-brush.js?v=20261221-g95"></script>
+  <script src="js/geom-symmetry.js?v=20261221-g37"></script>
+  <script src="js/geom-export.js?v=20261221-g96"></script>
+  <script src="js/geom-bridge.js?v=20261221-g96"></script>
+  <script src="js/geom-pin.js?v=20261221-g45"></script>
+  <script src="js/geom-math-inspector.js?v=20261221-g58"></script>
+  <script src="js/geom-stencils.js?v=20261221-g93"></script>
+  <script src="js/geom-transform.js?v=20261221-g58"></script>
+  <script src="js/geom-fractal.js?v=20261221-g93"></script>
+  <script src="js/geom-filters.js?v=20261221-g97"></script>
+  <script src="js/geom-lab.js?v=20261226-g112"></script>
+  <script src="js/geom-dock.js?v=20261221-g103b"></script>
+<script src="../shared/abdg-suite.js"></script>
+<script src="../shared/abdg-source.js"></script>
+<script src="../shared/abdg-editor.js?v=20261226-e2"></script>
+<script src="js/geom-swatches.js?v=20261226-s2"></script>
+<script src="js/geom-symbols.js?v=20261226-y1"></script>
+<script src="js/geom-workspace.js?v=20261226-w4"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+ "name": "GeoCraft",
+ "icon": "◈",
+ "about": "Geometric drawing and shape lab",
+ "details": "A precision drafting table for geometric art: compass, protractor and spirograph gears, curves from formulas (superformula, rose curves, guilloché), calligraphy brushes, symmetry and layered filters. Saves SVG with recipe notes, PNG and JPG, and sends borders to ABDCraft.",
+ "group": "Make and design",
+ "order": 60,
+ "entry": "index.html",
+ "status": "beta"
+}

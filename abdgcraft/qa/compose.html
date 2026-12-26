@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ABDGCraft – compose check (ideas, every layer kind, timing)</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css">
+<link rel="stylesheet" href="../abdcraft/fonts/fonts.css">
+<style>
+  body { margin: 0; font: 13px system-ui, "Segoe UI", sans-serif; background: #e7eaf0; color: var(--abdg-ink); }
+  header { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; background: var(--abdg-head); color: var(--abdg-head-ink); } header small { color: #aab3c0; }
+  #bar { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: var(--abdg-rib); border-bottom: 1px solid var(--abdg-rib-line); }
+  #bar button { height: 28px; padding: 0 10px; border: 1px solid var(--abdg-field-line); border-radius: 5px; background: #fff; cursor: pointer; } #bar button.pri { background: var(--abdg-accent); color: #fff; border-color: var(--abdg-accent); }
+  #rep { margin: 8px; padding: 8px 10px; background: #fff; border: 1px solid var(--abdg-rib-line); border-radius: 6px; white-space: pre-wrap; font: 12px/1.5 ui-monospace, Consolas, monospace; }
+  .ok { color: #15803d; } .bad { color: #b91c1c; }
+  #sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; padding: 8px; }
+  #sheet div { background: #fff; border: 1px solid var(--abdg-rib-line); border-radius: 6px; font-size: 11px; text-align: center; padding: 2px; } #sheet svg { width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+<header><b>Compose check</b><small>ideas (clip art × geometry) and every layer kind, rendered and timed; nothing here is saved</small></header>
+<div id="bar"><button class="pri" id="run" title="Render 300 ideas and one test of each layer kind: valid SVG, no layer notes, time and size">Run all checks</button><button id="show" title="Show 48 ideas as a sheet">Show ideas</button><button id="kinds" title="Show one design per layer kind">Show each kind</button></div>
+<div id="rep">Press Run all checks.</div>
+<div id="sheet"></div>
+<script src="../artgen/artgen-host.js"></script>
+<script src="../abdcraft/border_icons.js"></script>
+<script src="../abdcraft/border_icons2.js"></script>
+<script src="../abdcraft/border_icons_lineart.js"></script>
+<script src="../abdcraft/border_icons_lineart2.js"></script>
+<script src="../abdcraft/border_icons_artist.js"></script>
+<script src="../abdcraft/abd-data.js"></script>
+<script src="../abdcraft/craft-colors.js"></script>
+<script src="../abdcraft/abd-packs.js"></script>
+<script src="../abdcraft/abd-vector.js"></script>
+<script src="../abdcraft/abd-picedit.js"></script>
+<script src="../abdcraft/abd-artist.js"></script>
+<script src="../abdcraft/abd-geo.js"></script>
+<script src="../abdcraft/abd-strokes.js"></script>
+<script src="../abdcraft/abd-shapes-nature.js"></script>
+<script src="../abdcraft/abd-shapes-plants.js"></script>
+<script src="../abdcraft/abd-shapes-xmas.js"></script>
+<script src="../abdcraft/abd-shapes-sweets.js"></script>
+<script src="../abdcraft/abd-shapes-occasions.js"></script>
+<script src="../abdcraft/abd-shapes-paws.js"></script>
+<script src="../abdcraft/abd-shapes-compass.js"></script>
+<script src="../abdcraft/abd-shapes-dividers.js"></script>
+<script src="../abdcraft/abd-shapes-fills.js"></script>
+<script src="../abdcraft/abd-shapes-office.js"></script>
+<script src="../abdcraft/abd-shapes-network.js"></script>
+<script src="../abdcraft/abd-shapes-desk.js"></script>
+<script src="../abdcraft/abd-shapes-harvest.js"></script>
+<script src="../abdcraft/abd-objkit.js"></script>
+<script src="../abdcraft/abd-shapes-turned.js"></script>
+<script src="../abdcraft/abd-shapes-orbs.js"></script>
+<script src="../abdcraft/abd-shapes-gems.js"></script>
+<script src="../abdcraft/abd-shapes-wings.js"></script>
+<script src="../abdcraft/abd-shapes-sea.js"></script>
+<script src="../abdcraft/abd-shapes-bakery.js"></script>
+<script src="../abdcraft/abd-shapes-party.js"></script>
+<script src="../abdcraft/abd-shapes-buildings.js"></script>
+<script src="../abdcraft/abd-shapes-space.js"></script>
+<script src="../abdcraft/paintings/index.js"></script>
+<script src="../abdcraft/abd-shapes-painting.js"></script>
+<script src="../abdcraft/abd-shapes-leaves.js"></script>
+<script src="../abdcraft/abd-shapes-geometry.js"></script>
+<script src="../abdcraft/abd-presets.js"></script>
+<script src="../abdcraft/abd-picvary.js"></script>
+<script src="../abdcraft/abd-generate.js"></script>
+<script src="../abdcraft/abd-pack.js"></script>
+<script src="../abdcraft/abd-listing.js"></script>
+<script src="../geocraft/js/vendor/perfect-freehand.js"></script>
+<script src="../geocraft/js/geom-recipe.js"></script>
+<script src="../geocraft/js/geom-symmetry.js"></script>
+<script src="../geocraft/js/geom-brush.js"></script>
+<script src="../shared/abdg-compose.js"></script>
+<script src="../shared/abdg-starters.js"></script>
+<script>
+'use strict';
+(function () {
+  const K = ABDG_compose, $ = (id) => document.getElementById(id), P = new DOMParser();
+  const svg = (a) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${a.vb.join(' ')}">${a.css ? `<style>${a.css}</style>` : ''}${a.body}</svg>`;
+  // one design per layer kind (and the hard cases: a picture's outline as a track, a gear shaped like an art, booleans of art)
+  const KINDS = {
+    'shape: every outline': { layers: Object.keys(K.SHAPES).map((s, i) => ({ id: 'S' + i, type: 'shape', shape: s, n: 5 + i % 4, size: 60, cx: 35 + (i % 3) * 65, cy: 35 + Math.floor(i / 3) * 65, col: '#2453c7', w: 1.5 })) },
+    'spiro inside a star': { layers: [{ id: 'A', type: 'shape', shape: 'star', n: 5, inner: 55, size: 180, col: '#1d2330', w: 1 }, { id: 'B', type: 'spiro', base: 'A', side: 'inside', teeth: 120, gearT: 22, pen: 80, col: '#8e4ec6', w: 0.5 }] },
+    'spiro outside an ellipse, cross gear, 2 more pens': { layers: [{ id: 'A', type: 'shape', shape: 'ellipse', aspect: 70, size: 100, col: '#1d2330', w: 1 }, { id: 'B', type: 'spiro', base: 'A', side: 'outside', teeth: 96, gearT: 30, gear: 'cross', pen: 90, pens: 2, col: '#0f766e', w: 0.4 }] },
+    'spiro inside a picture’s outline': { layers: [{ id: 'A', type: 'art', src: { kind: 'pic', id: Object.keys(ICONS).find((k) => /pumpkin/i.test(ICONS[k][0])) || Object.keys(ICONS)[0] }, size: 180, show: false }, { id: 'B', type: 'spiro', base: 'A', smooth: 45, side: 'inside', teeth: 120, gearT: 20, pen: 75, col: '#ea580c', w: 0.5 }, { id: 'C', type: 'art', src: { kind: 'pic', id: Object.keys(ICONS).find((k) => /pumpkin/i.test(ICONS[k][0])) || Object.keys(ICONS)[0] }, size: 180, op: 25 }] },
+    'gear shaped like an art': { layers: [{ id: 'A', type: 'shape', shape: 'ellipse', size: 180, col: '#1d2330', w: 1 }, { id: 'B', type: 'spiro', base: 'A', side: 'inside', teeth: 120, gearT: 40, gear: 'art', gsrc: { kind: 'deco', fam: 'pstar', seed: 1 }, pen: 60, col: '#be123c', w: 0.5 }] },
+    'follow a spiro line, scattered': { layers: [{ id: 'A', type: 'shape', shape: 'flower', n: 6, size: 180, col: '#1d2330', w: 0.8 }, { id: 'B', type: 'spiro', base: 'A', side: 'inside', teeth: 96, gearT: 32, pen: 70, laps: 3, col: '#c084fc', w: 0.4 }, { id: 'C', type: 'follow', base: 'B', src: { kind: 'deco', fam: 'pdaisy', seed: 2 }, n: 40, size: 10, scatter: 8, rotJ: 40, wave: 50, alt: 3 }] },
+    'fractal outside': { layers: [{ id: 'A', type: 'fractal', src: { kind: 'deco', fam: 'georose', seed: 2 }, gens: 2, n: 7, decay: 38, place: 'outside', size: 70 }] },
+    'boolean: picture minus star': { layers: [{ id: 'A', type: 'art', src: { kind: 'deco', fam: 'pheart', seed: 1 }, size: 170, show: true }, { id: 'B', type: 'shape', shape: 'star', n: 8, inner: 50, size: 120, col: '#000', w: 1 }, { id: 'C', type: 'boolean', a: 'A', b: 'B', bop: 'minus', hide: true, col: '#be123c', w: 1, fill: true }] },
+    'brush: calligraphy replaces a Spirograph': { layers: [{ id: 'A', type: 'shape', shape: 'flower', n: 5, size: 170, col: '#1d2330', w: 1 }, { id: 'B', type: 'spiro', base: 'A', side: 'inside', teeth: 100, gearT: 36, pen: 70, laps: 4, col: '#8e4ec6', w: 0.6 }, { id: 'C', type: 'brush', base: 'B', brush: 'callig', bw: 1.6, col: '#4c1d95', char: 10, pieces: 24, bmode: 'replace', which: 'all', seed: 3 }, { id: 'D', type: 'brush', base: 'A', brush: 'sumie', bw: 6, col: '#be123c', char: 35, pieces: 10, bmode: 'replace', which: 'all', seed: 5 }] },
+    'knockout: overlapping stamps + Spirograph, font-style holes': { layers: [{ id: 'A', type: 'shape', shape: 'circle', size: 150, col: '#1d2330', w: 1 }, { id: 'B', type: 'follow', base: 'A', src: { kind: 'deco', fam: 'pstar', seed: 1 }, n: 12, size: 44, offset: 0, align: 'turn', col: '#333' }, { id: 'C', type: 'spiro', base: 'A', side: 'inside', teeth: 96, gearT: 40, pen: 80, laps: 3, col: '#888', w: 0.4 }, { id: 'D', type: 'knock', base: 'B', base2: 'C', rule: 'evenodd', hide: true, col: '#0f766e', w: 0, fill: true }] },
+    'keep inside / outside a shape': { layers: [{ id: 'A', type: 'shape', shape: 'heart', size: 150, col: '#be123c', w: 1.5 }, { id: 'B', type: 'spiro', base: 'A', side: 'outside', teeth: 96, gearT: 30, pen: 90, laps: 3, col: '#7c3aed', w: 0.6, clipTo: 'A', clipMode: 'inside' }, { id: 'C', type: 'follow', base: 'A', src: { kind: 'deco', fam: 'pstar', seed: 1 }, n: 16, size: 30, offset: 0, align: 'turn', clipTo: 'A', clipMode: 'outside' }] },
+    ...window.ABDG_starters,
+    'text round an outline': { layers: [{ id: 'A', type: 'shape', shape: 'ellipse', size: 150, col: '#1d2330', w: 1 }, { id: 'B', type: 'text', text: '★ HAPPY BIRTHDAY ★ ✿ ❦ ♪ ∞', font: 'Cinzel', fsize: 14, bold: true, base: 'A', start: 0, repeat: 1, spacing: 2, side: 'out', col: '#4c1d95' }] },
+  };
+  function check(rec) { const t = performance.now(); let a; try { a = K.render(rec); } catch (e) { return { err: e.message }; } const ms = performance.now() - t;
+    const bad = P.parseFromString(svg(a), 'image/svg+xml').querySelector('parsererror'); return { a, ms, bad: !!bad, notes: a.notes }; }
+  $('run').onclick = async () => { $('rep').textContent = 'Checking…'; await new Promise((r) => setTimeout(r, 20)); const L = [], slow = [], fails = []; let kb = 0, tot = 0;
+    for (let s = 1; s <= 300; s++) { const r = check(K.idea(s)); if (r.err || r.bad || r.notes.length) fails.push(`idea ${s}: ${r.err || (r.bad ? 'not valid SVG' : r.notes.join('; '))}`); else { tot += r.ms; if (r.ms > 1500) slow.push(`idea ${s} ${Math.round(r.ms)} ms`); kb = Math.max(kb, r.a.body.length / 1024); } }
+    Object.entries(KINDS).forEach(([n, rec]) => { const r = check({ v: 1, ...rec }); L.push(r.err || r.bad || r.notes.length ? `<span class="bad">✗ ${n}: ${r.err || (r.bad ? 'not valid SVG' : r.notes.join('; '))}</span>` : `<span class="ok">✓ ${n} (${Math.round(r.ms)} ms, ${(r.a.body.length / 1024).toFixed(0)} KB)${r.a.info.filter(Boolean).length ? ' · ' + r.a.info.filter(Boolean).join(' · ') : ''}</span>`); });
+    $('rep').innerHTML = `<span class="${fails.length ? 'bad' : 'ok'}">Ideas: ${300 - fails.length} of 300 good · average ${Math.round(tot / Math.max(1, 300 - fails.length))} ms · biggest ${kb.toFixed(0)} KB${slow.length ? ' · slow: ' + slow.join(', ') : ''}</span>\n` + fails.slice(0, 20).map((f) => `<span class="bad">  ✗ ${f}</span>`).join('\n') + (fails.length ? '\n' : '') + 'Layer kinds:\n' + L.join('\n');
+    window.QA = { fails: fails.length, slow, kinds: L.filter((x) => /bad/.test(x)).length }; };
+  const sheet = (list) => { const S = $('sheet'); S.textContent = ''; list.forEach(([n, rec]) => { const d = document.createElement('div'); S.append(d); requestAnimationFrame(() => { const r = check(rec); d.innerHTML = (r.a ? svg(r.a) : '✗') + n; }); }); };
+  $('show').onclick = () => sheet(Array.from({ length: 48 }, (_, i) => ['Idea ' + (i + 1), K.idea(i + 1)]));
+  $('kinds').onclick = () => sheet(Object.entries(KINDS).map(([n, r]) => [n, { v: 1, ...r }]));
+  const q = new URLSearchParams(location.search); if (q.get('view') === 'ideas') $('show').onclick(); if (q.get('view') === 'kinds') $('kinds').onclick(); if (q.get('run')) $('run').onclick();
+  window.K = K;
+})();
+</script>
+<script src="../shared/abdg-suite.js"></script>
+</body>
+</html>

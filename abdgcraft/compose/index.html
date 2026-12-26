@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compose – ABDGCraft (clip art × geometry, in layers)</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css">
+<link rel="stylesheet" href="../abdcraft/fonts/fonts.css">
+<style>
+  html, body { height: 100%; } body { margin: 0; font: 13px system-ui, "Segoe UI", sans-serif; background: #e7eaf0; color: var(--abdg-ink); display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; background: var(--abdg-head); color: var(--abdg-head-ink); flex: none; }
+  header b { font-size: 13px; font-weight: 600; } header small { color: #aab3c0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; background: var(--abdg-rib); border-bottom: 1px solid var(--abdg-rib-line); flex: none; }
+  .b { height: 28px; padding: 0 10px; border: 1px solid var(--abdg-field-line); border-radius: 5px; background: #fff; font: 13px system-ui; color: var(--abdg-ink); cursor: pointer; white-space: nowrap; }
+  .b:hover { background: var(--abdg-hover); border-color: var(--abdg-hover-line); } .b.pri { background: var(--abdg-accent); border-color: var(--abdg-accent); color: #fff; } .b.sm { height: 22px; padding: 0 6px; font-size: 12px; }
+  .sep { width: 1px; height: 22px; background: var(--abdg-grp-line); }
+  #ids { margin-left: auto; font: 11px ui-monospace, Consolas, monospace; color: var(--abdg-muted); display: flex; gap: 8px; }
+  #ids span { cursor: copy; padding: 2px 4px; border-radius: 4px; background: #fff; border: 1px solid var(--abdg-rib-line); }
+  main { flex: 1; display: grid; grid-template-columns: 240px 1fr 320px; min-height: 0; }
+  .col { overflow: auto; background: #fff; border-right: 1px solid var(--abdg-rib-line); }
+  #props { border-right: 0; border-left: 1px solid var(--abdg-rib-line); }
+  h3 { margin: 0; padding: 8px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--abdg-cap); background: var(--abdg-menu); border-bottom: 1px solid var(--abdg-menu-line); display: flex; align-items: center; gap: 6px; }
+  .ly { display: flex; align-items: center; gap: 4px; padding: 5px 6px; border-bottom: 1px solid #eef0f4; cursor: pointer; }
+  .ly:hover { background: #f5f7fb; } .ly.on { background: var(--abdg-on); }
+  .ly .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ly .nm small { color: var(--abdg-muted); display: block; font-size: 11px; }
+  .ly button { border: 0; background: transparent; cursor: pointer; padding: 2px 4px; border-radius: 4px; color: var(--abdg-ink2); } .ly button:hover { background: var(--abdg-hover); }
+  .ly .eye.off { opacity: .3; }
+  #stage { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; padding: 10px; overflow: auto; }
+  #view { width: min(100%, 640px); aspect-ratio: 1; background: #fff; border: 1px solid var(--abdg-rib-line); border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  #view svg { width: 100%; height: 100%; display: block; }
+  #notes { font-size: 12px; color: #b45309; max-width: 640px; } #notes div::before { content: '⚠ '; }
+  #ideas { display: none; width: min(100%, 980px); grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  #ideas.on { display: grid; } #ideas button { padding: 2px; background: #fff; border: 1px solid var(--abdg-rib-line); border-radius: 6px; cursor: pointer; aspect-ratio: 1; }
+  #ideas button:hover { border-color: var(--abdg-accent); box-shadow: 0 0 0 2px #dbe6fd; } #ideas svg { width: 100%; height: 100%; display: block; }
+  .f { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 6px; padding: 4px 10px; }
+  .f label { color: var(--abdg-ink2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .f input[type=range] { width: 100%; accent-color: var(--abdg-accent); } .f .v { font: 11px ui-monospace, Consolas, monospace; text-align: right; color: var(--abdg-on-ink); }
+  .f select, .f input[type=text] { width: 100%; height: 26px; border: 1px solid var(--abdg-field-line); border-radius: 4px; font: 12px system-ui; background: #fff; }
+  .f.wide { grid-template-columns: 92px 1fr; }
+  .srcbox { display: flex; gap: 6px; align-items: center; } .srcbox img { width: 40px; height: 40px; object-fit: contain; border: 1px solid var(--abdg-rib-line); border-radius: 5px; background: #fff; }
+  .srcbox span { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #info { margin: 6px 10px; font-size: 12px; color: var(--abdg-muted); }
+  .chars { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 10px 6px; } .chars b { width: 100%; font-size: 10.5px; color: var(--abdg-cap); font-weight: 500; margin-top: 4px; }
+  .chars button { width: 24px; height: 24px; border: 1px solid var(--abdg-rib-line); background: #fff; border-radius: 4px; cursor: pointer; font-size: 14px; padding: 0; }
+  .chars button:hover { background: var(--abdg-hover); }
+  .pop { position: fixed; z-index: 50; background: #fff; border: 1px solid var(--abdg-panel-line); border-radius: 8px; box-shadow: var(--abdg-shadow); padding: 8px; width: 420px; max-height: 70vh; display: flex; flex-direction: column; gap: 6px; }
+  .pop .tabs { display: flex; gap: 4px; } .pop .tabs button.on { background: var(--abdg-accent); color: #fff; border-color: var(--abdg-accent); }
+  .pop .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 4px; overflow: auto; max-height: 46vh; }
+  .pop .grid button { height: 70px; padding: 3px; border: 1px solid var(--abdg-rib-line); border-radius: 5px; background: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9.5px; overflow: hidden; }
+  .pop .grid button:hover { border-color: var(--abdg-accent); } .pop .grid img { width: 100%; height: 46px; object-fit: contain; }
+  .pop input[type=search] { height: 28px; border: 1px solid var(--abdg-field-line); border-radius: 5px; padding: 0 6px; }
+  .menu { position: fixed; z-index: 50; background: #fff; border: 1px solid var(--abdg-panel-line); border-radius: 8px; box-shadow: var(--abdg-shadow); padding: 4px; display: flex; flex-direction: column; min-width: 260px; }
+  .menu button { text-align: left; border: 0; background: transparent; padding: 6px 8px; border-radius: 5px; cursor: pointer; font: 13px system-ui; } .menu button:hover { background: #eef3fe; }
+  .menu button small { display: block; color: var(--abdg-muted); font-size: 11px; }
+  #say { font-size: 12px; color: var(--abdg-on-ink); }
+  /* narrow windows (a side pane, a folding phone): the picture on top, then layers and settings */
+  @media (max-width: 900px) {
+    body { height: auto; min-height: 100%; } main { display: flex; flex-direction: column; } #stage { order: -1; overflow: visible; }
+    .col { border: 0; border-top: 1px solid var(--abdg-rib-line); overflow: visible; } #view { width: min(100%, 520px); }
+    #ideas { grid-template-columns: repeat(3, 1fr); } #ids { margin-left: 0; } header small { display: none; }
+  }
+</style>
+</head>
+<body>
+<header><b>Compose</b><small>clip art × geometry, in layers: shaped Spirograph on any outline, stamps that follow lines, fractals, booleans, text and special characters, all kept as maths and SVG</small></header>
+<div id="bar">
+  <button class="b pri" id="bIdeas" title="Twelve new ideas: clip art, decorations and maths mixed at random (each from a seed, so it can be made again). Click one to work on it">✨ Ideas</button>
+  <button class="b" id="bAddStarter" title="Add this design to my starters (kept in this browser): it shows in ★ Starters to start new ones from">☆ Add to starters</button>
+  <button class="b" id="bStarters" title="Starters: showcase designs (neon beads and mazes, the gold coin heart, drops, paint and texture…) to open and change">★ Starters</button>
+  <label class="b" title="Ideas in my colours: new ideas use only my saved colour sets (My colours, under Paint)" style="display:inline-flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" id="myIdeas">🎨 mine</label>
+  <button class="b" id="bVary" title="Twelve variations of this design: the same layers and art, every number nudged">⟳ Variations</button>
+  <button class="b" id="bAdd" title="Add a layer: a maths shape, an art, a shaped Spirograph, stamps along a line, a fractal, a boolean or text">＋ Layer ▾</button>
+  <span class="sep"></span>
+  <button class="b" id="bKeep" title="Add it to the Kept list (with its recipe): from there it goes on borders (Pick the one art, ✦ Border from it), into sheets, packs and ClipArtCraft">★ Keep</button>
+  <button class="b" id="bSave" title="Save it: SVG (the master, with its recipe and fonts inside, 2400 px) and the formats ticked in Save as">⬇ Save</button>
+  <span id="fmt"></span>
+  <button class="b" id="bEdit" title="Change it by hand in the editor (every point and shape); it comes back as an art layer of its own">✎ Edit by hand</button>
+  <button class="b" id="bOpen" title="Open a design: an SVG saved from here (its recipe comes back) or a recipe file (.json)">📂 Open</button>
+  <button class="b" id="bNew" title="Start again with an empty canvas (the current design is not kept unless you ★ Keep it)">New</button>
+  <span id="say"></span>
+  <span id="ids"><span id="rid" title="Recipe ID: the SHA-256 of the recipe (the same recipe always gives the same ID). Click to copy">Recipe …</span><span id="aid" title="Art ID: the SHA-256 of the SVG drawn from it. Click to copy">Art …</span></span>
+</div>
+<main>
+  <div class="col"><h3><span style="flex:1">Layers</span><span title="The bottom layer is drawn first; the top one is drawn last, over the others">bottom → top ↓</span></h3><div id="layers"></div></div>
+  <div id="stage"><div id="view"></div><div id="notes"></div><div id="ideas"></div></div>
+  <div class="col" id="props"><h3 id="ptitle">Layer</h3><div id="form"></div><div id="info"></div></div>
+</main>
+<input type="file" id="file" accept=".svg,.json,image/svg+xml,application/json" style="display:none">
+<script src="../artgen/artgen-host.js"></script>
+<script src="../abdcraft/border_icons.js"></script>
+<script src="../abdcraft/border_icons2.js"></script>
+<script src="../abdcraft/abd-data.js"></script>
+<script src="../abdcraft/craft-colors.js"></script>
+<script src="../abdcraft/abd-packs.js"></script>
+<script src="../abdcraft/abd-vector.js"></script>
+<script src="../shared/abdg-editor.js?v=20261226-e2"></script>
+<script src="../shared/abdg-dialogs.js?v=20261226-d1"></script>
+<script src="../shared/abdg-geotools.js"></script>
+<script src="../abdcraft/abd-picedit.js"></script>
+<script src="../abdcraft/abd-repo.js"></script>
+<script src="../abdcraft/abd-geo.js"></script>
+<script src="../abdcraft/abd-strokes.js"></script>
+<script src="../abdcraft/abd-shapes-nature.js"></script>
+<script src="../abdcraft/abd-shapes-plants.js"></script>
+<script src="../abdcraft/abd-shapes-xmas.js"></script>
+<script src="../abdcraft/abd-shapes-sweets.js"></script>
+<script src="../abdcraft/abd-shapes-occasions.js"></script>
+<script src="../abdcraft/abd-shapes-paws.js"></script>
+<script src="../abdcraft/abd-shapes-compass.js"></script>
+<script src="../abdcraft/abd-shapes-dividers.js"></script>
+<script src="../abdcraft/abd-shapes-fills.js"></script>
+<script src="../abdcraft/abd-shapes-office.js"></script>
+<script src="../abdcraft/abd-shapes-network.js"></script>
+<script src="../abdcraft/abd-shapes-desk.js"></script>
+<script src="../abdcraft/abd-shapes-harvest.js"></script>
+<script src="../abdcraft/abd-shapes-leaves.js"></script>
+<script src="../abdcraft/abd-shapes-geometry.js"></script>
+<script src="../abdcraft/abd-picvary.js"></script>
+<script src="../abdcraft/abd-generate.js"></script>
+<script src="../abdcraft/abd-pack.js"></script>
+<script src="../abdcraft/abd-listing.js"></script>
+<script src="../abdcraft/fonts/fonts-list.js"></script>
+<script src="../geocraft/js/vendor/perfect-freehand.js"></script>
+<script src="../geocraft/js/geom-recipe.js"></script>
+<script src="../geocraft/js/geom-symmetry.js"></script>
+<script src="../geocraft/js/geom-brush.js"></script>
+<script src="../shared/abdg-compose.js"></script>
+<script src="../shared/abdg-starters.js"></script>
+<script>
+'use strict';
+(function () {
+  const K = ABDG_compose, $ = (id) => document.getElementById(id), KEY = 'abdg-compose-current';
+  const E = (t, a, ...c) => { const e = document.createElement(t); Object.entries(a || {}).forEach(([k, v]) => { if (v == null || v === false) return; k.startsWith('on') ? (e[k] = v) : e.setAttribute(k, v === true ? '' : v); }); c.flat().forEach((x) => e.append(x)); return e; };
+  const svgOf = (a, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${a.vb.join(' ')}"${extra}>${a.css ? `<style>${a.css}</style>` : ''}${a.body}</svg>`;
+  const dataUrl = (a) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgOf(a));
+  const START = { v: 1, name: 'Heart garden', layers: [
+    { id: 'L1', type: 'shape', shape: 'heart', size: 170, cx: 100, cy: 104, turn: 0, col: '#be123c', w: 2.2, fill: false, op: 100 },
+    { id: 'L2', type: 'spiro', base: 'L1', side: 'inside', teeth: 105, gearT: 25, gear: 'round', pen: 80, penAng: 0, pens: 0, laps: 0, col: '#8e4ec6', w: 0.6, fill: false, op: 100 },
+    { id: 'L3', type: 'follow', base: 'L1', src: { kind: 'deco', fam: 'pstar', seed: 4 }, n: 18, size: 14, offset: 10, scatter: 0, drift: 0, align: true, turn: 0, rotJ: 0, sizeJ: 0, wave: 45, waveN: 3, alt: 3, which: 'outer', seed: 1, op: 100 },
+    { id: 'L4', type: 'text', text: '✿', font: 'Inter', fsize: 9, bold: false, base: 'L1', start: 0, repeat: 30, spacing: 4, side: 'in', cx: 100, cy: 100, turn: 0, col: '#be123c', op: 70 } ] };
+  let R, sel = 0, last = null, t0 = 0;
+  try { R = JSON.parse(localStorage.getItem(KEY)); } catch (e) { R = null; } if (!R || !Array.isArray(R.layers)) R = JSON.parse(JSON.stringify(START));
+  const say = (t) => { $('say').textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { $('say').textContent = ''; }, 6000); };
+  const nextId = () => { let n = 1; while (R.layers.some((L) => L.id === 'L' + n)) n++; return 'L' + n; };
+  const label = (L, i) => `${i + 1} · ${(K.LAYERS[L.type] || {}).l || L.type}`;
+
+  // ---- draw (debounced) and the IDs
+  function draw(now) { clearTimeout(t0); t0 = setTimeout(() => { const t = performance.now(); last = K.render(R); $('view').innerHTML = svgOf(last);
+      $('notes').replaceChildren(...last.notes.map((n) => E('div', {}, n))); localStorage.setItem(KEY, JSON.stringify(R));
+      const rid = K.rid(R), aid = window.ABD_gen ? ABD_gen.sha256(last.css + last.body) : ''; $('rid').textContent = 'Recipe ' + rid.slice(0, 12); $('rid').dataset.v = rid; $('aid').textContent = 'Art ' + aid.slice(0, 12); $('aid').dataset.v = aid;
+      $('info').textContent = (last.info[sel] ? last.info[sel] + ' · ' : '') + `${(last.body.length / 1024).toFixed(1)} KB · drawn in ${Math.round(performance.now() - t)} ms`; layersList(); }, now ? 0 : 60); }
+  ['rid', 'aid'].forEach((id) => { $(id).onclick = () => { navigator.clipboard && navigator.clipboard.writeText($(id).dataset.v || ''); say('✓ Copied ' + (id === 'rid' ? 'the Recipe ID' : 'the Art ID')); }; });
+
+  // ---- the layer list
+  function layersList() { const box = $('layers'); box.replaceChildren(...R.layers.map((L, i) => E('div', { class: 'ly' + (i === sel ? ' on' : ''), onclick: () => { sel = i; layersList(); form(); } },
+      E('button', { class: 'eye' + (L.on === false ? ' off' : ''), title: 'Show or hide this layer (hidden layers can still be used by others)', onclick: (e) => { e.stopPropagation(); L.on = L.on === false; draw(); } }, '👁'),
+      E('span', { class: 'nm', title: (K.LAYERS[L.type] || {}).tip || '' }, label(L, i), E('small', { title: L.emph ? `${L.emph > 0 ? '▲ Bolder' : '▽ Subtler'} by ${Math.abs(L.emph)} (Subtle ↔ Bold${L.emphCarry === false ? ', this layer only' : ', with the layers built on it'})` : '' }, sumOf(L))),
+      E('button', { title: 'Move down (drawn earlier)', onclick: (e) => { e.stopPropagation(); if (i > 0) { [R.layers[i - 1], R.layers[i]] = [R.layers[i], R.layers[i - 1]]; sel = i - 1; draw(); form(); } } }, '↑'),
+      E('button', { title: 'Move up (drawn later, on top)', onclick: (e) => { e.stopPropagation(); if (i < R.layers.length - 1) { [R.layers[i + 1], R.layers[i]] = [R.layers[i], R.layers[i + 1]]; sel = i + 1; draw(); form(); } } }, '↓'),
+      E('button', { title: 'Copy this layer', onclick: (e) => { e.stopPropagation(); const c = JSON.parse(JSON.stringify(L)); c.id = nextId(); R.layers.splice(i + 1, 0, c); sel = i + 1; draw(); form(); } }, '⧉'),
+      E('button', { title: 'Remove this layer (no asking)', onclick: (e) => { e.stopPropagation(); R.layers.splice(i, 1); sel = Math.max(0, Math.min(sel, R.layers.length - 1)); draw(); form(); } }, '×')))); }
+  const srcName = (s) => { if (!s) return '—'; const a = K.srcArt(s); return a ? a.name : '(missing)'; };
+  const sumOf = (L) => (L.emph ? (L.emph > 0 ? '▲' : '▽') + Math.abs(L.emph) + ' ' : '') + ({ shape: () => K.SHAPES[L.shape] || L.shape, art: () => srcName(L.src), spiro: () => `${K.GEARS[L.gear || 'round'] || L.gear} gear ${L.side} ${refName(L.base)}`, follow: () => `${srcName(L.src)} ${L.gap > 0 ? 'every ' + L.gap + ' %' : '× ' + L.n} on ${refName(L.base)}`, fractal: () => `${srcName(L.src)} · ${L.gens} gen`, boolean: () => `${L.bop}: ${refName(L.a)} & ${refName(L.b)}`, text: () => `“${(L.text || '').slice(0, 18)}”`, brush: () => `${L.brush} ${L.bmode} ${refName(L.base)}`, pattern: () => `${L.kind} ${L.look === 'dots' ? 'beads ' : ''}${L.base ? 'in ' + refName(L.base) : 'canvas'}`, knock: () => `${L.rule === 'xor' ? 'exclude' : L.rule === 'nonzero' ? 'silhouette' : 'holes'} ${refName(L.base)}${L.base2 ? ' + ' + refName(L.base2) : ''}` }[L.type] || (() => ''))();
+  const refName = (id) => { const i = R.layers.findIndex((L) => L.id === id); return i < 0 ? '(none)' : '#' + (i + 1); };
+
+  // ---- my colour sets (kept in this browser) and colours taken from a picture
+  const MYSETS = 'abdg-colour-sets', mySets = () => { try { return JSON.parse(localStorage.getItem(MYSETS) || '[]'); } catch (e) { return []; } };
+  const useCols = (L, cols) => { ['pc1', 'pc2', 'pc3', 'pc4'].forEach((k, i) => { L[k] = cols[i] || ''; }); L.stops = cols.slice(0, 200); L.scheme = 'custom'; if (!L.paint || L.paint === 'none') L.paint = 'linear'; draw(); form(); };
+  function pictureColours(file, n = 4) { return createImageBitmap(file).then((bm) => { const c = document.createElement('canvas'); c.width = c.height = 72; const g = c.getContext('2d'); g.drawImage(bm, 0, 0, 72, 72); const d = g.getImageData(0, 0, 72, 72).data, px = [];
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) px.push([d[i], d[i + 1], d[i + 2]]); if (!px.length) return [];
+      px.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2])); let ctr = Array.from({ length: n }, (_, k) => px[Math.floor((k + 0.5) / n * px.length)].slice());   // k-means, started from light to dark
+      for (let it = 0; it < 12; it++) { const sum = ctr.map(() => [0, 0, 0, 0]); px.forEach((p) => { let bi = 0, bd = 1e9; ctr.forEach((q, j) => { const dd = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (dd < bd) { bd = dd; bi = j; } }); const S = sum[bi]; S[0] += p[0]; S[1] += p[1]; S[2] += p[2]; S[3]++; });
+        ctr = ctr.map((q, j) => sum[j][3] ? sum[j].slice(0, 3).map((v) => v / sum[j][3]) : q); }
+      return ctr.map((q) => '#' + q.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')); }); }
+  function colourTools(L) { const sets = mySets(); let picked = -1;
+    const chips = E('span', { style: 'display:inline-flex;flex-wrap:wrap;gap:4px' }, ...(sets.length ? sets.map((S, i) => { const c = E('button', { type: 'button', class: 'chip', title: `Use my set “${S.name}”: ${S.cols.join(' ')} (click again to pick it for −)`, style: 'display:inline-flex;gap:1px;align-items:center;padding:2px 4px;border:1px solid #0003;border-radius:5px;background:#fff;cursor:pointer;font-size:11px',
+        onclick: () => { picked = i; useCols(L, S.cols); } }, ...S.cols.map((x) => E('i', { style: `display:inline-block;width:11px;height:14px;background:${x}` })), E('span', { style: 'margin-left:4px' }, S.name)); return c; }) : [E('small', { title: 'Save Colour 1–4 with ＋ Save set, or take colours from a picture' }, '(no sets yet)')]));
+    const pick = { get value() { return picked >= 0 ? String(picked) : ''; } };
+    const cur = () => K.schemeColours(L);
+    const sw = E('span', { style: 'display:inline-flex;gap:2px;vertical-align:middle' }, ...(cur().length > 12 ? K.palAt ? Array.from({ length: 12 }, (_, i) => K.palAt(cur(), i / 11 * 0.9999)) : cur().slice(0, 12) : cur()).map((c) => E('i', { title: c, style: `display:inline-block;width:14px;height:14px;border-radius:3px;background:${c};border:1px solid #0003` })));
+    const fileIn = E('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: () => { const f = fileIn.files[0]; if (f) pictureColours(f).then((cols) => { if (cols.length) useCols(L, cols); }); } });
+    return E('div', { class: 'f wide', title: 'Your own colour sets and colours from a picture', style: 'align-items:start' }, E('label', { style: 'padding-top:3px' }, 'My colours'), E('div', { style: 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0' }, sw, chips,
+      E('button', { type: 'button', title: 'Keep Colour 1–4 as one of my colour sets (in this browser)', onclick: () => { const name = prompt('Name for this colour set', 'My set ' + (sets.length + 1)); if (!name) return; const all = mySets(); all.push({ name, cols: cur() }); localStorage.setItem(MYSETS, JSON.stringify(all)); form(); } }, '＋ Save set'),
+      E('button', { type: 'button', title: 'Remove a set from my colour sets: the last one used here, or the last one saved', onclick: () => { const all0 = mySets(); const i = pick.value === '' ? all0.length - 1 : +pick.value; if (!(i >= 0)) return; const all = mySets(); all.splice(i, 1); localStorage.setItem(MYSETS, JSON.stringify(all)); form(); } }, '−'),
+      E('button', { type: 'button', title: 'Take the 4 main colours from a picture (photo, clip art, a palette image): nothing is uploaded', onclick: () => fileIn.click() }, '🖼 From a picture'), fileIn)); }
+
+  // ---- a colour well: the colour, quick swatches from this layer's gradient and a basic row, and (for the layer colour) → gradient
+  const BASIC = ['#000000', '#ffffff', '#7f7f7f', '#e11d48', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#2453c7', '#8e4ec6', '#ec4899', '#a16207'];
+  function colourWell(L, k, lab, v, tip, set) { const inp = E('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(v || '') ? v : '#1d2330', title: tip, oninput: (e) => set(e.target.value) });
+    const own = K.schemeColours(L), quick = (own.length > 8 ? Array.from({ length: 8 }, (_, i) => K.palAt(own, i / 7 * 0.9999)) : own).concat(BASIC).filter((c, i, A) => A.indexOf(c) === i).slice(0, 18);
+    const sw = quick.map((c) => E('button', { type: 'button', title: `${c}${own.includes(c) ? ' (from this layer’s paint colours)' : ''}`, style: `width:14px;height:14px;padding:0;border:1px solid #0003;border-radius:3px;background:${c};cursor:pointer`, onclick: () => { inp.value = c; set(c); } }));
+    const grad = k === 'col' ? [E('button', { type: 'button', title: 'Turn this colour into a gradient: Paint on, starting from this colour (then set How many, Fade to… under Paint)', style: 'font-size:11px;padding:1px 5px', onclick: () => { const c = inp.value; useCols(L, [c, K.palAt([c, '#ffffff'], 0.55)]); } }, '→ gradient')] : [];
+    return E('div', { class: 'f wide', title: tip }, E('label', {}, lab), E('div', { style: 'display:flex;flex-wrap:wrap;gap:3px;align-items:center;min-width:0' }, inp, ...sw, ...grad)); }
+
+  // ---- the paint colours as a gradient palette: 1 colour or many, fade to see-through / white / black, ready gradients to click
+  const HIDE = new Set(['scheme', 'pc1', 'pc2', 'pc3', 'pc4']);
+  const CHECK = 'repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/10px 10px';
+  const cssGrad = (L) => { const S = K.paintStops(L), A = S.length < 2 ? S.concat(S) : S; return `linear-gradient(90deg,${A.map((q, i) => `${q.a < 1 ? q.c + '00' : q.c} ${Math.round(i / (A.length - 1) * 100)}%`).join(',')}),${CHECK}`; };
+  function resample(C, n) { if (n <= 1) return [C[0]]; return Array.from({ length: n }, (_, i) => K.palAt(C, i / (n - 1) * 0.9999)); }
+  function stopsEditor(L) { const C = K.schemeColours(L).slice(), setC = (arr) => { useCols(L, arr); };
+    const bar = E('div', { title: 'The paint gradient (squares behind = see-through)', style: `height:22px;border-radius:6px;border:1px solid #0003;background:${cssGrad(L)}` });
+    const n = E('input', { type: 'number', min: 1, max: 100, value: C.length, title: 'How many colours: 1 = one colour; more = a gradient through them (up to 100; the colours are worked out along the current gradient)', style: 'width:52px',
+      onchange: () => { const k = Math.max(1, Math.min(100, Math.round(+n.value || 1))); setC(k <= C.length && k > 1 ? resample(C, k) : k === 1 ? [C[0]] : resample(C.length > 1 ? C : [C[0], C[0]], k)); } });
+    const sw = C.length <= 12 ? C.map((c, i) => E('span', { style: 'display:inline-flex;align-items:center' }, E('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888', title: `Colour ${i + 1} of ${C.length}`, style: 'width:30px;height:24px;padding:0', oninput: (e) => { const A = C.slice(); A[i] = e.target.value; L.stops = A; L.scheme = 'custom'; if (!L.paint || L.paint === 'none') L.paint = 'linear'; draw(); bar.style.background = cssGrad(L); } }),
+        C.length > 1 ? E('button', { type: 'button', title: `Remove colour ${i + 1}`, style: 'padding:0 3px;font-size:11px', onclick: () => { const A = C.slice(); A.splice(i, 1); setC(A); } }, '×') : '')) : [E('small', { title: 'Too many to show one by one: change How many, or pick a gradient below' }, `${C.length} colours`)];
+    const add = E('button', { type: 'button', title: 'Add a colour at the end (one step on from the last)', onclick: () => setC(C.concat([C.length > 1 ? K.palAt([C[C.length - 2], C[C.length - 1]], 0.9999) : C[0]])) }, '＋');
+    const fade = E('span', { title: 'What the gradient fades to at its end', style: 'display:inline-flex;gap:3px;align-items:center;font-size:11.5px' }, 'Fade to', ...Object.entries(K.FADES).map(([k, nm]) => E('button', { type: 'button', title: k === 'clear' ? 'Fade away to see-through (one colour + this = a colour fading out)' : `End the gradient in ${nm.toLowerCase()}`, style: `padding:1px 6px;font-size:11px;border-radius:5px;${(L.pFade || 'none') === k ? 'background:#2453c7;color:#fff' : ''}`, onclick: () => { L.pFade = k; if (!L.paint || L.paint === 'none') L.paint = 'linear'; draw(); form(); } }, nm)));
+    const chip = (nm, cols) => E('button', { type: 'button', title: `${nm}: ${cols.join(' ')}`, style: `width:54px;height:16px;border-radius:4px;border:1px solid #0003;padding:0;cursor:pointer;background:linear-gradient(90deg,${cols.join(',')})`, onclick: () => setC(cols.slice()) });
+    const base = C[0] || L.col || '#2453c7', schemes = Object.entries(K.SCHEMES).filter(([k]) => k !== 'custom').map(([k, nm]) => chip(nm + ' (from colour 1)', K.schemeColours({ scheme: k, pc1: base })));
+    const sets = Object.entries(K.SETNAMES).map(([k, nm]) => chip(nm, K.SETS[k])), rainbow = chip('Rainbow', ['#ff0000', '#ffa500', '#ffff00', '#00c000', '#00b7ff', '#4b00ff', '#c000ff']);
+    return E('div', { class: 'f wide', title: 'Paint colours: a gradient palette', style: 'align-items:start' }, E('label', { style: 'padding-top:3px' }, 'Colours'), E('div', { style: 'display:flex;flex-direction:column;gap:5px;min-width:0' }, bar,
+      E('div', { style: 'display:flex;flex-wrap:wrap;gap:4px;align-items:center' }, E('small', {}, 'How many'), n, ...sw, add), fade,
+      E('div', { title: 'Ready gradients: click one to use it (schemes are worked out from colour 1)', style: 'display:flex;flex-wrap:wrap;gap:3px' }, ...schemes, rainbow, ...sets))); }
+
+  // ---- the settings of the picked layer
+  function form() { const L = R.layers[sel], F = $('form'); F.textContent = ''; if (!L) { $('ptitle').textContent = 'No layers: ＋ Layer or ✨ Ideas'; return; }
+    const def = K.LAYERS[L.type]; $('ptitle').textContent = label(L, sel); $('ptitle').title = def.tip;
+    def.s.forEach(([k, lab, kind, lo, hi, st, tip]) => { if (HIDE.has(k) || (k === 'pFade')) return; const v = L[k] == null ? def.d[k] : L[k], set = (x) => { L[k] = x; draw(); };
+      if (kind === 'stops') { F.append(stopsEditor(L), colourTools(L)); return; }
+      if (kind === 'range') { const out = E('span', { class: 'v' }, String(v)); const inp = E('input', { type: 'range', min: lo, max: hi, step: st, value: v, title: tip, oninput: () => { out.textContent = inp.value; set(+inp.value); } });
+        inp.ondblclick = () => { inp.value = def.d[k]; out.textContent = inp.value; set(+inp.value); }; F.append(E('div', { class: 'f', title: tip + ' (double-click the slider: back to normal)' }, E('label', {}, lab), inp, out)); }
+      else if (kind === 'select') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), (() => { const s = E('select', { title: tip, onchange: () => { set(/^\d+$/.test(s.value) ? +s.value : s.value); form(); } }); Object.entries(st).forEach(([a, b]) => s.append(E('option', { value: a }, b))); s.value = String(v); return s; })()));
+      else if (kind === 'check') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), E('input', { type: 'checkbox', checked: v !== false && !!v, title: tip, onchange: (e) => set(e.target.checked) })));
+      else if (kind === 'color') F.append(colourWell(L, k, lab, v, tip, set));
+      else if (kind === 'text') { F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), E('input', { type: 'text', value: v || '', id: 'ftext', title: tip, oninput: (e) => set(e.target.value) })));
+        const ch = E('div', { class: 'chars', title: 'Special characters: click one to add it to the text' }); Object.entries(K.SPECIAL).forEach(([g, s]) => { ch.append(E('b', {}, g)); Array.from(s).forEach((c) => ch.append(E('button', { type: 'button', title: `${g}: U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`, onclick: () => { L.text = (L.text || '') + c; $('ftext').value = L.text; draw(); } }, c))); }); F.append(ch); }
+      else if (kind === 'brushes') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), (() => { const s = E('select', { title: tip, onchange: () => set(s.value) }, E('option', { value: 'freehand', title: 'Smooth pressure stroke (Perfect-Freehand)' }, 'Freehand (smooth)'));
+          Object.entries((window.GeoBrush && GeoBrush.BRUSH_PRESETS) || {}).forEach(([k2, b]) => s.append(E('option', { value: k2, title: b.desc || b.name }, b.name))); s.value = v || 'sumie'; return s; })()));
+      else if (kind === 'font') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), (() => { const s = E('select', { title: tip, onchange: () => set(s.value) }); const g = {}; (window.CRAFT_FONTS || [['Inter', 'Sans serif']]).forEach(([n, c]) => { (g[c] = g[c] || []).push(n); });
+          Object.entries(g).forEach(([c, L2]) => s.append(E('optgroup', { label: c }, ...L2.map((n) => E('option', { value: n, style: `font-family:'${n}'` }, n))))); s.value = v; return s; })()));
+      else if (kind === 'layer') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), (() => { const s = E('select', { title: tip, onchange: () => set(s.value) }, E('option', { value: '' }, '(none)'));
+          R.layers.forEach((M, i) => { if (i !== sel) s.append(E('option', { value: M.id }, label(M, i) + ' · ' + sumOf(M).slice(0, 24))); }); s.value = v || ''; return s; })()));
+      else if (kind === 'layers') { const cur = new Set(Array.isArray(v) ? v : v ? [v] : []), box = E('div', { class: 'chips', style: 'display:flex;flex-wrap:wrap;gap:3px 8px;font-size:11.5px' });
+        R.layers.forEach((M, i) => { if (i === sel) return; const cb = E('input', { type: 'checkbox', title: tip }); cb.checked = cur.has(M.id); cb.onchange = () => { cb.checked ? cur.add(M.id) : cur.delete(M.id); set([...cur]); };
+          box.append(E('label', { title: label(M, i) + ' · ' + sumOf(M), style: 'display:inline-flex;gap:3px;align-items:center;cursor:pointer' }, cb, '#' + (i + 1) + ' ' + sumOf(M).slice(0, 14))); });
+        F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), box)); }
+      else if (kind === 'src') { const a = v && K.srcArt(v); F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), E('div', { class: 'srcbox' }, a ? E('img', { alt: '', src: dataUrl(a) }) : '', E('span', {}, a ? a.name : '(none)'), E('button', { class: 'b sm', type: 'button', title: tip, onclick: (e) => pickSrc(e.target, (s) => { set(s); form(); }) }, 'Change…')))); }
+    });
+    $('info').textContent = last && last.info[sel] ? last.info[sel] : ''; }
+
+  // ---- picking an art: decorations (every section), pictures, Kept, an SVG file
+  function pickSrc(btn, done) { document.querySelectorAll('.pop').forEach((p) => p.remove()); const r = btn.getBoundingClientRect(), pop = E('div', { class: 'pop', style: `left:${Math.max(8, Math.min(innerWidth - 430, r.left - 330))}px;top:${Math.min(innerHeight - 420, r.bottom + 4)}px` });
+    const q = E('input', { type: 'search', placeholder: 'Search', title: 'Search by name' }), grid = E('div', { class: 'grid' }), tabs = E('div', { class: 'tabs' }); let tab = 'deco';
+    const seed = E('input', { type: 'number', value: 1, min: 1, max: 9999, style: 'width:70px', title: 'Decorations: the seed (the same seed: the same picture)' });
+    const look = E('select', { title: 'Decorations: colour, black and white, or one ink' }, E('option', { value: 'colour' }, 'Colour'), E('option', { value: 'bw' }, 'Black and white'), E('option', { value: 'one' }, 'One ink'));
+    const T = { deco: 'Decorations', geo: 'Geometry & maths', pic: 'Pictures', kept: 'Kept', file: 'SVG file…' };
+    Object.entries(T).forEach(([k, l]) => tabs.append(E('button', { class: 'b sm' + (k === tab ? ' on' : ''), type: 'button', title: l, onclick: () => { if (k === 'file') { $('file').dataset.for = 'src'; $('file').onpick = (art, name) => { done({ kind: 'svg', name, art }); pop.remove(); }; $('file').click(); return; } tab = k; tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.textContent === l)); fill(); } }, l)));
+    function fill() { const t = q.value.trim().toLowerCase(); let L = [];
+      if (tab === 'deco' || tab === 'geo') L = Object.keys(ABD_geo.shapes).filter((f) => (tab === 'geo') === /^geo/.test(f)).map((f) => ({ name: (ABD_geo.shapes[f].l || f).replace(/ \(.*/, ''), ref: () => ({ kind: 'deco', fam: f, seed: +seed.value || 1, mode: look.value }) }));
+      if (tab === 'pic') L = Object.keys(ICONS).filter((id) => !/^<image/.test(ICONS[id][1] || '')).map((id) => ({ name: ICONS[id][0], ref: () => ({ kind: 'pic', id }) }));
+      if (tab === 'kept') L = (ABD_gen.kept || []).filter((k) => k.body).map((k) => ({ name: k.n, ref: () => ({ kind: 'svg', name: k.n, art: { vb: k.vb, css: k.css || '', body: k.body } }) }));
+      L = L.filter((x) => !t || x.name.toLowerCase().includes(t)).slice(0, 160);
+      grid.replaceChildren(...L.map((x) => { const a = K.srcArt(x.ref()); return E('button', { type: 'button', title: x.name, onclick: () => { done(x.ref()); pop.remove(); } }, a ? E('img', { alt: '', src: dataUrl(a), loading: 'lazy' }) : '', E('span', {}, x.name)); })); }
+    q.oninput = fill; seed.onchange = fill; look.onchange = fill;
+    pop.append(tabs, E('div', { style: 'display:flex;gap:6px;align-items:center' }, q, 'Seed', seed, look), grid, E('div', { style: 'text-align:right' }, E('button', { class: 'b sm', type: 'button', onclick: () => pop.remove(), title: 'Close (Esc)' }, 'Close')));
+    document.body.append(pop); fill(); q.focus(); }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.pop, .menu').forEach((p) => p.remove()); });
+  addEventListener('mousedown', (e) => { document.querySelectorAll('.menu').forEach((m) => { if (!m.contains(e.target) && e.target !== $('bAdd')) m.remove(); }); });
+
+  // ---- add a layer
+  $('bAdd').onclick = (e) => { document.querySelectorAll('.menu').forEach((m) => m.remove()); const r = e.target.getBoundingClientRect(), m = E('div', { class: 'menu', style: `left:${r.left}px;top:${r.bottom + 4}px` });
+    Object.entries(K.LAYERS).forEach(([t, d]) => m.append(E('button', { type: 'button', title: d.tip, onclick: () => { const L = { id: nextId(), type: t, ...JSON.parse(JSON.stringify(d.d)) }; const prev = R.layers[sel];
+        if ('base' in L) { const outl = (M) => M && /^(shape|art|boolean)$/.test(M.type); const b0 = outl(prev) ? prev : R.layers.slice(0, sel + 1).reverse().find(outl) || R.layers.find(outl) || prev; if (b0) L.base = b0.id; }   // the nearest outline: a shape, an art or a boolean if (t === 'boolean' && R.layers.length >= 2) { L.a = R.layers[R.layers.length - 2].id; L.b = R.layers[R.layers.length - 1].id; }
+        R.layers.push(L); sel = R.layers.length - 1; m.remove(); draw(); form(); } }, d.l, E('small', {}, d.tip.slice(0, 90) + (d.tip.length > 90 ? '…' : '')))));
+    document.body.append(m); };
+
+  // ---- ideas and variations
+  let ideaSeed = Math.floor(Math.random() * 90000) + 1;
+  function grid(list, deco) { const g = $('ideas'); g.classList.add('on'); g.textContent = '';
+    list.forEach((rec) => { const b = E('button', { type: 'button', title: `${rec.name}: click to work on it` }); g.append(b);
+      requestAnimationFrame(() => { try { const a = K.render(rec); b.innerHTML = svgOf(a); } catch (e) { b.textContent = '✗'; } if (deco) deco(b, rec); b.onclick = () => { R = rec; sel = 0; draw(true); form(); say('Working on ' + rec.name); }; }); }); }
+  $('bIdeas').onclick = () => { const L = [], pals = $('myIdeas') && $('myIdeas').checked ? mySets().map((S) => S.cols) : null; for (let i = 0; i < 12; i++) L.push(K.idea(ideaSeed++, pals && pals.length ? { pals } : {})); grid(L); };
+  const MYST = 'abdg-my-starters', myStarters = () => { try { return JSON.parse(localStorage.getItem(MYST) || '[]'); } catch (e) { return []; } };
+  function startersGrid() { const own = myStarters(), list = Object.entries(window.ABDG_starters || {}).map(([k, v]) => ({ v: 1, name: k.replace(/\s*\(keep exactly\)/, ''), layers: JSON.parse(JSON.stringify(v.layers)) }))
+      .concat(own.map((S) => ({ v: 1, name: S.name, mine: true, layers: JSON.parse(JSON.stringify(S.layers)) })));
+    grid(list, (b, rec) => { if (!rec.mine) return; b.style.position = 'relative';
+      b.append(E('span', { title: `Remove “${rec.name}” from my starters`, style: 'position:absolute;top:3px;right:5px;font:13px system-ui;background:#fff;border-radius:50%;width:18px;height:18px;line-height:18px;box-shadow:0 0 2px #0006',
+        onclick: (e) => { e.stopPropagation(); const all = myStarters(), j = all.findIndex((S) => S.name === rec.name); if (j >= 0) { all.splice(j, 1); localStorage.setItem(MYST, JSON.stringify(all)); } startersGrid(); say(`“${rec.name}” is no longer in my starters`); } }, '×'),
+        E('span', { title: 'One of my starters', style: 'position:absolute;top:3px;left:5px;font:12px system-ui' }, '☆')); }); }
+  $('bStarters').onclick = startersGrid;
+  $('bAddStarter').onclick = () => { if (!R.layers.length) return; const name = prompt('Name for this starter', nameOf()); if (!name) return; const all = myStarters().filter((S) => S.name !== name); all.push({ name, layers: JSON.parse(JSON.stringify(R.layers)) }); localStorage.setItem(MYST, JSON.stringify(all)); say(`☆ “${name}” is in my starters (★ Starters)`); };
+  $('bVary').onclick = () => { const s = Math.floor(Math.random() * 9999); grid(Array.from({ length: 12 }, (_, i) => K.vary(R, s + i))); };
+  $('bNew').onclick = () => { R = { v: 1, name: 'Design', layers: [] }; sel = 0; draw(true); form(); };
+
+  // ---- fonts inside saved art (so the letters show anywhere)
+  let faces = null;
+  async function fontCss(fams) { if (!fams.length) return ''; try { if (!faces) { faces = {}; const css = await (await fetch('../abdcraft/fonts/fonts.css')).text(); css.replace(/@font-face\s*{([^}]*)}/g, (m, b) => { const f = (b.match(/font-family:\s*'([^']+)'/) || [])[1], u = (b.match(/url\(([^)]+)\)/) || [])[1]; if (f && u) (faces[f] = faces[f] || []).push({ b, u }); return m; }); }
+      const b64 = (buf) => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+      // only the faces the text uses: upright, the weights asked for, and the character ranges its letters are in
+      const T = R.layers.filter((L) => L.type === 'text'), chars = [...new Set(Array.from(T.map((L) => L.text || '').join('')))].map((c) => c.codePointAt(0)), wts = new Set(T.map((L) => (L.bold ? 700 : 400)));
+      const inRange = (b) => { const m = b.match(/unicode-range:\s*([^;]+)/); if (!m) return true; return m[1].split(',').some((r) => { const q = r.trim().replace(/^U\+/i, '').split('-'), lo = parseInt(q[0].replace(/\?/g, '0'), 16), hi = q[1] ? parseInt(q[1], 16) : parseInt(q[0].replace(/\?/g, 'F'), 16); return chars.some((c) => c >= lo && c <= hi); }); };
+      const want = (b) => !/font-style:\s*italic/.test(b) && (!/font-weight:\s*(\d+)/.test(b) || wts.has(+b.match(/font-weight:\s*(\d+)/)[1])) && inRange(b);
+      const out = []; for (const f of fams) { let L = (faces[f] || []).filter((x) => want(x.b)); if (!L.length) L = (faces[f] || []).filter((x) => !/italic/.test(x.b) && inRange(x.b)).slice(0, 2); for (const x of L) { try { const r = await fetch('../abdcraft/fonts/' + x.u.replace(/^['"]|['"]$/g, '')); if (r.ok) out.push('@font-face{' + x.b.replace(/url\([^)]+\)/, `url(data:font/woff2;base64,${b64(await r.arrayBuffer())})`) + '}'); } catch (e) { /* skip */ } } }
+      return out.join(''); } catch (e) { return ''; } }
+  async function finished() { const a = K.render(R), fc = await fontCss(a.fonts); return { vb: a.vb, css: fc + a.css, body: a.body, gen: { kind: 'compose', recipe: JSON.parse(JSON.stringify(R)), v: { c: 1 } } }; }
+  const nameOf = () => R.name || 'Composed';
+
+  $('bKeep').onclick = async () => { if (!R.layers.length) return; const art = await finished(); await ABD_gen.keepDef({ kind: 'design', name: nameOf(), art }, true); say(`✓ “${nameOf()}” is in the Kept list: use it on borders (Pick the one art), in sheets, packs and ClipArtCraft`); };
+  if (ABD_gen.fmtBoxes) { const f = ABD_gen.fmtBoxes(); if (f) $('fmt').append(typeof f === 'string' ? Object.assign(E('span'), { innerHTML: f }) : f); }
+  $('bSave').onclick = async () => { if (!R.layers.length) return; const art = await finished(), id = K.rid(R);
+    const meta = `<metadata><abdg-recipe xmlns="https://abdgcraft/recipe" rid="${id}">${K.canon(R).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</abdg-recipe></metadata>`;
+    const d = await ABD_gen.savePiece({ ...art, body: meta + art.body }, nameOf()); say('✓ Saved: ' + (d || []).join(', ')); };
+  $('bEdit').onclick = async () => { if (!R.layers.length || !window.ABD_vector) return; const art = await finished();
+    ABD_vector.open({ id: 'compose', name: nameOf(), kind: 'design', art: { vb: art.vb, css: art.css, body: art.body, box: art.vb } }, (out) => {
+      const L = { id: nextId(), type: 'art', src: { kind: 'svg', name: nameOf() + ' (by hand)', art: { vb: out.vb || art.vb, css: out.css || '', body: out.body } }, size: 200, cx: 100, cy: 100, turn: 0, op: 100, show: true };
+      R.layers.forEach((M) => { M.on = false; }); R.layers.push(L); sel = R.layers.length - 1; draw(true); form(); say('The hand-edited art is a layer of its own now; the layers it came from are hidden (still there)'); }); };
+  $('bOpen').onclick = () => { $('file').dataset.for = 'open'; $('file').click(); };
+  $('file').onchange = async () => { const f = $('file').files[0]; $('file').value = ''; if (!f) return; const t = await f.text();
+    if ($('file').dataset.for === 'src') { const doc = new DOMParser().parseFromString(t, 'image/svg+xml'), sv = doc.documentElement; if (sv.nodeName.toLowerCase() !== 'svg') { say('✗ Not an SVG'); return; }
+      let vb = (sv.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number); if (vb.length !== 4 || vb.some((v) => !isFinite(v))) vb = [0, 0, parseFloat(sv.getAttribute('width')) || 100, parseFloat(sv.getAttribute('height')) || 100];
+      let css = ''; sv.querySelectorAll('style').forEach((s) => { css += s.textContent; s.remove(); }); sv.querySelectorAll('metadata, script').forEach((s) => s.remove());
+      if ($('file').onpick) $('file').onpick({ vb, css, body: sv.innerHTML }, f.name.replace(/\.svg$/i, '')); return; }
+    const rec = /\.json$/i.test(f.name) ? (() => { try { return JSON.parse(t); } catch (e) { return null; } })() : K.recipeFromSvg(t);
+    if (!rec || !Array.isArray(rec.layers)) { say('✗ No ABDGCraft recipe in that file'); return; } R = rec; sel = 0; draw(true); form(); say('✓ Opened ' + f.name); };
+
+  // another page (the art editor’s ⧉ Compose tab) may add layers: take them in when it does
+  addEventListener('storage', (e) => { if (e.key !== KEY || !e.newValue) return; try { const v = JSON.parse(e.newValue); if (v && Array.isArray(v.layers) && JSON.stringify(v) !== JSON.stringify(R)) { R = v; sel = Math.min(sel, R.layers.length - 1); draw(true); form(); say('The design changed in another page: updated'); } } catch (x) { /* ignore */ } });
+  window.ABDG_composePage = { get recipe() { return R; }, set recipe(v) { R = v; sel = 0; draw(true); form(); }, get last() { return last; } };
+  draw(true); form();
+})();
+</script>
+<script src="../shared/abdg-suite.js"></script>
+</body>
+</html>

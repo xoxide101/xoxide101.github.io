@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pack sample – ABDGCraft</title>
+<style>body{margin:0;background:#fff}#pieces{display:none}</style></head>
+<body>
+<!-- Test pack builder: one category of the early colour pictures, hand-inked with a brush, in colour and as a black-and-white colouring version.
+     ?cat=Office&type=brushpen&seed=1 (cat may list several: cat=October,November,December&title=Holidays&n=36) · the page holds the sheet (svg#sheet) and every piece (script[type=text/plain][data-name]) so a script can save them -->
+<script src="../abdcraft/border_icons.js"></script>
+<script src="../abdcraft/border_icons2.js"></script>
+<script src="../abdcraft/abd-strokes-draw.js"></script>
+<script src="../abdcraft/abd-strokes.js"></script>
+<div id="sheet"></div><div id="pieces"></div>
+<script>
+(function () {
+  const Q = new URLSearchParams(location.search), cat = Q.get('cat') || 'Office', type = Q.get('type') || 'brushpen', seed = +Q.get('seed') || 1, ST = window.ABD_strokes;
+  const cats = cat.split(',').map((c) => c.trim()), title = Q.get('title') || cats[0], max = +Q.get('n') || 24, L = Object.entries(window.LAB_ICONS).filter(([k, v]) => cats.includes(v[1])).slice(0, max), esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const col = L.map(([k, v], i) => ({ k, n: v[0], c: ST.brushPicture(v[2], type, { seed: seed + i, gid: 'c' + i, key: k }), b: ST.brushPicture(v[2], type, { seed: seed + i, gid: 'b' + i, noFill: true, ink: '#1a1a1a', key: k }) }));
+  const cols = 6, cw = 220, ch = 250, rows = Math.ceil(col.length / cols), W = cols * cw + 40, Hh = 110, H = Hh + rows * ch * 2 + 70;
+  let g = `<rect width="${W}" height="${H}" fill="#fffdf8"/><text x="${W / 2}" y="58" text-anchor="middle" font-family="Georgia,serif" font-size="38" fill="#2b2118">${esc(title)} doodles</text><text x="${W / 2}" y="90" text-anchor="middle" font-family="Georgia,serif" font-size="17" fill="#7a6a5a">${col.length} hand-inked pictures · colour and colouring-page versions</text>`;
+  col.forEach((p, i) => { [['c', 0], ['b', rows * ch + 40]].forEach(([kk, dy]) => { const x = 20 + (i % cols) * cw, y = Hh + dy + Math.floor(i / cols) * ch;
+    g += `<g transform="translate(${x + 10} ${y})"><svg width="200" height="200" viewBox="0 0 200 200">${p[kk]}</svg><text x="100" y="222" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="#5a4a3a">${esc(p.n)}</text></g>`; }); });
+  g += `<line x1="60" x2="${W - 60}" y1="${Hh + rows * ch + 20}" y2="${Hh + rows * ch + 20}" stroke="#d8cfc2" stroke-dasharray="4 6"/>`;
+  document.getElementById('sheet').innerHTML = `<svg id="sheetsvg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  const P = document.getElementById('pieces'), slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  col.forEach((p, i) => [['colour', p.c], ['colouring', p.b]].forEach(([v, body]) => { const t = document.createElement('script'); t.type = 'text/plain'; t.dataset.name = `${String(i + 1).padStart(2, '0')}-${slug(p.n)}-${v}.svg`;
+    t.textContent = `<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="2400" viewBox="0 0 200 200">${body}</svg>`; P.append(t); }));
+  document.title = 'ready ' + col.length;
+})();
+</script>
+</body></html>

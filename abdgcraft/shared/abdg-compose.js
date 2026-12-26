@@ -1,0 +1,529 @@
+/* ABDGCraft COMPOSER engine: combine clip art, decorations and geometry into new art, in layers, all by recipe.
+   GeoCraft's ideas as pure maths (no canvas needed), so every result is a component like the others:
+   · shape    a maths outline: polygon, star, ellipse, superformula, heart, rounded square, gear, flower
+   · art      any source: a decoration (459 kinds), a picture, a Kept item, an SVG file; its outline can drive the others
+   · spiro    a shaped Spirograph: a gear (round, cross, football, pick, bar, polygon, or the shape of any art) rolls inside,
+              outside or along ANY outline (a shape, a picture’s outline, a heart, a letter…), counted in teeth; pens anywhere
+   · follow   stamps along any line (an outline or a Spirograph line): copies of an art, aligned or not, pushed off the line,
+              scattered, sized by a wave, every other one mirrored: they follow the line but are not tied to it
+   · fractal  an art grown on its own outline, generation after generation (smaller each time, on, outside or inside)
+   · boolean  two layers joined, cut, crossed or overlapped: unite, minus, intersect, exclude (true outlines)
+   · text     words and special characters (★ ✿ ❦ ∞ ♪ …) in the bundled fonts, straight or round any outline
+   A recipe is { v: 1, layers: [...] } (bottom first). render(recipe) → { vb, css, body, lines }: the art is vector (SVG),
+   each source drawn once (<defs>) and referred to (<use>); the recipe travels with it (art.gen = { kind: 'compose', recipe }),
+   so it can be made again exactly, changed, kept, put on borders, in sheets, packs and ClipArtCraft.
+   window.ABDG_compose = { render, idea, vary, LAYERS, SHAPES, GEARS, SPECIAL, srcArt, rid, svgFile } */
+'use strict';
+(function () {
+  const r2 = (n) => Math.round(n * 100) / 100, TAU = Math.PI * 2, C = 100, SZ = 200;
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const rnd = (seed) => { let s = (Math.abs(Math.round(seed)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i += Math.max(1, t.length >> 12)) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + t.length.toString(36); };
+  const NS = 'http://www.w3.org/2000/svg';
+  // the pictures: abd-data.js declares them with a top-level const (visible by name, not on window)
+  const IC = () => (typeof ICONS !== 'undefined' ? ICONS : window.ICONS || null);
+
+  // ------------------------------------------------------------------ sources: everything becomes art { name, vb, css, body }
+  const ART = new Map();
+  function srcArt(ref) {
+    if (!ref) return null; const key = JSON.stringify(ref.kind === 'svg' ? { k: 'svg', h: hash(ref.art.body) } : ref); if (ART.has(key)) return ART.get(key);
+    let a = null;
+    try {
+      if (ref.kind === 'deco' && window.ABD_geo && ABD_geo.shapes[ref.fam]) { const m = ABD_geo.make({ kind: 'deco', fam: ref.fam, v: ref.v || {}, seed: ref.seed || 1, mode: ref.mode || 'colour', look: ref.look });
+        a = { name: (ABD_geo.shapes[ref.fam].l || ref.fam).replace(/ \(.*/, ''), vb: m.vb, css: m.css || '', body: m.body }; }
+      else if (ref.kind === 'pic' && IC() && IC()[ref.id] && !/^<image/.test(IC()[ref.id][1])) a = { name: IC()[ref.id][0], vb: [0, 0, 24, 24], css: '', body: IC()[ref.id][1] };
+      else if (ref.kind === 'svg' && ref.art) a = { name: ref.name || 'Art', vb: ref.art.vb, css: ref.art.css || '', body: ref.art.body };
+    } catch (e) { a = null; }
+    if (a) { a.id = 'cs' + hash(a.css + a.body); a.box = inkBox(a); a.outline = null; }
+    ART.set(key, a); return a;
+  }
+  // the art's ink (not its empty canvas)
+  let host = null;
+  function inkBox(a) { if (!host) { host = document.createElementNS(NS, 'svg'); host.setAttribute('style', 'position:fixed;left:-30000px;top:0;width:400px;height:400px;visibility:hidden'); document.body.append(host); }
+    host.setAttribute('viewBox', a.vb.join(' ')); host.innerHTML = (a.css ? `<style>${a.css}</style>` : '') + a.body;
+    try { const b = host.getBBox(); if (b.width > 0.5 && b.height > 0.5) return [b.x, b.y, b.width, b.height]; } catch (e) { /* the canvas */ } return a.vb.slice(); }
+  // <use> written out, so the editor's reader sees real shapes
+  function flat(body) { if (body.indexOf('<use') < 0) return body;
+    try { const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}">${body}</svg>`, 'image/svg+xml'), root = doc.documentElement; if (root.querySelector('parsererror')) return body;
+      root.querySelectorAll('use').forEach((u) => { const h = (u.getAttribute('href') || u.getAttribute('xlink:href') || '').slice(1), s = h && root.querySelector(`[id="${h}"]`); if (!s) return;
+        const g = doc.createElementNS(NS, 'g'), c = s.cloneNode(true); c.removeAttribute('id'); g.setAttribute('transform', u.getAttribute('transform') || ''); g.append(c); u.replaceWith(g); });
+      root.querySelectorAll('defs').forEach((d) => { if ([...d.children].every((c) => /^(abs|cs)/.test(c.id))) d.remove(); });
+      return root.innerHTML; } catch (e) { return body; } }
+  // the art's outline as polygons (filters and masks change the look, not the shape: left out here), in its own coordinates (cached): what Spirograph tracks, stamps and booleans use
+  function outlineOf(a) { if (a.outline) return a.outline; let R = [];
+    try { const V = window.ABD_vector, doc = V.readArt({ vb: a.vb, css: a.css, body: flat(a.body).replace(/\s(filter|mask)="[^"]*"/g, '') }), tol = Math.max(a.box[2], a.box[3]) / 300;
+      // line drawings: a stroke’s outline is a band as wide as the stroke round its line
+      const band = (P, w) => { if (P.length < 2) return null; const L = [], Rr = []; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+        L.push([p[0] - ty / l * w, p[1] + tx / l * w]); Rr.push([p[0] + ty / l * w, p[1] - tx / l * w]); }); return L.concat(Rr.reverse()); };
+      const walk = (it) => { if (it.t === 'g') (it.kids || []).forEach(walk); else if (it.t === 'path') { const filled = it.fill && it.fill !== 'none';
+        if (filled || it.sub.some((s) => s.c)) R.push(...V.rings(it, tol));
+        if (it.stroke && it.stroke !== 'none' && it.sw > 0) { const w = Math.max(it.sw / 2, tol * 2); it.sub.forEach((sp) => { if (sp.c && filled) return; V.rings({ t: 'path', sub: [sp] }, tol).forEach((P) => { const B = band(sp.c ? P.concat([P[0]]) : P, w); if (B) R.push(B); }); }); } } };
+      doc.items.forEach(walk);
+      // the big parts only (crumbs and hatching add nothing to an outline), then joined into one where that stays quick
+      R = R.filter((r) => r.length > 2).map((r) => [r, Math.abs(area(r))]).sort((x, y) => y[1] - x[1]); const big = R.length ? R[0][1] : 0;
+      R = R.filter((x, i) => i < 40 && x[1] >= big * 0.004).map((x) => x[0]);
+      const thin = (r, m) => { if (r.length <= m) return r; const k = r.length / m; return Array.from({ length: m }, (_, i) => r[Math.floor(i * k)]); };   // an outline needs no more
+      R = R.map((r) => thin(r, 160)); const tot = R.reduce((n, r) => n + r.length, 0); if (tot > 2500) R = R.map((r) => thin(r, Math.max(12, Math.floor(r.length * 2500 / tot))));
+      if (R.length > 1) { try { const U = V.boolean('unite', R.map((r) => ({ R: [r], fr: 'nonzero' }))); if (U.length) R = U; } catch (e) { /* keep the parts */ } }
+    } catch (e) { R = []; }
+    if (!R.length) { const b = a.box; R = [[[b[0], b[1]], [b[0] + b[2], b[1]], [b[0] + b[2], b[1] + b[3]], [b[0], b[1] + b[3]]]]; }
+    a.outline = R; return R; }
+
+  // placing art: its ink centred at (x, y), its longest side = size, turned, mirrored
+  function placeM(a, x, y, size, deg = 0, fx = false, fy = false) { const b = a.box, k = size / Math.max(b[2], b[3]), t = deg * Math.PI / 180, c = Math.cos(t) * k, s = Math.sin(t) * k;
+    const A = c * (fx ? -1 : 1), B = s * (fx ? -1 : 1), Cc = -s * (fy ? -1 : 1), D = c * (fy ? -1 : 1), bx = b[0] + b[2] / 2, by = b[1] + b[3] / 2;
+    return [A, B, Cc, D, x - (A * bx + Cc * by), y - (B * bx + D * by)]; }
+  const ap = (M, p) => [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]];
+  const mStr = (M) => `matrix(${M.map((v) => r2(v * 1000) / 1000).join(' ')})`;
+
+  // ------------------------------------------------------------------ maths outlines
+  const SHAPES = { polygon: 'Polygon', star: 'Star', ellipse: 'Circle / ellipse', superformula: 'Superformula', heart: 'Heart', rounded: 'Rounded square', gear: 'Gear (teeth)', flower: 'Flower (lobes)', reuleaux: 'Reuleaux (curved polygon)', drop: 'Drop (teardrop)', capsule: 'Capsule (pill)', canvas: 'Whole canvas (a background)' };
+  function shapeRing(o) { const n = Math.max(3, Math.round(o.n || 6)), R = (o.size || 150) / 2, cx = o.cx == null ? C : o.cx, cy = o.cy == null ? C : o.cy, rot = ((o.turn || 0) - 90) * Math.PI / 180, P = [];
+    const polar = (f, m = 360) => { const pts = []; let mx = 0; for (let i = 0; i < m; i++) { const t = i / m * TAU, r = f(t); mx = Math.max(mx, Math.abs(r)); pts.push([t, r]); } return pts.map(([t, r]) => [r / (mx || 1), t]); };
+    if (o.shape === 'canvas') return [[0, 0], [SZ, 0], [SZ, SZ], [0, SZ]];
+    let pts;
+    switch (o.shape) {
+      case 'star': pts = Array.from({ length: 2 * n }, (_, i) => [i % 2 ? (o.inner || 45) / 100 : 1, i * Math.PI / n]); break;
+      case 'ellipse': pts = Array.from({ length: 180 }, (_, i) => { const t = i / 180 * TAU, a = 1, b = (o.aspect || 100) / 100; return [a * b / Math.hypot(b * Math.cos(t), a * Math.sin(t)), t]; }); { const mx = Math.max(...pts.map((p) => p[0])); pts = pts.map(([r, t]) => [r / mx, t]); } break;
+      case 'superformula': { const m = o.m || n, n1 = o.n1 || 1, n2 = o.n2 || 1.7, n3 = o.n3 || 1.7; pts = polar((t) => Math.pow(Math.pow(Math.abs(Math.cos(m * t / 4)), n2) + Math.pow(Math.abs(Math.sin(m * t / 4)), n3), -1 / n1)); break; }
+      case 'heart': { const H = []; for (let i = 0; i < 240; i++) { const t = i / 240 * TAU; H.push([16 * Math.pow(Math.sin(t), 3), -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]); }
+        const k = R / 17; return H.map(([x, y]) => rotP([x * k, y * k + R * 0.08], (o.turn || 0) * Math.PI / 180, cx, cy)); }
+      case 'drop': { const Q = []; for (let i = 0; i < 240; i++) { const t = i / 240 * TAU; Q.push([R * 0.85 * Math.sin(t) * Math.sin(t / 2), -R * Math.cos(t)]); } return Q.map((q) => rotP(q, (o.turn || 0) * Math.PI / 180, cx, cy)); }
+      case 'capsule': { const a = R * (o.aspect || 50) / 100, h = Math.max(0, R - a), Q = []; for (let i = 0; i <= 60; i++) { const t = Math.PI + i / 60 * Math.PI; Q.push([a * Math.cos(t), -h + a * Math.sin(t)]); } for (let i = 0; i <= 60; i++) { const t = i / 60 * Math.PI; Q.push([a * Math.cos(t), h + a * Math.sin(t)]); }
+        return Q.map((q) => rotP(q, (o.turn || 0) * Math.PI / 180, cx, cy)); }
+      case 'rounded': pts = polar((t) => Math.pow(Math.pow(Math.abs(Math.cos(t)), 4) + Math.pow(Math.abs(Math.sin(t)), 4), -1 / 4)); break;
+      case 'gear': { const d = (o.inner || 80) / 100; pts = polar((t) => { const c = Math.cos(n * t); return d + (1 - d) * (c > 0.2 ? 1 : c < -0.2 ? 0 : (c + 0.2) / 0.4); }, Math.max(360, n * 24)); break; }
+      case 'flower': { const d = (o.inner || 60) / 100; pts = polar((t) => d + (1 - d) * Math.abs(Math.cos(n * t / 2)), Math.max(360, n * 24)); break; }
+      case 'reuleaux': { const V0 = Array.from({ length: n }, (_, i) => [Math.cos(i * TAU / n), Math.sin(i * TAU / n)]), Q = [], w = Math.hypot(V0[0][0] - V0[Math.floor(n / 2)][0], V0[0][1] - V0[Math.floor(n / 2)][1]);
+        for (let i = 0; i < n; i++) { const c = V0[(i + Math.floor(n / 2) + 1) % n], a0 = V0[i], a1 = V0[(i + 1) % n]; let s0 = Math.atan2(a0[1] - c[1], a0[0] - c[0]), s1 = Math.atan2(a1[1] - c[1], a1[0] - c[0]); while (s1 < s0) s1 += TAU;
+          for (let j = 0; j < 24; j++) { const t = s0 + (s1 - s0) * j / 24; Q.push([c[0] + w * Math.cos(t), c[1] + w * Math.sin(t)]); } }
+        return Q.map(([x, y]) => rotP([x * R, y * R], rot, cx, cy)); }
+      default: pts = Array.from({ length: n }, (_, i) => [1, i * TAU / n]);
+    }
+    pts.forEach(([r, t]) => P.push([cx + R * r * Math.cos(t + rot), cy + R * r * Math.sin(t + rot)])); return P; }
+  const rotP = ([x, y], t, cx, cy) => [cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)];
+
+  // ------------------------------------------------------------------ walking a line: samples by arc length with normals
+  const area = (r) => { let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
+  function walk(line, N, closed = true) { const P = line.slice(); if (closed && P.length > 2) P.push(P[0]); const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const total = L[L.length - 1] || 1, n = Math.max(2, Math.round(N)), out = [], sgn = closed && area(line) < 0 ? -1 : 1; let j = 0;
+    for (let k = 0; k < (closed ? n : n + 1); k++) { const s = total * k / n; while (j < L.length - 2 && L[j + 1] < s) j++; const a = P[j], b = P[j + 1], f = (s - L[j]) / ((L[j + 1] - L[j]) || 1);
+      out.push({ x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, tx: b[0] - a[0], ty: b[1] - a[1] }); }
+    // smooth the directions (corners would make the normals jump), then the outward normal
+    const m = out.length, W = Math.max(1, Math.round(m / 120));
+    return { total, pts: out.map((p, i) => { let tx = 0, ty = 0; for (let d = -W; d <= W; d++) { const q = out[closed ? (i + d + m) % m : Math.max(0, Math.min(m - 1, i + d))], l = Math.hypot(q.tx, q.ty) || 1; tx += q.tx / l; ty += q.ty / l; }
+      const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l; return { x: p.x, y: p.y, tx, ty, nx: sgn * ty, ny: -sgn * tx }; }) }; }
+
+  // round off a line: even points, then neighbours averaged (pass after pass); a picture’s outline becomes a smooth track
+  function roundOff(P, closed, amt) { if (!amt || P.length < 4) return P; const W2 = walk(P, closed ? 360 : 240, closed); let Q = W2.pts.map((p) => [p.x, p.y]); const n = Q.length, passes = Math.round(amt / 100 * 80);
+    for (let k = 0; k < passes; k++) Q = Q.map((p, i) => { if (!closed && (i === 0 || i === n - 1)) return p; const a = Q[(i - 1 + n) % n], b = Q[(i + 1) % n]; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4]; });
+    return Q; }
+  // ------------------------------------------------------------------ the shaped Spirograph (from GeoCraft’s tactile Spirograph)
+  const GEARS = { round: 'Round', cross: 'Cross', football: 'Football (eye)', pick: 'Pick (rounded triangle)', bar: 'Bar (oblong)', poly: 'Polygon', art: 'The shape of an art' };
+  function gearProfile(o, art) { const n = Math.max(3, Math.round(o.gearN || 5));
+    switch (o.gear) {
+      case 'cross': return (t) => 0.72 + 0.34 * Math.pow(Math.abs(Math.cos(2 * t)), 1.6);
+      case 'football': return (t) => 0.58 + 0.48 * Math.pow(Math.abs(Math.cos(t)), 1.2);
+      case 'pick': return (t) => 0.86 + 0.16 * Math.cos(3 * t);
+      case 'bar': return (t) => 0.52 + 0.54 * Math.pow(Math.abs(Math.cos(t)), 2.2);
+      case 'poly': return (t) => Math.cos(Math.PI / n) / Math.cos((((t % (TAU / n)) + TAU / n) % (TAU / n)) - Math.PI / n);
+      case 'art': { if (!art) return () => 1; const R = outlineOf(art).reduce((m, r) => (Math.abs(area(r)) > Math.abs(area(m)) ? r : m)), b = art.box, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, bins = 72, s = new Array(bins).fill(0), c = new Array(bins).fill(0); let mx = 1e-9;
+        R.forEach(([x, y]) => { const r = Math.hypot(x - cx, y - cy), a = (Math.atan2(y - cy, x - cx) + TAU) % TAU, i = Math.floor(a / TAU * bins) % bins; s[i] += r; c[i]++; mx = Math.max(mx, r); });
+        let P = s.map((v, i) => (c[i] ? v / c[i] / mx : 0)); for (let k = 0; k < bins; k++) if (!P[k]) { let a = 1; while (!P[(k + a) % bins] && a < bins) a++; P[k] = P[(k + a) % bins] || 0.7; }
+        for (let pass = 0; pass < 3; pass++) P = P.map((v, i) => (P[(i + bins - 1) % bins] + 2 * v + P[(i + 1) % bins]) / 4);   // smoothed: a gear rolls, it does not step
+        return (t) => { const f = (((t % TAU) + TAU) % TAU) / TAU * bins, i = Math.floor(f) % bins, w = f - Math.floor(f); return P[i] * (1 - w) + P[(i + 1) % bins] * w; }; }
+      default: return () => 1;
+    } }
+  // track: a closed line; teeth: the track’s tooth count; gearT: the gear’s; side: inside | outside | on
+  function spiro(track, o, art) { if (area(track) < 0) track = track.slice().reverse();   // one direction for every track, so the gear spins the right way
+    const trackT = Math.max(12, Math.round(o.teeth || 96)), gearT = Math.max(4, Math.min(trackT * 3, Math.round(o.gearT || 40)));
+    const W0 = walk(track, trackT * 8, true), step = W0.total / trackT, gR = gearT * step / TAU, prof = gearProfile(o, art), dir = o.side === 'outside' ? 1 : o.side === 'on' ? 0 : -1;
+    const laps = o.laps > 0 ? o.laps : Math.min(40, gearT / gcd(trackT, gearT)), steps = Math.min(9000, Math.max(200, Math.round(laps * trackT * 6))), pens = [{ pct: o.pen == null ? 70 : o.pen, ang: o.penAng || 0 }, ...(o.pens || [])].slice(0, 6);
+    const out = pens.map(() => []), m = W0.pts.length;
+    for (let k = 0; k <= steps; k++) { const s = W0.total * laps * k / steps, f = ((s / W0.total) % 1) * m, i = Math.floor(f) % m, w = f - Math.floor(f), a = W0.pts[i], b = W0.pts[(i + 1) % m];
+      const px = a.x + (b.x - a.x) * w, py = a.y + (b.y - a.y) * w, nx0 = a.nx + (b.nx - a.nx) * w, ny0 = a.ny + (b.ny - a.ny) * w, nl = Math.hypot(nx0, ny0) || 1, nx = nx0 / nl, ny = ny0 / nl;
+      const d = dir || 1, contact = Math.atan2(-d * ny, -d * nx), spin = contact + d * (s / gR), eff = dir ? gR * prof(contact - spin) : 0, gx = px + nx * dir * eff, gy = py + ny * dir * eff;
+      pens.forEach((p, j) => { const t = spin + (p.ang || 0) * Math.PI / 180, r = gR * (p.pct || 0) / 100; out[j].push([gx + Math.cos(t) * r, gy + Math.sin(t) * r]); }); }
+    return { lines: out, laps, trackT, gearT }; }
+
+  // ------------------------------------------------------------------ follow a line: stamps that follow it, free of it
+  function follow(line, closed, o, seed) { if (line.length === 1) { const R1 = rnd(seed * 31 + 7), sz = (o.size || 24) * (1 + (o.sizeJ || 0) / 100 * (R1() - 0.5) * 2);   // one point (a bead of a Bead fill): one stamp on it — piles of flowers, hearts…
+      return [{ x: line[0][0] + (o.scatter || 0) * (R1() - 0.5), y: line[0][1] + (o.scatter || 0) * (R1() - 0.5), ang: (o.turn || 0) + (o.rotJ || 0) * (R1() - 0.5) * 2, k: sz, op: 1 - (o.opJ || 0) / 100 * R1(), fx: o.alt === 1 && R1() < 0.5, fy: false }]; }
+    const span = Math.max(1, Math.min(100, o.span == null ? 100 : o.span)) / 100; let from = ((o.from || 0) % 100 + 100) % 100 / 100;
+    if (closed && from > 0 && line.length > 2) { const Wl = walk(line, 720, true).pts.map((q) => [q.x, q.y]), k = Math.round(from * Wl.length) % Wl.length; line = Wl.slice(k).concat(Wl.slice(0, k)); from = 0; }
+    const len = walk(line, 8, closed).total,
+      n = Math.max(1, Math.min(800, Math.round(o.gap > 0 ? len / ((o.size || 24) * o.gap / 100) : (o.n || 12) / span))), W1 = walk(line, n, closed), R = rnd(seed), size = o.size || 24, out = [], tp = (o.taper || 0) / 100;
+    W1.pts.forEach((p, i) => { let u = 0; if (span < 1) { const t = i / n; u = closed ? ((t - from) % 1 + 1) % 1 : t - from; if (u < 0 || u >= span) return; u /= span; } else u = n > 1 ? i / (n - (closed ? 0 : 1)) : 0.5; const sc = (o.scatter || 0) * (R() - 0.5) * 2, dr = (o.drift || 0) * (R() - 0.5) * W1.total / n, off = (o.offset || 0) + sc + (o.alt === 4 && i % 2 ? (o.altOff || size) : 0);
+      const wave = 1 + (o.wave || 0) / 100 * Math.sin(TAU * i * (o.waveN || 3) / n), k = size * wave * (1 + (o.sizeJ || 0) / 100 * (R() - 0.5) * 2) * (o.alt === 3 && i % 2 ? (o.altSize || 60) / 100 : 1);
+      const ang = (o.align === false ? 0 : Math.atan2(p.ty, p.tx) * 180 / Math.PI) + (o.turn || 0) + (o.rotJ || 0) * (R() - 0.5) * 2;
+      const kt = k * (1 - tp * (1 - Math.sin(Math.PI * Math.min(1, Math.max(0, span < 1 || !closed ? u : 0.5))))), op = 1 - (o.opJ || 0) / 100 * R();
+      out.push({ x: p.x + p.nx * off + p.tx * dr, y: p.y + p.ny * off + p.ty * dr, ang, k: kt, op, fx: o.alt === 1 && i % 2 === 1, fy: o.alt === 2 && i % 2 === 1 }); });
+    if (o.twin === 'mirror' || o.twin === 'turn' || o.twin === 'four') { const m = out.map((q) => ({ ...q, x: 2 * C - q.x, ang: 180 - q.ang, fx: !q.fx })), t = out.map((q) => ({ ...q, x: 2 * C - q.x, y: 2 * C - q.y, ang: q.ang + 180 }));
+      if (o.twin === 'mirror') out.push(...m); else if (o.twin === 'turn') out.push(...t); else out.push(...m, ...t, ...m.map((q) => ({ ...q, x: 2 * C - q.x, y: 2 * C - q.y, ang: q.ang + 180 }))); }
+    return out; }
+
+  // ------------------------------------------------------------------ the layers
+  // each: [key, label, kind, min, max, step / choices, tip]   (kind: range, select, color, check, text, src, layer)
+  const STYLE = [['col', 'Colour', 'color', 0, 0, 0, 'The layer’s colour (lines and fills)'], ['w', 'Line', 'range', 0, 12, 0.1, 'Line weight (0 = no line)'], ['fill', 'Filled', 'check', 0, 0, 0, 'Fill the shapes (not only their lines)'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']];
+  const PLACE = [['size', 'Size', 'range', 10, 200, 1, 'How big, on the 200 × 200 canvas'], ['cx', 'Across', 'range', 0, 200, 1, 'Where across (100 = the middle)'], ['cy', 'Down', 'range', 0, 200, 1, 'Where down (100 = the middle)'], ['turn', 'Turn', 'range', -180, 180, 1, 'Turned, in degrees']];
+  // ---- the colour system: schemes from one colour, and ready sets (our own names)
+  const h2hsl = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return [0, 0, 50]; const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s2 = 0;
+    if (mx !== mn) { const d = mx - mn; s2 = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s2 * 100, l * 100]; };
+  const hsl2h = (h, s2, l) => { h = ((h % 360) + 360) % 360; s2 /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s2 * Math.min(l, 1 - l), f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return '#' + [f(0), f(8), f(4)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); };
+  const SETS = { neon: ['#ff2bd6', '#22d3ee', '#a3e635', '#facc15'], pastel: ['#fbcfe8', '#bae6fd', '#bbf7d0', '#fef08a'], sunset: ['#4c1d95', '#db2777', '#f97316', '#fde047'], ocean: ['#082f49', '#0369a1', '#22d3ee', '#ccfbf1'],
+    fire: ['#450a0a', '#dc2626', '#f97316', '#fde68a'], ice: ['#e0f2fe', '#7dd3fc', '#3b82f6', '#1e3a8a'], forest: ['#14532d', '#15803d', '#84cc16', '#fef9c3'], earth: ['#422006', '#92400e', '#d97706', '#fde68a'],
+    candy: ['#f472b6', '#c084fc', '#60a5fa', '#5eead4'], gold: ['#713f12', '#ca8a04', '#fef08a', '#a16207'], silver: ['#334155', '#94a3b8', '#f8fafc', '#64748b'], rosegold: ['#7f1d1d', '#e8a3a3', '#fde2e2', '#b76e79'],
+    autumn: ['#7c2d12', '#c2410c', '#eab308', '#65a30d'], winter: ['#f8fafc', '#93c5fd', '#6366f1', '#1e1b4b'], spring: ['#fda4af', '#fde047', '#86efac', '#a5f3fc'], summer: ['#0ea5e9', '#facc15', '#f97316', '#ef4444'],
+    halloween: ['#1c1917', '#ea580c', '#a855f7', '#84cc16'], christmas: ['#991b1b', '#dc2626', '#f8fafc', '#15803d'], vintage: ['#3f3f46', '#b45309', '#d6d3d1', '#65a30d'], mono: ['#0a0a0a', '#525252', '#a3a3a3', '#fafafa'] };
+  const SCHEMES = { custom: 'My colours (Colour 1–3)', mono: 'One colour, light to dark', analogous: 'Neighbours (analogous)', complementary: 'Opposites (complementary)', split: 'Split opposites', triad: 'Three-way (triad)', square: 'Four-way (square)' };
+  const SETNAMES = { neon: 'Neon', pastel: 'Pastel', sunset: 'Sunset', ocean: 'Ocean', fire: 'Fire', ice: 'Ice', forest: 'Forest', earth: 'Earth', candy: 'Candy', gold: 'Gold (metal)', silver: 'Silver (metal)', rosegold: 'Rose gold', autumn: 'Autumn', winter: 'Winter', spring: 'Spring', summer: 'Summer', halloween: 'Halloween', christmas: 'Christmas', vintage: 'Vintage', mono: 'Black and white' };
+  function schemeColours(L) { const k = L.scheme || 'custom'; if (SETS[k]) return SETS[k]; const [h, s2, l] = h2hsl(L.pc1 || L.col || '#2453c7'), S = Math.max(45, s2), Lm = Math.min(62, Math.max(38, l));
+    switch (k) { case 'mono': return [hsl2h(h, S, 22), hsl2h(h, S, 45), hsl2h(h, S, 70), hsl2h(h, S, 88)]; case 'analogous': return [-40, -20, 0, 20, 40].map((d) => hsl2h(h + d, S, Lm)); case 'complementary': return [hsl2h(h, S, Lm - 15), hsl2h(h, S, Lm + 15), hsl2h(h + 180, S, Lm + 15), hsl2h(h + 180, S, Lm - 15)];
+      case 'split': return [hsl2h(h, S, Lm), hsl2h(h + 150, S, Lm), hsl2h(h + 210, S, Lm)]; case 'triad': return [0, 120, 240].map((d) => hsl2h(h + d, S, Lm)); case 'square': return [0, 90, 180, 270].map((d) => hsl2h(h + d, S, Lm));
+      default: return Array.isArray(L.stops) && L.stops.length ? L.stops.slice(0, 200) : [L.pc1 || L.col || '#2453c7', L.pc2 || '#f97316', L.pc3 || '', L.pc4 || ''].filter(Boolean); } }
+  const FADES = { none: 'No fade', clear: 'See-through', white: 'White', black: 'Black' };
+  const paintStops = (L) => { const C = schemeColours(L).map((c) => ({ c, a: 1 })), f = L.pFade || 'none'; if (f === 'clear') C.push({ c: C[C.length - 1].c, a: 0 }); else if (f === 'white') C.push({ c: '#ffffff', a: 1 }); else if (f === 'black') C.push({ c: '#000000', a: 1 }); return C; };
+  const palAt = (C, t) => { if (C.length < 2) return C[0]; t = ((t % 1) + 1) % 1; const x = t * (C.length - 1), i = Math.min(C.length - 2, Math.floor(x)); return mixHex(C[i], C[i + 1], x - i); };
+  const TCURVE = { multiply: 'slope="0.9" intercept="0.45"', overlay: 'slope="1.8" intercept="-0.4"', screen: 'slope="0.9" intercept="-0.35"' };
+  const TEX = { grain: ['fractalNoise', '0.9', 3], paper: ['fractalNoise', '0.35', 5], canvas: ['turbulence', '0.6 0.06', 2], linen: ['turbulence', '0.05 0.9', 2], marble: ['turbulence', '0.04', 4], wood: ['fractalNoise', '0.012 0.25', 3], clouds: ['fractalNoise', '0.025', 5], stripes: ['turbulence', '0 0.18', 1], speckle: ['fractalNoise', '1.6', 1] };
+  // ---- line looks: solid, beads (dots) or dashes; one colour, a rainbow along the line, or a rainbow colour per line; glow
+  const LOOK = [['look', 'Line look', 'select', 0, 0, { solid: 'Solid', dots: 'Beads (dots)', dashes: 'Dashes' }, 'How the lines are drawn'],
+    ['hue', 'Line colours', 'select', 0, 0, { one: 'One colour', along: 'Rainbow along each line', each: 'A rainbow colour per line', palAlong: 'Paint colours along each line', palEach: 'A paint colour per line' }, 'Colour the lines with the layer colour, or with a rainbow'],
+    ['cycles', 'Rainbow turns', 'range', 0.2, 12, 0.1, 'How many times the rainbow goes round along a line (or across the lines)'], ['hue0', 'Rainbow start', 'range', 0, 359, 1, 'Where the rainbow starts (0 = red, 120 = green, 240 = blue)'],
+    ['glow', 'Glow', 'check', 0, 0, 0, 'A soft neon glow round the lines (best on a dark background)']];
+  const LOOKD = { look: 'solid', hue: 'one', cycles: 1, hue0: 0, glow: false };
+  const hsl = (h) => `hsl(${Math.round(((h % 360) + 360) % 360)},95%,58%)`;
+  const lenOf = (P, c) => { let t = 0; for (let i = 1; i < P.length; i++) t += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (c && P.length > 2) t += Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]); return t; };
+  function strokeLines(lines, L, gid) {   // lines: [{ p, c }] → svg for the line look
+    const PC = schemeColours(L), w = Math.max(0.15, L.w || 1), look = L.look || 'solid', hue = L.hue || 'one', cyc = L.cycles || 1, h0 = L.hue0 || 0, n = lines.length, out = [];
+    let budget = 9000;
+    lines.forEach((ln, li) => { const P = ln.p; if (P.length === 1) { const t = ln.t == null ? li / Math.max(1, n) : ln.t, c = hue === 'one' ? L.col : hue === 'palEach' ? PC[li % PC.length] : hue === 'palAlong' ? palAt(PC, t * cyc + h0 / 360) : hsl(h0 + t * 360 * cyc); out.push(`<circle cx="${r2(P[0][0])}" cy="${r2(P[0][1])}" r="${r2(w * (ln.r || 1))}" fill="${c}"/>`); return; } if (P.length < 2) return; const tot = lenOf(P, ln.c), colOf = (t) => hue === 'along' ? hsl(h0 + t * 360 * cyc) : hue === 'each' ? hsl(h0 + (li / Math.max(1, n)) * 360 * cyc) : hue === 'palAlong' ? palAt(PC, t * cyc + h0 / 360) : hue === 'palEach' ? PC[li % PC.length] : L.col;
+      if (ln.fill) { const c = hue === 'palAlong' && ln.t != null ? palAt(PC, ln.t * cyc + h0 / 360) : hue === 'along' && ln.t != null ? hsl(h0 + ln.t * 360 * cyc) : colOf(0); out.push(`<path d="${lineD(P, true)}" stroke="${c}" fill="${c}"${ln.o != null ? ` opacity="${r2(ln.o)}"` : ''}/>`); return; }
+      if (look === 'dots') { const step = w * 2.3, m = Math.max(2, Math.min(budget, Math.round(tot / step))); budget -= m; if (m < 2) return;
+        walk(P, m, ln.c).pts.forEach((q, k) => out.push(`<circle cx="${r2(q.x)}" cy="${r2(q.y)}" r="${r2(w)}" fill="${colOf(k / m)}"/>`)); return; }
+      const dash = look === 'dashes' ? ` stroke-dasharray="${r2(w * 3)} ${r2(w * 2.2)}"` : '';
+      if (hue === 'along' || hue === 'palAlong') { const Q = P.slice(); if (ln.c) Q.push(Q[0]); const runs = Math.max(6, Math.min(360, Math.round(tot / (w * 3)))), per = Math.max(1, Math.ceil((Q.length - 1) / runs));   // the real points in coloured runs (curves kept)
+        for (let a = 0; a < Q.length - 1; a += per) { const seg = Q.slice(a, Math.min(Q.length, a + per + 1)); out.push(`<path d="${lineD(seg, false)}" stroke="${colOf(a / (Q.length - 1))}"${dash}/>`); } return; }
+      out.push(`<path d="${lineD(P, ln.c)}" stroke="${colOf(0)}"${ln.fill ? ` fill="${colOf(0)}"` : ''}${dash}/>`); });
+    const g = `<g fill="none" stroke-width="${r2(w)}" stroke-linecap="round" stroke-linejoin="round"${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}>${out.join('')}</g>`;
+    return L.glow ? `<filter id="${gid}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${r2(w * 1.6)}"/></filter><g filter="url(#${gid})" opacity="0.85">${g}</g>${g}` : g; }
+  const plain = (L) => (L.look || 'solid') === 'solid' && (L.hue || 'one') === 'one' && !L.glow && L.kind !== 'tiles';
+
+  // ---- pattern lines that fill a shape: rings, spiral, labyrinth, maze, Hilbert, Koch, sunburst
+  const pip = (x, y, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / ((b[1] - a[1]) || 1e-9) + a[0]) c = !c; } return c; };
+  const inAny = (x, y, rings) => rings.reduce((k, R) => k ^ pip(x, y, R), false);
+  const centroid = (R) => { let x = 0, y = 0; R.forEach((p) => { x += p[0]; y += p[1]; }); return [x / R.length, y / R.length]; };
+  const boxOf = (rings) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; rings.forEach((R) => R.forEach(([x, y]) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); })); return [a, b, c, d]; };
+  const distSeg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / ((dx * dx + dy * dy) || 1))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
+  const nearRing = (x, y, R, g) => { for (let i = 0; i < R.length; i++) if (distSeg(x, y, R[i], R[(i + 1) % R.length]) < g) return true; return false; };
+  function patternLines(L, rings, avoid = []) {
+    const out = [], [x0, y0, x1, y1] = boxOf(rings), outer = rings.slice().sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)))[0], [cx, cy] = centroid(outer), r = rnd(L.seed || 1), N = Math.round(L.n || 8);
+    const scaled = (s, m) => walk(outer, m, true).pts.map((q) => [cx + (q.x - cx) * s, cy + (q.y - cy) * s]);
+    switch (L.kind) {
+      case 'rings': for (let i = 0; i < N; i++) out.push({ p: scaled(1 - i / N, 240), c: true }); break;
+      case 'tiles': { const g = L.gap || 9, sz = g * 0.8, lv = (L.level == null ? 60 : L.level) / 100, W = x1 - x0, H = y1 - y0;
+        for (let y = y0 + g / 2; y < y1; y += g) for (let x = x0 + g / 2; x < x1; x += g) { if (!inAny(x, y, rings)) continue; const t = ((x1 - x) / W + (y - y0) / H) / 2, pk = Math.max(0, Math.min(1, (lv - t) / 0.3 + 0.5)); if (r() > pk) continue;
+          const h = sz / 2; out.push({ p: [[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h]], c: true, fill: true, t: (x - x0) / W * 0.7 + (y - y0) / H * 0.3, o: 0.35 + 0.65 * pk * (0.6 + 0.4 * r()) }); } break; }
+      case 'jigsaw': { const cols = Math.max(2, N), cw = (x1 - x0) / cols, rows = Math.max(2, Math.round((y1 - y0) / cw)), rh = (y1 - y0) / rows,
+          K = [[0, 0], [0.35, 0], [0.4, 0.05], [0.38, 0.12], [0.34, 0.2], [0.36, 0.28], [0.44, 0.33], [0.5, 0.34], [0.56, 0.33], [0.64, 0.28], [0.66, 0.2], [0.62, 0.12], [0.6, 0.05], [0.65, 0]];
+        const cut = (ax, ay, len, along, across, n) => { const P = []; for (let i = 0; i < n; i++) { const sg = r() < 0.5 ? 1 : -1, j = (r() - 0.5) * 0.12; K.forEach(([u, v]) => { const uu = i + (u === 0 ? 0 : u + j); P.push([ax + along[0] * uu * len + across[0] * v * len * sg, ay + along[1] * uu * len + across[1] * v * len * sg]); }); } P.push([ax + along[0] * n * len, ay + along[1] * n * len]); return P; };
+        const keepIn = (P) => { let run = []; P.forEach((q) => { if (inAny(q[0], q[1], rings)) run.push(q); else { if (run.length > 1) out.push({ p: run, c: false }); run = []; } }); if (run.length > 1) out.push({ p: run, c: false }); };
+        for (let j = 1; j < rows; j++) keepIn(roundOff(cut(x0, y0 + j * rh, cw, [1, 0], [0, 1], cols), false, 30));
+        for (let i = 1; i < cols; i++) keepIn(roundOff(cut(x0 + i * cw, y0, rh, [0, 1], [1, 0], rows), false, 30));
+        out.push(...rings.map((R) => ({ p: R, c: true }))); break; }
+      case 'waves': case 'waves2': { const bands = L.kind === 'waves2' ? [y0 + (y1 - y0) * 0.16, y0 + (y1 - y0) * 0.84] : [(y0 + y1) / 2], g = L.gap || 6, A = L.amp == null ? 8 : L.amp, W = L.waves == null ? 1.5 : L.waves;
+        bands.forEach((yc, bi) => { for (let i = 0; i < N; i++) { const P = [], yo = yc + (i - (N - 1) / 2) * g; for (let k = 0; k <= 160; k++) { const t = k / 160; P.push([x0 + (x1 - x0) * t, yo + A * Math.sin(TAU * W * t + (bi ? Math.PI : 0) + i * (L.twist || 0) / 100)]); } out.push({ p: P, c: false }); } }); break; }
+      case 'spiral': { const m = 160, R = walk(outer, m, true).pts, P = []; for (let k = 0; k <= N * m; k++) { const q = R[k % m], s = 1 - k / (N * m) * 0.97; P.push([cx + (q.x - cx) * s, cy + (q.y - cy) * s]); } out.push({ p: P, c: false }); break; }
+      case 'labyrinth': { const m = 240; for (let i = 0; i < N; i++) { const s = 1 - i / N, ring = scaled(s, m), g0 = Math.floor(r() * m), gl = Math.max(4, Math.round(m * 0.06)), P = [];
+          for (let k = gl; k < m; k++) P.push(ring[(g0 + k) % m]); out.push({ p: P, c: false });
+          if (i < N - 1) { const k = (g0 + Math.floor(m / 2) + Math.floor((r() - 0.5) * m * 0.3)) % m, s2 = 1 - (i + 1) / N, a = ring[k], q = walk(outer, m, true).pts[k]; out.push({ p: [a, [cx + (q.x - cx) * s2, cy + (q.y - cy) * s2]], c: false }); } } break; }
+      case 'maze': case 'hilbert': {
+        let ord = Math.max(2, Math.min(7, N)), cells = L.kind === 'hilbert' ? 1 << ord : Math.max(6, Math.min(70, N * 4)), sz = Math.max(x1 - x0, y1 - y0) / cells, ox = (x0 + x1) / 2 - sz * cells / 2, oy = (y0 + y1) / 2 - sz * cells / 2;
+        const cen = (i, j) => [ox + (i + 0.5) * sz, oy + (j + 0.5) * sz], inside = (i, j) => { const [x, y] = cen(i, j); if (!inAny(x, y, rings)) return false; const g = (L.avoidGap == null ? 3 : L.avoidGap) + sz * 0.5; return !avoid.some((R) => pip(x, y, R) || (g > 0 && nearRing(x, y, R, g))); };
+        if (L.kind === 'hilbert') { const d2xy = (d) => { let x = 0, y = 0, t = d; for (let s2 = 1; s2 < cells; s2 *= 2) { const rx = 1 & (t / 2), ry = 1 & (t ^ rx); if (ry === 0) { if (rx === 1) { x = s2 - 1 - x; y = s2 - 1 - y; } [x, y] = [y, x]; } x += s2 * rx; y += s2 * ry; t = Math.floor(t / 4); } return [x, y]; };
+          let cur = []; for (let d = 0; d < cells * cells; d++) { const [i, j] = d2xy(d); if (inside(i, j)) cur.push(cen(i, j)); else { if (cur.length > 1) out.push({ p: cur, c: false }); cur = []; } } if (cur.length > 1) out.push({ p: cur, c: false }); }
+        else { const seen = new Set(), K = (i, j) => i * 1000 + j, cand = []; for (let i = 0; i < cells; i++) for (let j = 0; j < cells; j++) if (inside(i, j)) cand.push([i, j]);
+          cand.forEach(([si, sj]) => { if (seen.has(K(si, sj))) return; seen.add(K(si, sj)); const st = [[si, sj]], path = [cen(si, sj)];   // a winding corridor tree (depth first), drawn as runs
+            while (st.length) { const [i, j] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < cells && b < cells && !seen.has(K(a, b)) && inside(a, b));
+              if (!nb.length) { st.pop(); if (path.length > 1) out.push({ p: path.splice(0), c: false }); if (st.length) { const t2 = st[st.length - 1]; path.push(cen(t2[0], t2[1])); } continue; }
+              const [a, b] = nb[Math.floor(r() * nb.length)]; seen.add(K(a, b)); st.push([a, b]); path.push(cen(a, b)); } if (path.length > 1) out.push({ p: path, c: false }); }); }
+        break; }
+      case 'koch': { const ord = Math.max(0, Math.min(5, N - 1)), R0 = Math.min(x1 - x0, y1 - y0) / 2 * 0.95; let P = [0, 1, 2].map((k) => [cx + R0 * Math.cos(-Math.PI / 2 + k * TAU / 3), cy + R0 * Math.sin(-Math.PI / 2 + k * TAU / 3)]);
+        for (let o = 0; o < ord; o++) { const Q = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length], dx = (b[0] - a[0]) / 3, dy = (b[1] - a[1]) / 3, p1 = [a[0] + dx, a[1] + dy], p2 = [a[0] + 2 * dx, a[1] + 2 * dy], pk = [p1[0] + dx * 0.5 + dy * 0.866, p1[1] + dy * 0.5 - dx * 0.866]; Q.push(a, p1, pk, p2); }); P = Q; }
+        out.push({ p: P, c: true }); break; }
+      case 'dotfill': {   // sunflower packing (golden angle): beads fill the shape; colour runs from the middle out
+        const R0 = Math.hypot(x1 - x0, y1 - y0) / 2, step = Math.max(0.5, (L.w || 1) * 2.3), m = Math.min(6000, Math.round(Math.PI * R0 * R0 / (step * step * 0.866))), ga = Math.PI * (3 - Math.sqrt(5));
+        for (let k = 0; k < m; k++) { const rr = step * 0.95 * Math.sqrt(k), a = k * ga, x = cx + rr * Math.cos(a), y = cy + rr * Math.sin(a); if (rr > R0) break; if (y < y1 - (y1 - y0) * (L.level == null ? 100 : L.level) / 100) continue; if (inAny(x, y, rings)) out.push({ p: [[x, y]], t: L.level < 100 ? (y1 - y) / ((y1 - y0) || 1) : rr / R0 }); }
+        break; }
+      case 'sunburst': { const m = Math.max(6, N * 3), gap = (L.gap || 10); walk(outer, m, true).pts.forEach((q) => { const l = Math.hypot(q.tx, q.ty) || 1, nx = q.ty / l, ny = -q.tx / l, sg = area(outer) < 0 ? -1 : 1; out.push({ p: [[q.x + nx * sg * gap * 0.3, q.y + ny * sg * gap * 0.3], [q.x + nx * sg * gap * 1.6, q.y + ny * sg * gap * 1.6]], c: false }); }); break; }
+    }
+    return out; }
+
+  const LAYERS = {
+    shape: { l: 'Maths shape', tip: 'A maths outline: polygon, star, ellipse, superformula, heart, rounded square, gear, flower or Reuleaux. Also a track and a line for the others',
+      s: [['shape', 'Shape', 'select', 0, 0, SHAPES, 'Which outline'], ['n', 'Sides / points', 'range', 3, 24, 1, 'Sides, points, teeth or lobes'], ['inner', 'Inner', 'range', 5, 100, 1, 'Star and gear depth, flower inner size, in %'], ['aspect', 'Aspect', 'range', 20, 100, 1, 'Ellipse: height in % of the width'],
+        ['n1', 'n1', 'range', 0.2, 8, 0.1, 'Superformula n1 (roundness)'], ['n2', 'n2', 'range', 0.2, 8, 0.1, 'Superformula n2'], ['n3', 'n3', 'range', 0.2, 8, 0.1, 'Superformula n3'], ...PLACE, ...STYLE, ...LOOK],
+      d: { shape: 'polygon', n: 6, inner: 45, aspect: 70, n1: 1, n2: 1.7, n3: 1.7, size: 160, cx: 100, cy: 100, turn: 0, col: '#2453c7', w: 2, fill: false, op: 100, ...LOOKD } },
+    art: { l: 'Art (clip art, decoration…)', tip: 'Any art: a decoration (every section), a picture, something Kept or an SVG file. Its outline can be a Spirograph track, a line to follow or a boolean side',
+      s: [['src', 'Art', 'src', 0, 0, 0, 'The art: pick a decoration, picture, Kept item or SVG file'], ...PLACE, ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %'], ['show', 'Show it', 'check', 0, 0, 0, 'Draw the art itself (off: only its outline is used by other layers)']],
+      d: { src: { kind: 'deco', fam: 'georose', seed: 3 }, size: 120, cx: 100, cy: 100, turn: 0, op: 100, show: true } },
+    spiro: { l: 'Spirograph (shaped)', tip: 'A gear rolls inside, outside or along the outline of another layer (any shape, a picture’s outline, a heart, a letter…), counted in teeth; its pens draw the line',
+      s: [['base', 'Track', 'layer', 0, 0, 0, 'The layer whose outline is the track the gear rolls on'], ['smooth', 'Round off', 'range', 0, 100, 1, 'Smooth the line first (a picture’s outline, sharp corners): 0 = exactly as it is'], ['side', 'Side', 'select', 0, 0, { inside: 'Inside the track', outside: 'Outside the track', on: 'Along the track (centre on it)' }, 'Where the gear rolls'],
+        ['teeth', 'Track teeth', 'range', 12, 240, 1, 'Teeth round the track'], ['gearT', 'Gear teeth', 'range', 4, 200, 1, 'Teeth round the gear: track and gear teeth decide how many laps before the line closes'],
+        ['gear', 'Gear shape', 'select', 0, 0, GEARS, 'The rolling gear’s shape'], ['gearN', 'Gear sides', 'range', 3, 12, 1, 'Polygon gear: sides'], ['gsrc', 'Gear art', 'src', 0, 0, 0, '“The shape of an art”: which art the gear is shaped like'],
+        ['pen', 'Pen hole', 'range', 0, 150, 1, 'How far from the gear’s centre the pen is, in % of its radius (over 100: outside the gear)'], ['penAng', 'Pen angle', 'range', -180, 180, 1, 'Where round the gear the pen starts'],
+        ['pens', 'More pens', 'range', 0, 5, 1, 'Extra pens, spread round the gear at the same hole'], ['laps', 'Laps', 'range', 0, 40, 1, 'Laps round the track (0 = until the line closes)'], ...STYLE],
+      d: { base: '', smooth: 0, side: 'inside', teeth: 96, gearT: 42, gear: 'round', gearN: 5, gsrc: null, pen: 75, penAng: 0, pens: 0, laps: 0, col: '#8e4ec6', w: 0.8, fill: false, op: 100, ...LOOKD } },
+    follow: { l: 'Follow a line (stamps)', tip: 'Copies of an art (or a maths shape) along the lines of another layer: aligned to it or not, pushed off it, scattered, sized by a wave, every other one mirrored',
+      s: [['base', 'Line', 'layer', 0, 0, 0, 'The layer whose lines the stamps follow (an outline, a Spirograph line…)'], ['src', 'Stamp', 'src', 0, 0, 0, 'The art stamped along the line'], ['smooth', 'Round off', 'range', 0, 100, 1, 'Smooth the line first (a picture’s outline, sharp corners): 0 = exactly as it is'], ['n', 'Copies', 'range', 1, 200, 1, 'How many along each line (when Gap is 0)'], ['gap', 'Gap', 'range', 0, 400, 5, 'Space the copies by their own size instead of a count: 100 = touching, 200 = one copy’s room between (0 = use Copies)'], ['size', 'Size', 'range', 2, 120, 1, 'How big each copy is'],
+        ['offset', 'Off the line', 'range', -60, 60, 1, 'Pushed out (+) or in (−) from the line'], ['scatter', 'Scatter', 'range', 0, 60, 1, 'Random push off the line'], ['drift', 'Drift', 'range', 0, 100, 1, 'Random slide along the line, in % of the gap'],
+        ['align', 'Follow the turn', 'check', 0, 0, 0, 'Each copy turns with the line (off: all upright)'], ['turn', 'Turn', 'range', -180, 180, 1, 'Each copy turned, in degrees'], ['rotJ', 'Turn jitter', 'range', 0, 180, 1, 'Random turn'], ['sizeJ', 'Size jitter', 'range', 0, 90, 1, 'Random size, in %'],
+        ['wave', 'Size wave', 'range', 0, 90, 1, 'Sizes rise and fall along the line, in %'], ['waveN', 'Waves', 'range', 1, 12, 1, 'Rises along the line'], ['alt', 'Every other', 'select', 0, 0, { 0: 'The same', 1: 'Mirrored', 2: 'Upside down', 3: 'Smaller', 4: 'Pushed out' }, 'What every other copy does'],
+        ['from', 'Start at', 'range', 0, 100, 1, 'Where along the line the stamps start, in % (0 = the line’s start; on a ring: at the right, going round)'], ['span', 'Part of the line', 'range', 1, 100, 1, 'How much of the line gets stamps, in %: 100 = all of it, 25 = a cluster (a corner bunch, a bouquet at the bottom)'],
+        ['taper', 'Taper', 'range', 0, 100, 1, 'Smaller towards the ends of the part (a spray that thins out), in %'], ['opJ', 'Fade jitter', 'range', 0, 80, 1, 'Some copies paler than others (a watercolour depth), in %'],
+        ['twin', 'Twin', 'select', 0, 0, { none: 'Just this', mirror: 'Mirrored copy (left ↔ right)', turn: 'Turned copy (opposite corner)', four: 'All four ways' }, 'A copy of the stamps across the middle: matching corner bunches without a second layer'],
+        ['which', 'Lines', 'select', 0, 0, { outer: 'The outer line', all: 'Every line' }, 'Which of the layer’s lines'], ['seed', 'Seed', 'range', 1, 999, 1, 'The random numbers (the same seed: the same result)'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
+      d: { base: '', smooth: 0, src: { kind: 'deco', fam: 'pstar', seed: 1 }, from: 0, span: 100, taper: 0, opJ: 0, twin: 'none', n: 16, gap: 0, size: 20, offset: 0, scatter: 0, drift: 0, align: true, turn: 0, rotJ: 0, sizeJ: 0, wave: 0, waveN: 3, alt: 0, which: 'outer', seed: 1, op: 100 } },
+    fractal: { l: 'Fractal (grow on itself)', tip: 'An art grown on its own outline: copies round it, then copies round those, smaller each generation',
+      s: [['src', 'Art', 'src', 0, 0, 0, 'The art that grows'], ['gens', 'Generations', 'range', 1, 4, 1, 'How many generations'], ['n', 'Copies', 'range', 2, 16, 1, 'Copies round each one'], ['decay', 'Smaller by', 'range', 15, 80, 1, 'Each generation’s size, in % of the one before'],
+        ['place', 'Where', 'select', 0, 0, { on: 'On the outline', outside: 'Outside it', inside: 'Inside it' }, 'Where the copies sit on the outline'], ['spin', 'Spin', 'range', -90, 90, 1, 'Each generation turned a bit more'], ...PLACE.slice(0, 3), ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
+      d: { src: { kind: 'deco', fam: 'georose', seed: 5 }, gens: 2, n: 6, decay: 40, place: 'on', spin: 0, size: 80, cx: 100, cy: 100, op: 100 } },
+    boolean: { l: 'Boolean (join, cut, cross)', tip: 'Two layers’ outlines joined (unite), cut (minus), crossed (intersect) or overlapped (exclude): true outlines, ready to cut or fill',
+      s: [['a', 'First', 'layer', 0, 0, 0, 'The first layer'], ['b', 'Second', 'layer', 0, 0, 0, 'The second layer'], ['bop', 'How', 'select', 0, 0, { unite: 'Unite (join)', minus: 'Minus (first without the second)', intersect: 'Intersect (only where both are)', exclude: 'Exclude (where only one is)' }, 'The operation'],
+        ['hide', 'Hide the two', 'check', 0, 0, 0, 'Hide the two layers it is made from (they are still used)'], ...STYLE],
+      d: { a: '', b: '', bop: 'minus', hide: true, col: '#0f766e', w: 1.2, fill: true, op: 100 } },
+    brush: { l: 'Brush style (paint any line)', tip: 'Re-stroke the lines of another layer with a natural-media brush (sumi-e, calligraphy, copperplate, sable, dry bristle, charcoal, chalk, reed pen, watercolour, palette knife, dip pen, pencil, freehand): traced on top, or replacing them',
+      s: [['base', 'Lines of', 'layer', 0, 0, 0, 'The layer whose lines get the brush (a shape, a Spirograph, an art’s outline, stamps…)'], ['brush', 'Brush', 'brushes', 0, 0, 0, 'Which brush'],
+        ['bw', 'Width', 'range', 0.3, 30, 0.1, 'The brush’s widest part, on the 200 × 200 canvas'], ['col', 'Paint', 'color', 0, 0, 0, 'The paint colour'],
+        ['char', 'Character', 'range', 0, 100, 1, 'How much hand: 0 = a calm, even painted line; 100 = every flick, whip, splatter and ink run-out'], ['pieces', 'Strokes', 'range', 0, 60, 1, 'Paint each line as this many overlapping strokes, like a hand would (0 = one stroke per line)'],
+        ['bmode', 'How', 'select', 0, 0, { trace: 'Trace (on top of the lines)', replace: 'Replace (the lines become brush strokes)' }, 'Keep the lines under the brush strokes, or swap them'],
+        ['which', 'Lines', 'select', 0, 0, { all: 'Every line', outer: 'The outer line' }, 'Which of the layer’s lines'], ['seed', 'Hand', 'range', 1, 999, 1, 'The hand’s variation (the same number: the same strokes)'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
+      d: { base: '', brush: 'sumie', bw: 4, col: '#0f172a', char: 30, pieces: 0, bmode: 'trace', which: 'all', seed: 1, op: 100 } },
+    knock: { l: 'Knockout (font-style holes)', tip: 'Every outline of one or two layers in ONE shape, the way a font letter is made: where they overlap it turns see-through, then solid again, then see-through (the hole in an o or an 8). Stamps, fractal copies, Spirograph loops, shapes, art outlines, text…',
+      s: [['base', 'Layer', 'layer', 0, 0, 0, 'The layer whose outlines make the shape'], ['base2', 'And layer', 'layer', 0, 0, 0, 'Optional second layer, mixed into the same shape'],
+        ['rule', 'Holes', 'select', 0, 0, { evenodd: 'Alternate (odd overlaps solid, even see-through, like fonts)', xor: 'True outlines (exclude: cut-ready, every overlap a hole)', nonzero: 'None (overlaps stay solid: one silhouette)' }, 'How overlaps are filled'],
+        ['hide', 'Hide the source', 'check', 0, 0, 0, 'Hide the layers it is made from (they are still used)'], ...STYLE],
+      d: { base: '', base2: '', rule: 'evenodd', hide: true, col: '#1e293b', w: 0, fill: true, op: 100 } },
+    pattern: { l: 'Pattern lines (rings, maze, labyrinth…)', tip: 'Lines that fill a shape (or the whole canvas): rings shrinking to the centre, a spiral, a round labyrinth, a winding maze, a Hilbert curve, a Koch snowflake or a sunburst. With beads and rainbow colours they make neon line art',
+      s: [['base', 'Fill', 'layer', 0, 0, 0, 'The layer whose outline is filled; (none) = the whole canvas'], ['kind', 'Pattern', 'select', 0, 0, { rings: 'Rings (shrinking copies)', spiral: 'Spiral (the outline winding in)', labyrinth: 'Labyrinth (rings with gaps)', maze: 'Maze / circuit (winding paths)', hilbert: 'Hilbert curve (space filling)', koch: 'Koch snowflake', sunburst: 'Sunburst (rays round the outline)', dotfill: 'Bead fill (sunflower packing)', waves: 'Wavy lines (a staff: a path for notes, hearts…)', tiles: 'Tile mosaic (fading out across)', jigsaw: 'Jigsaw puzzle', waves2: 'Wavy lines top and bottom (two staffs)' }, 'Which pattern'], ['amp', 'Wave height', 'range', 0, 40, 1, 'Wavy lines: how high the waves rise and fall'], ['waves', 'Waves across', 'range', 0, 6, 0.25, 'Wavy lines: how many waves from side to side'], ['twist', 'Fan out', 'range', -100, 100, 1, 'Wavy lines: each line’s wave a little later than the one above (0 = all parallel)'],
+        ['n', 'Count / order', 'range', 1, 24, 1, 'Rings, spiral turns, labyrinth rings, maze size, Hilbert order (2–7), Koch order or ray groups'], ['gap', 'Ray length', 'range', 2, 40, 0.5, 'Sunburst: how long the rays are'], ['seed', 'Seed', 'range', 1, 999, 1, 'The maze and labyrinth gaps (the same number: the same pattern)'], ['avoid', 'Go round', 'layers', 0, 0, 0, 'Maze and Hilbert: the paths go round the shapes of the ticked layers (no beads cut off), leaving a gap'], ['avoidGap', 'Gap round them', 'range', 0, 20, 0.5, 'How much room the paths leave round those shapes'], ['level', 'Fill level', 'range', 0, 100, 1, 'Bead fill: how full, from the bottom up, in % (a pile of beads in a drop or a glass)'],
+        ['col', 'Colour', 'color', 0, 0, 0, 'The lines’ colour (when not rainbow)'], ['w', 'Line', 'range', 0.2, 6, 0.05, 'Line weight (bead size)'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %'], ...LOOK],
+      d: { base: '', kind: 'maze', n: 8, gap: 10, seed: 1, avoid: [], avoidGap: 3, level: 100, col: '#22d3ee', w: 0.9, op: 100, ...LOOKD, look: 'dots', hue: 'each' } },
+    text: { l: 'Text and special characters', tip: 'Words and special characters (★ ✿ ❦ ∞ ♪ …) in the bundled fonts: straight, or round the outline of another layer',
+      s: [['text', 'Text', 'text', 0, 0, 0, 'The words (add special characters from the list)'], ['font', 'Font', 'font', 0, 0, 0, 'One of the bundled fonts'], ['fsize', 'Size', 'range', 4, 120, 1, 'Letter size'], ['bold', 'Bold', 'check', 0, 0, 0, 'Bold letters'],
+        ['base', 'Round', 'layer', 0, 0, 0, 'Set it round this layer’s outline (none: straight)'], ['start', 'Start', 'range', -50, 50, 1, 'Where round the outline the text is centred: 0 = the top, ±50 = the bottom, in % of the way round'], ['repeat', 'Repeat', 'range', 1, 30, 1, 'Say it this many times round the outline'],
+        ['spacing', 'Spacing', 'range', -5, 30, 0.5, 'Room between letters'], ['side', 'Side', 'select', 0, 0, { out: 'Outside the line', in: 'Inside the line' }, 'Letters stand on the line or hang inside it'], ...PLACE.slice(1), ['col', 'Colour', 'color', 0, 0, 0, 'The letters’ colour'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
+      d: { text: '★ ABDG ★', font: 'Cinzel', fsize: 22, bold: true, base: '', start: 0, repeat: 1, spacing: 2, side: 'out', cx: 100, cy: 100, turn: 0, col: '#1d2330', op: 100 } },
+  };
+  LAYERS.spiro.s.push(...LOOK);
+  // every layer: Subtle ↔ Bold (0 = as designed), carried to the layers built on it unless turned off
+  Object.values(LAYERS).forEach((def) => { def.s.push(['emph', 'Subtle ↔ Bold', 'range', -100, 100, 1, 'How strong this layer is: 0 = as designed; left = subtler (lighter colour, thinner lines, more see-through); right = bolder (deeper colour, heavier lines, solid)'],
+    ['emphCarry', 'Also on what’s built on it', 'check', 0, 0, 0, 'The layers made from this one (stamps on its line, a Spirograph in it, its brush strokes, knockouts…) get the same Subtle ↔ Bold']); def.d.emph = 0; def.d.emphCarry = true;
+    def.s.push(['clipTo', 'Keep it to', 'layers', 0, 0, 0, 'Keep this layer’s art inside (or outside) the outlines of the ticked layers; none ticked = free to go anywhere'],
+      ['clipMode', 'Where', 'select', 0, 0, { inside: 'Inside that shape only', outside: 'Outside that shape only' }, 'Inside: cut off at the shape’s edge, like a picture in a frame. Outside: the shapes are left empty, the art only round them']);
+    def.d.clipTo = []; def.d.clipMode = 'inside';
+    def.s.push(['blend', 'Blend', 'select', 0, 0, { normal: 'Normal (covers what is below)', multiply: 'Multiply (darkens, like ink)', screen: 'Screen (lightens, like light)', overlay: 'Overlay (contrast)', 'soft-light': 'Soft light (a gentle tint)', darken: 'Darken', lighten: 'Lighten', 'color-dodge': 'Colour dodge (glowing)', difference: 'Difference (inverts)', hue: 'Hue (only its colour)', color: 'Colour (tints what is below)', luminosity: 'Luminosity (only its light)' }, 'How this layer mixes with the layers below it'],
+      ['fade', 'Fade', 'select', 0, 0, { none: 'No fade', centre: 'Fade out from the centre', edges: 'Fade towards the edges', top: 'Fade towards the top', bottom: 'Fade towards the bottom', left: 'Fade towards the left', right: 'Fade towards the right' }, 'Let the layer melt away in one direction, to blend into the others'],
+      ['fadeAmt', 'Fade amount', 'range', 0, 100, 1, 'How much of it fades (0 = none, 100 = all the way)']);
+    def.s.push(['paint', 'Paint', 'select', 0, 0, { none: 'Its own colours', linear: 'Gradient (straight)', radial: 'Gradient (round, from the middle)', rainbow: 'Rainbow', shine: 'Metal shine (bands)', flat: 'One colour (the first)' }, 'Recolour the whole layer (shapes, clip art, beads, text) with a gradient or a colour'],
+      ['paintHow', 'Paint how', 'select', 0, 0, { replace: 'Replace its colours', tint: 'Tint (keeps its light and shade)', multiply: 'Multiply (like ink over it)', overlay: 'Overlay (rich, keeps contrast)' }, 'How the paint goes on'],
+      ['scheme', 'Colours from', 'select', 0, 0, { ...SCHEMES, ...SETNAMES }, 'Where the paint colours come from: a scheme worked out from Colour 1 (the colour wheel), or a ready set'],
+      ['stops', 'Colours', 'stops', 0, 0, 0, 'The paint colours as a gradient: one colour or as many as you like; pick a ready gradient or a scheme below'], ['pFade', 'Fade to', 'select', 0, 0, FADES, 'Let the gradient end in see-through, white or black (one colour + see-through = a colour fading away)'],
+      ['pc1', 'Colour 1', 'color', 0, 0, 0, 'The first paint colour (and the base for the schemes)'], ['pc2', 'Colour 2', 'color', 0, 0, 0, 'The second paint colour'], ['pc3', 'Colour 3', 'color', 0, 0, 0, 'A third paint colour (optional)'], ['pc4', 'Colour 4', 'color', 0, 0, 0, 'A fourth paint colour (optional)'],
+      ['pAngle', 'Gradient angle', 'range', 0, 359, 1, 'Which way a straight gradient or the shine runs, in degrees'], ['pAmt', 'Paint amount', 'range', 0, 100, 1, 'How strongly the paint shows, in %'],
+      ['tex', 'Texture', 'select', 0, 0, { none: 'No texture', grain: 'Film grain', paper: 'Paper', canvas: 'Canvas', linen: 'Linen', marble: 'Marble', wood: 'Wood grain', clouds: 'Clouds', stripes: 'Brushed stripes', speckle: 'Speckle' }, 'Lay a texture over this layer (only where the layer is)'],
+      ['texAmt', 'Texture strength', 'range', 0, 100, 1, 'How much the texture shows, in %'], ['texScale', 'Texture size', 'range', -100, 100, 1, '0 = normal; − finer, + bigger'],
+      ['relief', 'Relief', 'select', 0, 0, { none: 'Flat', shadow: 'Drop shadow (a sticker)', glow: 'Outer glow', inner: 'Inner glow (light at the edge)', bevel: 'Raised (bevel, like a coin)', emboss: 'Pressed in (emboss, rich)', pressed: 'Pressed in (soft, safe for mirrored corners)' }, 'Give the layer depth: a shadow under it, a glow, or a raised / pressed look'],
+      ['reliefAmt', 'Relief amount', 'range', 0, 100, 1, 'How strong the shadow, glow or bevel is'], ['reliefCol', 'Relief colour', 'color', 0, 0, 0, 'The shadow or glow colour'], ['reliefAng', 'Light from', 'range', 0, 359, 1, 'Where the light comes from, in degrees (the shadow falls the other way)'],
+      ['texHow', 'Texture how', 'select', 0, 0, { multiply: 'Darken (multiply)', overlay: 'Overlay (light and dark)', screen: 'Lighten (screen)' }, 'How the texture mixes with the colours'], ['texSeed', 'Texture seed', 'range', 1, 999, 1, 'Another number gives another texture of the same kind']);
+    def.d.blend = 'normal'; def.d.fade = 'none'; def.d.fadeAmt = 70; Object.assign(def.d, { paint: 'none', paintHow: 'replace', scheme: 'custom', pc1: '#ff2bd6', pc2: '#22d3ee', pc3: '', pc4: '', stops: null, pFade: 'none', pAngle: 90, pAmt: 100, relief: 'none', reliefAmt: 50, reliefCol: '#000000', reliefAng: 225, tex: 'none', texAmt: 45, texScale: 0, texHow: 'multiply', texSeed: 7 }); });
+  const PARENTS = (L) => [L.base, L.base2, L.a, L.b].filter(Boolean);
+  const mixHex = (c, to, t) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c; const a = parseInt(m[1], 16), b = parseInt(to.slice(1), 16), ch = (v, sh) => (v >> sh) & 255;
+    return '#' + [16, 8, 0].map((sh) => Math.round(ch(a, sh) + (ch(b, sh) - ch(a, sh)) * t).toString(16).padStart(2, '0')).join(''); };
+  function emphasise(L, e) { if (!e) return; const f = Math.pow(2, e / 50);   // ×¼ … ×4 line weight
+    if (L.w > 0) L.w = L.w * f; if (L.bw > 0) L.bw = L.bw * Math.pow(2, e / 100);
+    const op = L.op == null ? 100 : L.op; L.op = e < 0 ? Math.max(15, op * (1 + e / 100 * 0.7)) : op + (100 - op) * e / 100;
+    if (L.col) L.col = e < 0 ? mixHex(L.col, '#ffffff', -e / 100 * 0.55) : mixHex(L.col, '#000000', e / 100 * 0.3);
+    if (L.type === 'brush' && L.char != null) L.char = Math.max(0, Math.min(100, L.char + e * 0.3)); }
+  const SPECIAL = { Stars: '★☆✦✧✩✪✫✬✭✮✯✰⋆✵✶✷✸✹✺', Flowers: '✿❀❁✾❃❋✽✼❊❉❦❧☘⚘', Hearts: '♥♡❤❥❣💕', Arrows: '➤➢➣➳➵➸➺➻➼➽⇒⇨↣', Shapes: '●○◆◇■□▲△▼▽◉◎⬟⬢⬡', Crosses: '✚✛✜✝✞✠☩✙', Music: '♩♪♫♬♭♮♯', Signs: '☀☁☂☃☄☾☽⚡❄✺☼', Cards: '♠♣♥♦♤♧♡♢', Maths: '∞∑∏√∫≈≠≤≥π∆∇∂', Ornaments: '❖✥✤✣✢❈❇❅❆✱✲✳⁂※', Brackets: '❨❩❪❫❬❭❮❯❰❱⟨⟩«»' };
+
+  // ------------------------------------------------------------------ render a recipe
+  const lineD = (P, closed) => P.length ? 'M' + P.map((p) => r2(p[0]) + ' ' + r2(p[1])).join('L') + (closed ? 'Z' : '') : '';
+  const styleOf = (L) => ` fill="${L.fill ? L.col : 'none'}"${L.w > 0 ? ` stroke="${L.col}" stroke-width="${r2(L.w)}" stroke-linejoin="round" stroke-linecap="round"` : ''}${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}`;
+  function render(recipe, opt = {}) {
+    const U = '_' + hash(JSON.stringify(recipe.layers || [])).slice(0, 6);   // ids unique per design, so many designs on one page never share a gradient, mask or filter
+    const layers = (recipe.layers || []).map((L) => ({ ...(LAYERS[L.type] || { d: {} }).d, ...L })), byId = {}, defs = new Map(), css = new Set(), hidden = new Set(), fonts = new Set(), notes = [];
+    layers.forEach((L) => { if (L.type === 'boolean' && L.hide) { hidden.add(L.a); hidden.add(L.b); } if (L.type === 'brush' && L.bmode === 'replace') hidden.add(L.base); if (L.type === 'knock' && L.hide) { hidden.add(L.base); if (L.base2) hidden.add(L.base2); } });
+    const useArt = (a) => { if (!defs.has(a.id)) defs.set(a.id, `<g id="${a.id}">${a.body}</g>`); if (a.css) css.add(a.css); };
+    const outlineAt = (a, M) => outlineOf(a).map((r) => r.map((p) => ap(M, p)));
+    const svgOut = [];
+    const eff = {}; layers.forEach((L) => { let e = L.emph || 0; PARENTS(L).forEach((pid) => { const P = layers.find((x) => x.id === pid); if (P && P.emphCarry !== false && eff[pid]) e += eff[pid]; }); eff[L.id] = Math.max(-100, Math.min(100, e)); });
+    layers.forEach((L, li) => { let svg = '', lines = [], parts = []; emphasise(L, eff[L.id]);   // lines: [{ p: [[x, y]…], c: closed }]
+      try {
+        switch (L.type) {
+          case 'shape': { const P = shapeRing(L); lines = [{ p: P, c: true }]; svg = plain(L) ? `<path d="${lineD(P, true)}"${styleOf(L)}/>` : (L.fill ? `<path d="${lineD(P, true)}" fill="${L.col}"${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}/>` : '') + (L.w > 0 ? strokeLines(lines, L, `gl${li}${U}`) : ''); break; }
+          case 'art': { const a = srcArt(L.src); if (!a) { notes.push(`Layer ${li + 1}: the art is missing`); break; } const M = placeM(a, L.cx, L.cy, L.size, L.turn); useArt(a);
+            lines = outlineAt(a, M).map((p) => ({ p, c: true })); if (L.show !== false) svg = `<use href="#${a.id}" transform="${mStr(M)}"${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}/>`; break; }
+          case 'spiro': { const B = byId[L.base]; const tr = B && B.lines.length ? B.lines.filter((x) => x.c).sort((x, y) => Math.abs(area(y.p)) - Math.abs(area(x.p)))[0] : null;
+            const track = roundOff(tr ? tr.p : shapeRing({ shape: 'ellipse', size: 170 }), true, L.smooth || 0); if (!tr) notes.push(`Layer ${li + 1}: no track picked: a circle is used`);
+            const pens = Array.from({ length: L.pens || 0 }, (_, i) => ({ pct: L.pen, ang: (L.penAng || 0) + (i + 1) * 360 / ((L.pens || 0) + 1) }));
+            const R = spiro(track, { ...L, pens }, L.gear === 'art' ? srcArt(L.gsrc) : null); lines = R.lines.map((p) => ({ p, c: false })); L._info = `${R.laps} lap${R.laps === 1 ? '' : 's'} · track ${R.trackT} teeth, gear ${R.gearT}`;
+            svg = plain(L) ? R.lines.map((p) => `<path d="${lineD(p)}"${styleOf({ ...L, fill: false })}/>`).join('') : strokeLines(lines, L, `gl${li}${U}`); break; }
+          case 'follow': { const a = srcArt(L.src), B = byId[L.base]; if (!a) { notes.push(`Layer ${li + 1}: the stamp art is missing`); break; } if (!B || !B.lines.length) { notes.push(`Layer ${li + 1}: pick a line to follow`); break; } useArt(a);
+            let src = B.lines; if (L.which !== 'all') src = [src.slice().sort((x, y) => (y.c ? Math.abs(area(y.p)) : y.p.length) - (x.c ? Math.abs(area(x.p)) : x.p.length))[0]];
+            const g = []; src.forEach((ln, k) => follow(roundOff(ln.p, ln.c, L.smooth || 0), ln.c, L, (L.seed || 1) + k * 101).forEach((q) => { const M = placeM(a, q.x, q.y, q.k, q.ang, q.fx, q.fy); g.push(`<use href="#${a.id}" transform="${mStr(M)}"${q.op < 0.995 ? ` opacity="${r2(q.op)}"` : ''}/>`); lines.push(...outlineAt(a, M).slice(0, 1).map((p) => ({ p, c: true }))); }));
+            svg = `<g${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}>${g.join('')}</g>`; break; }
+          case 'fractal': { const a = srcArt(L.src); if (!a) { notes.push(`Layer ${li + 1}: the art is missing`); break; } useArt(a);
+            const g = [], M0 = placeM(a, L.cx, L.cy, L.size, 0); g.push(`<use href="#${a.id}" transform="${mStr(M0)}"/>`); let hosts = [{ M: M0, size: L.size, ang: 0 }], count = 1;
+            const outer = (M) => outlineAt(a, M).sort((x, y) => Math.abs(area(y)) - Math.abs(area(x)))[0];
+            for (let gn = 1; gn <= L.gens && count < 1500; gn++) { const next = [];
+              hosts.forEach((h) => { const ring = outer(h.M), sz = h.size * L.decay / 100, off = L.place === 'outside' ? sz * 0.5 : L.place === 'inside' ? -sz * 0.5 : 0;
+                walk(ring, L.n, true).pts.forEach((p) => { if (count >= 1500) return; const ang = Math.atan2(p.ty, p.tx) * 180 / Math.PI + (L.spin || 0) * gn, M = placeM(a, p.x + p.nx * off, p.y + p.ny * off, sz, ang);
+                  g.push(`<use href="#${a.id}" transform="${mStr(M)}"/>`); next.push({ M, size: sz }); count++; if (parts.length < 400) parts.push({ p: outer(M), c: true }); }); });
+              hosts = next; }
+            lines = [{ p: outer(M0), c: true }]; parts.unshift(lines[0]); L._info = `${count} copies`; svg = `<g${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}>${g.join('')}</g>`; break; }
+          case 'boolean': { const A = byId[L.a], B = byId[L.b]; if (!A || !B) { notes.push(`Layer ${li + 1}: pick two layers`); break; }
+            const ra = A.lines.filter((x) => x.c).map((x) => x.p), rb = B.lines.filter((x) => x.c).map((x) => x.p); if (!ra.length || !rb.length) { notes.push(`Layer ${li + 1}: both layers need closed outlines`); break; }
+            const R = window.ABD_vector.boolean(L.bop, [{ R: ra, fr: 'nonzero' }, { R: rb, fr: 'nonzero' }]); lines = R.map((p) => ({ p, c: true }));
+            { const d = R.map((p) => lineD(p, true)).join(''); svg = d ? `<path fill-rule="evenodd" d="${d}"${styleOf(L)}/>` : ''; L._info = d ? `${R.length} outline${R.length === 1 ? '' : 's'}` : 'nothing left (the two outlines do not overlap that way)'; } break; }
+          case 'brush': { const B = byId[L.base]; if (!B || !B.lines.length) { notes.push(`Layer ${li + 1}: pick a layer whose lines get the brush`); break; }
+            if (!window.GeoBrush || !GeoBrush.styleItem) { notes.push(`Layer ${li + 1}: the brushes are not loaded on this page`); break; }
+            let src = B.lines; if (L.which === 'outer') src = [src.slice().sort((x, y) => (y.c ? Math.abs(area(y.p)) : y.p.length) - (x.c ? Math.abs(area(x.p)) : x.p.length))[0]];
+            const ch = (L.char == null ? 30 : L.char) / 100, hand = { flick: 62 * ch, wristTwist: 32 * ch, tailWhip: 36 * ch * ch, trailSplatter: 36 * ch * ch, leadSplatter: 20 * ch * ch, inkFlow: 42 * ch, drySplit: 45 * ch, hookSize: 55 * ch };
+            const cfg = L.brush === 'freehand' ? { engine: 'pf', color: L.col, ...hand } : { preset: L.brush, color: L.col, ...hand }, out = []; let budget = 1.5e6;   // bytes of SVG one layer may add
+            // each line → evenly spaced points; with Strokes > 0, cut into that many overlapping pieces (each its own stroke)
+            const pieceOf = (ln) => { const tot = walk(ln.p, 8, ln.c).total, n = Math.max(8, Math.min(400, Math.round(tot / Math.max(0.6, L.bw / 3)))), P = walk(ln.p, n, ln.c).pts.map((q) => [q.x, q.y]);
+              if (ln.c) P.push(P[0]); const k = Math.max(0, Math.round(L.pieces || 0)); if (!k) return [{ c: ln.c && !k, P }];
+              const m = P.length, len = Math.max(4, Math.ceil(m / k)), ov = Math.max(1, Math.round(len * 0.18)), R = []; for (let i = 0; i < m - 2; i += len) R.push({ c: false, P: P.slice(Math.max(0, i - ov), Math.min(m, i + len + ov)) }); return R; };
+            src.slice(0, 40).some((ln, k) => pieceOf(ln).some((pc, j) => { if (pc.P.length < 2) return false; if (budget < 0) return true;
+              const S2 = (pc.c ? pc.P.slice(0, -1) : pc.P).map(([x, y]) => ({ x, y, ix: x, iy: y, ox: x, oy: y }));
+              const it = GeoBrush.styleItem({ t: 'path', sub: [{ c: pc.c, s: S2 }] }, { ...cfg, seed: (L.seed || 1) + k * 7 + j * 13, gid: `bg${li}_${k}_${j}_` }, L.bw); if (it) { const one = window.ABD_vector.docSvg({ items: [it] }); budget -= one.length; out.push(one); } return false; }));
+            if (!out.length) { notes.push(`Layer ${li + 1}: no strokes came out`); break; }
+            svg = `<g${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}>${out.join('')}</g>`; lines = B.lines; L._info = `${out.length} stroke${out.length === 1 ? '' : 's'}${budget < 0 ? ' (size cap reached: the first part is painted; fewer Strokes or a thinner base paints it all)' : ''}`; break; }
+          case 'knock': { const A = byId[L.base], B2 = L.base2 ? byId[L.base2] : null; if (!A) { notes.push(`Layer ${li + 1}: pick a layer`); break; }
+            let rings = [...A.parts, ...(B2 ? B2.parts : [])].filter((x) => x.p && x.p.length > 2).slice(0, 600).map((x) => x.p);
+            if (!rings.length) { notes.push(`Layer ${li + 1}: that layer has no outlines`); break; }
+            if (L.rule === 'xor') { const thin = rings.slice(0, 160).map((r) => r.length > 160 ? r.filter((_, i) => i % Math.ceil(r.length / 160) === 0) : r);
+              rings = thin.reduce((acc, r) => acc ? window.ABD_vector.boolean('xor', [{ R: acc, fr: 'nonzero' }, { R: [r], fr: 'nonzero' }]) : [r], null) || []; }
+            lines = rings.map((p) => ({ p, c: true }));
+            svg = `<path fill-rule="${L.rule === 'nonzero' ? 'nonzero' : 'evenodd'}" d="${rings.map((p) => lineD(p, true)).join('')}"${styleOf(L)}/>`; L._info = `${rings.length} outline${rings.length === 1 ? '' : 's'}`; break; }
+          case 'pattern': { const B = L.base ? byId[L.base] : null, rings = B ? (B.parts || B.lines).filter((x) => x.c && x.p.length > 2).map((x) => x.p) : [[[4, 4], [196, 4], [196, 196], [4, 196]]];
+            if (!rings.length) { notes.push(`Layer ${li + 1}: the layer to fill has no closed outline`); break; }
+            const avoid = (L.avoid || []).filter((x) => byId[x]).flatMap((x) => (byId[x].parts || byId[x].lines).filter((q) => q.c && q.p.length > 2).map((q) => q.p)); lines = patternLines(L, rings, avoid); if (!lines.length) { notes.push(`Layer ${li + 1}: the pattern came out empty (try a bigger count)`); break; }
+            svg = strokeLines(lines, L, `gl${li}${U}`); L._info = `${lines.length} line${lines.length === 1 ? '' : 's'}`; break; }
+          case 'text': { const fam = L.font || 'Inter'; fonts.add(fam); const t = esc(Array.from({ length: Math.max(1, L.repeat || 1) }, () => L.text || '').join('   ')), B = L.base && byId[L.base];
+            const st = `font-family="${esc(fam)}, sans-serif" font-size="${r2(L.fsize)}"${L.bold ? ' font-weight="700"' : ''} letter-spacing="${r2(L.spacing || 0)}" fill="${L.col}"${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}`;
+            const ring = B && B.lines.length ? B.lines.slice().sort((x, y) => (y.c ? Math.abs(area(y.p)) : 0) - (x.c ? Math.abs(area(x.p)) : 0))[0] : null;
+            if (ring) { let P = ring.p.slice(); if (ring.c && area(P) < 0) P.reverse(); if (L.side === 'in') P = P.reverse();
+              // Start: where the text is centred, 0 = the top of the outline, going round
+              const n = P.length; let top = 0; P.forEach((p, i) => { if (p[1] < P[top][1]) top = i; });
+              if (ring.c) { const s0 = ((top + Math.round((L.start || 0) / 100 * n) - Math.floor(n / 2)) % n + n) % n; P = P.slice(s0).concat(P.slice(0, s0 + 1)); }
+              const id = 'tp' + li + hash(lineD(P)); defs.set(id, `<path id="${id}" d="${lineD(P)}" fill="none"/>`);
+              svg = `<text ${st} text-anchor="middle"><textPath href="#${id}" startOffset="50%">${t}</textPath></text>`; }
+            else svg = `<text ${st} text-anchor="middle" dominant-baseline="central" transform="translate(${r2(L.cx)} ${r2(L.cy)}) rotate(${r2(L.turn || 0)})">${t}</text>`;
+            break; }
+        }
+      } catch (e) { notes.push(`Layer ${li + 1} (${(LAYERS[L.type] || {}).l || L.type}): ${e.message}`); }
+      byId[L.id] = { lines, parts: parts.length ? parts : lines }; L._lines = lines.length;
+      const clipIds = (Array.isArray(L.clipTo) ? L.clipTo : L.clipTo ? [L.clipTo] : []).filter((x) => byId[x]);
+      if (svg && L.paint && L.paint !== 'none' && L.pAmt > 0) { const pid = `pt_${esc(L.id)}${U}`, C = schemeColours(L), a = r2(L.pAmt / 100), ang = (L.pAngle || 0) * Math.PI / 180;
+        let stops; if (L.paint === 'rainbow') stops = Array.from({ length: 7 }, (_, k) => `<stop offset="${r2(k / 6)}" stop-color="${hsl(k * 60)}"/>`).join('');
+        else if (L.paint === 'shine') { const sh = [C[0], C[2] || C[1] || '#fff', C[1] || C[0], C[2] || '#fff', C[0]]; stops = sh.map((c, k) => `<stop offset="${r2(k / 4)}" stop-color="${c}"/>`).join(''); }
+        else if (L.paint === 'flat') stops = `<stop offset="0" stop-color="${C[0]}"/>`; else { const PS = paintStops(L); stops = (PS.length < 2 ? PS.concat(PS) : PS).map((q, k, A) => `<stop offset="${r2(k / Math.max(1, A.length - 1))}" stop-color="${q.c}"${q.a < 1 ? ` stop-opacity="${q.a}"` : ''}/>`).join(''); }
+        const x1 = r2(0.5 - Math.cos(ang) / 2), y1 = r2(0.5 - Math.sin(ang) / 2), x2 = r2(0.5 + Math.cos(ang) / 2), y2 = r2(0.5 + Math.sin(ang) / 2);
+        const gr = L.paint === 'radial' ? `<radialGradient id="${pid}g" cx="0.5" cy="0.5" r="0.6">${stops}</radialGradient>` : `<linearGradient id="${pid}g" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops}</linearGradient>`;
+        defs.set(pid, `${gr}<filter id="${pid}w" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter><mask id="${pid}" maskUnits="userSpaceOnUse" x="${-SZ}" y="${-SZ}" width="${3 * SZ}" height="${3 * SZ}"><g filter="url(#${pid}w)">${svg}</g></mask>`);
+        const how = L.paintHow || 'replace', rect = `<rect x="0" y="0" width="${SZ}" height="${SZ}" fill="url(#${pid}g)" mask="url(#${pid})"`;
+        svg = how === 'replace' ? (a < 1 ? `${svg}<g opacity="${a}">${rect}/></g>` : `${rect}/>`) : `<g style="isolation:isolate">${svg}${rect} opacity="${a}" style="mix-blend-mode:${how === 'tint' ? 'color' : how}"/></g>`; }
+      if (svg && L.tex && L.tex !== 'none' && L.texAmt > 0 && TEX[L.tex]) { const tid = `tx_${esc(L.id)}${U}`, [ty, bf, oc] = TEX[L.tex], sc = Math.pow(2, -(L.texScale || 0) / 50), f = bf.split(' ').map((v) => r2(+v * sc)).join(' '), k = r2(L.texAmt / 100);
+        defs.set(tid, `<filter id="${tid}" filterUnits="userSpaceOnUse" x="${-SZ}" y="${-SZ}" width="${3 * SZ}" height="${3 * SZ}" color-interpolation-filters="sRGB"><feTurbulence type="${ty}" baseFrequency="${f}" numOctaves="${oc}" seed="${L.texSeed || 7}" result="n"/>`
+          + `<feColorMatrix in="n" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="g"/><feComponentTransfer in="g" result="g2">${['R', 'G', 'B'].map((c) => `<feFunc${c} type="linear" ${TCURVE[L.texHow] || TCURVE.multiply}/>`).join('')}</feComponentTransfer>`
+          + `<feBlend in="g2" in2="SourceGraphic" mode="${L.texHow || 'multiply'}" result="b"/><feComposite in="b" in2="SourceGraphic" operator="arithmetic" k1="0" k2="${k}" k3="${r2(1 - k)}" k4="0" result="m"/><feComposite in="m" in2="SourceGraphic" operator="in"/></filter>`);
+        svg = `<g filter="url(#${tid})">${svg}</g>`; }
+      if (svg && L.relief && L.relief !== 'none' && L.reliefAmt > 0) { const rid = `rl_${esc(L.id)}${U}`, k = L.reliefAmt / 100, a = (L.reliefAng == null ? 225 : L.reliefAng) * Math.PI / 180, dx = r2(-Math.cos(a) * 3 * k), dy = r2(-Math.sin(a) * 3 * k), col = L.reliefCol || '#000';
+        const box = `filterUnits="userSpaceOnUse" x="${-SZ}" y="${-SZ}" width="${3 * SZ}" height="${3 * SZ}" color-interpolation-filters="sRGB"`, el = r2(45 * k + 20), az = r2((L.reliefAng == null ? 225 : L.reliefAng));
+        const F = { shadow: `<feGaussianBlur in="SourceAlpha" stdDeviation="${r2(1 + 2.5 * k)}"/><feOffset dx="${dx}" dy="${dy}" result="o"/><feFlood flood-color="${col}" flood-opacity="${r2(0.25 + 0.5 * k)}"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>`,
+          glow: `<feGaussianBlur in="SourceAlpha" stdDeviation="${r2(1 + 4 * k)}" result="b"/><feFlood flood-color="${col}" flood-opacity="${r2(0.4 + 0.6 * k)}"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>`,
+          inner: `<feGaussianBlur in="SourceAlpha" stdDeviation="${r2(0.8 + 3 * k)}" result="b"/><feComposite in="SourceAlpha" in2="b" operator="arithmetic" k2="1" k3="-1" result="e"/><feFlood flood-color="${col}" flood-opacity="${r2(0.5 + 0.5 * k)}"/><feComposite in2="e" operator="in" result="g"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge>`,
+          bevel: `<feGaussianBlur in="SourceAlpha" stdDeviation="${r2(0.6 + 1.6 * k)}" result="b"/><feSpecularLighting in="b" surfaceScale="${r2(2 + 4 * k)}" specularConstant="${r2(0.6 + 0.6 * k)}" specularExponent="18" lighting-color="#fff" result="s"><feDistantLight azimuth="${az}" elevation="${el}"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3="1"/>`,
+          pressed: `<feGaussianBlur in="SourceAlpha" stdDeviation="${r2(1 + 2.2 * k)}" result="b"/><feOffset in="b" dx="${r2(dx * 1.8)}" dy="${r2(dy * 1.8)}" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out" result="sh"/><feFlood flood-color="#000" flood-opacity="${r2(0.6 + 0.4 * k)}"/><feComposite in2="sh" operator="in" result="dk"/>`
+            + `<feOffset in="b" dx="${r2(-dx * 1.2)}" dy="${r2(-dy * 1.2)}" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="hl"/><feFlood flood-color="#fff" flood-opacity="${r2(0.35 + 0.35 * k)}"/><feComposite in2="hl" operator="in" result="lt"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dk"/><feMergeNode in="lt"/></feMerge><feComposite in2="SourceAlpha" operator="in"/>`,
+          emboss: `<feGaussianBlur in="SourceAlpha" stdDeviation="${r2(0.6 + 1.6 * k)}" result="b"/><feDiffuseLighting in="b" surfaceScale="${r2(-(2 + 4 * k))}" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="${az}" elevation="${el}"/></feDiffuseLighting><feComposite in="d" in2="SourceAlpha" operator="in" result="d2"/><feBlend in="SourceGraphic" in2="d2" mode="multiply"/>` }[L.relief];
+        if (F) { defs.set(rid, `<filter id="${rid}" ${box}>${F}</filter>`); svg = `<g filter="url(#${rid})">${svg}</g>`; } }
+      if (svg && (Array.isArray(L.clipTo) ? L.clipTo.length : L.clipTo)) { const rings = clipIds.flatMap((cid0) => (byId[cid0].parts || byId[cid0].lines).filter((x) => x.c && x.p.length > 2));
+        if (!rings.length) notes.push(`Layer ${li + 1}: “Keep it to” needs layers with closed outlines, drawn before it`);
+        else { const d = rings.map((x) => lineD(x.p, true)).join(''), cid = `clip_${esc(L.id)}${U}`;
+          if (L.clipMode === 'outside') { defs.set(cid, `<mask id="${cid}" maskUnits="userSpaceOnUse" x="${-SZ}" y="${-SZ}" width="${3 * SZ}" height="${3 * SZ}"><rect x="${-SZ}" y="${-SZ}" width="${3 * SZ}" height="${3 * SZ}" fill="#fff"/><path d="${d}" fill="#000" fill-rule="${clipIds.length > 1 ? 'nonzero' : 'evenodd'}"/></mask>`); svg = `<g mask="url(#${cid})">${svg}</g>`; }
+          else { defs.set(cid, `<clipPath id="${cid}" clipPathUnits="userSpaceOnUse"><path d="${d}" clip-rule="${clipIds.length > 1 ? 'nonzero' : 'evenodd'}"/></clipPath>`); svg = `<g clip-path="url(#${cid})">${svg}</g>`; } } }
+      if (svg && L.fade && L.fade !== 'none' && L.fadeAmt > 0) { const fid = `fade_${esc(L.id)}${U}`, a = 1 - L.fadeAmt / 100, rad = L.fade === 'centre' || L.fade === 'edges';
+        const st = L.fade === 'centre' ? `<stop offset="0" stop-color="#fff" stop-opacity="${r2(a)}"/><stop offset="1" stop-color="#fff"/>` : `<stop offset="${rad ? 0.35 : 0}" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="${r2(a)}"/>`;
+        const dir = { top: 'x1="0" y1="1" x2="0" y2="0"', bottom: 'x1="0" y1="0" x2="0" y2="1"', left: 'x1="1" y1="0" x2="0" y2="0"', right: 'x1="0" y1="0" x2="1" y2="0"' }[L.fade] || '';
+        const gr = rad ? `<radialGradient id="${fid}g" cx="0.5" cy="0.5" r="0.62">${st}</radialGradient>` : `<linearGradient id="${fid}g" ${dir}>${st}</linearGradient>`;
+        defs.set(fid, `${gr}<mask id="${fid}" maskUnits="userSpaceOnUse" x="0" y="0" width="${SZ}" height="${SZ}"><rect width="${SZ}" height="${SZ}" fill="url(#${fid}g)"/></mask>`); svg = `<g mask="url(#${fid})">${svg}</g>`; }
+      if (svg && L.blend && L.blend !== 'normal') svg = `<g style="mix-blend-mode:${L.blend}">${svg}</g>`;
+      if (L.on !== false && !hidden.has(L.id) && svg) svgOut.push(`<g data-layer="${esc(L.id)}">${svg}</g>`); });
+    const body = (defs.size ? `<defs>${[...defs.values()].join('')}</defs>` : '') + svgOut.join('');
+    return { vb: [0, 0, SZ, SZ], css: [...css].join('\n'), body, fonts: [...fonts], notes, info: layers.map((L) => L._info || ''), lines: byId };
+  }
+
+  // ------------------------------------------------------------------ ideas: clip art × geometry, made at random from a seed
+  const PAL = [['#2453c7', '#8e4ec6', '#f59e0b'], ['#0f766e', '#84cc16', '#1d2330'], ['#be123c', '#f472b6', '#7c2d12'], ['#1e3a8a', '#38bdf8', '#facc15'], ['#4c1d95', '#c084fc', '#14b8a6'], ['#7c2d12', '#ea580c', '#fde68a'], ['#111827', '#6b7280', '#ef4444']];
+  function pools() { const decos = window.ABD_geo ? Object.keys(ABD_geo.shapes) : [], I = IC(), pics = I ? Object.keys(I).filter((id) => /^<(path|g|circle|rect|ellipse|polygon)/.test(I[id][1] || '')) : [];
+    return { decos, geo: decos.filter((f) => /^geo/.test(f)), pics }; }
+  function randSrc(r, P, prefer) { const pick = (L) => L[Math.floor(r() * L.length)];
+    if ((prefer === 'pic' || r() < 0.4) && P.pics.length) return { kind: 'pic', id: pick(P.pics) };
+    if (prefer === 'geo' && P.geo.length) return { kind: 'deco', fam: pick(P.geo), seed: 1 + Math.floor(r() * 999) };
+    return P.decos.length ? { kind: 'deco', fam: pick(P.decos), seed: 1 + Math.floor(r() * 999) } : null; }
+  function idea(seed, opt = {}) { const r = rnd(seed * 7919 + 13), P = pools(), PL = opt.pals && opt.pals.length ? opt.pals.map((c) => c.concat(c, c).slice(0, 3)) : PAL, pal = PL[Math.floor(r() * PL.length)], L = [], id = () => 'L' + (L.length + 1), pickOf = (o) => { const k = Object.keys(o); return k[Math.floor(r() * k.length)]; };
+    // the base: a maths shape or an art (clip art / decoration)
+    const baseArt = opt.base || (r() < 0.5 ? randSrc(r, P) : null);
+    if (baseArt) L.push({ id: id(), type: 'art', src: baseArt, size: 70 + Math.floor(r() * 70), cx: 100, cy: 100, turn: 0, show: r() < 0.7 });
+    else L.push({ id: id(), type: 'shape', shape: pickOf(SHAPES), n: 3 + Math.floor(r() * 9), inner: 30 + Math.floor(r() * 50), size: 120 + Math.floor(r() * 60), col: pal[0], w: 1.5, fill: false, op: 100, n1: 0.4 + r() * 3, n2: 0.5 + r() * 3, n3: 0.5 + r() * 3, cx: 100, cy: 100, turn: 0 });
+    const base = L[0].id, ops = ['spiro', 'follow', 'fractal', 'boolean', 'text', 'brush', 'knock', 'pattern', 'accent', 'staff'].filter((o) => o !== 'brush' || window.GeoBrush), n = 1 + Math.floor(r() * 3), used = new Set();
+    for (let k = 0; k < n; k++) { let t = ops[Math.floor(r() * ops.length)]; if (used.has(t) && t !== 'follow') t = 'follow';
+      if (t === 'knock' && !L.some((x) => x.type === 'follow' || x.type === 'fractal' || x.type === 'spiro')) t = 'follow';
+      if (t === 'brush' && !L.some((x) => x.type === 'spiro' || x.type === 'shape')) t = 'follow'; used.add(t);
+      if (t === 'spiro') { const teeth = [72, 84, 96, 105, 120, 144][Math.floor(r() * 6)]; L.push({ id: id(), type: 'spiro', base, smooth: L[0].type === 'art' ? 40 : 0, side: r() < 0.7 ? 'inside' : 'outside', teeth, gearT: Math.max(8, Math.floor(teeth * (0.2 + r() * 0.5))), gear: r() < 0.6 ? 'round' : pickOf(GEARS) === 'art' ? 'poly' : pickOf(GEARS), gearN: 3 + Math.floor(r() * 5), pen: 40 + Math.floor(r() * 70), penAng: 0, pens: r() < 0.3 ? 1 + Math.floor(r() * 2) : 0, laps: 0, col: pal[1], w: 0.6, fill: false, op: 100 }); }
+      if (t === 'follow') { const on = L[L.length - 1].type === 'spiro' && r() < 0.4 ? L[L.length - 1].id : base; L.push({ id: id(), type: 'follow', base: on, smooth: L[0].type === 'art' && on === base ? 20 : 0, src: randSrc(r, P, r() < 0.5 ? 'pic' : 'geo'), n: 12, gap: 110 + Math.floor(r() * 90), size: 10 + Math.floor(r() * 16), offset: Math.round((r() - 0.5) * 30), scatter: r() < 0.3 ? Math.floor(r() * 12) : 0, drift: 0, align: r() < 0.6, turn: 0, rotJ: r() < 0.3 ? 30 : 0, sizeJ: 0, wave: r() < 0.4 ? 40 : 0, waveN: 2 + Math.floor(r() * 4), alt: Math.floor(r() * 5), which: 'outer', seed: 1 + Math.floor(r() * 999), op: 100 });
+        if (r() < 0.35) Object.assign(L[L.length - 1], { gap: 0, n: 3 + Math.floor(r() * 6), from: Math.floor(r() * 100), span: 12 + Math.floor(r() * 30), taper: 30 + Math.floor(r() * 60), opJ: r() < 0.5 ? 20 + Math.floor(r() * 30) : 0, twin: ['turn', 'mirror', 'four', 'none'][Math.floor(r() * 4)] }); }
+      if (t === 'accent') { const rid = id(), sq = r() < 0.35; L.push({ id: rid, type: 'shape', shape: sq ? 'polygon' : 'ellipse', n: 4, aspect: 100, size: 150 + Math.floor(r() * 30), cx: 100, cy: 100, turn: sq ? 45 : 0, col: pal[0], w: 0.8 + r() * 1.4, fill: false, op: 100, paint: r() < 0.4 ? 'shine' : 'none', scheme: 'custom', stops: ['#8a6a12', '#f5d76e', '#b8860b'] });
+        const tw = ['turn', 'mirror', 'four', 'none'][Math.floor(r() * 4)], from = sq ? [0, 25, 50, 75][Math.floor(r() * 4)] - 6 : Math.floor(r() * 100), src = randSrc(r, P, r() < 0.5 ? 'pic' : 'geo');
+        if (r() < 0.5) L.push({ id: id(), type: 'follow', base: rid, src, n: 5 + Math.floor(r() * 4), size: 26 + Math.floor(r() * 14), from: from - 2, span: 18 + Math.floor(r() * 16), taper: 60, opJ: 40, offset: -3, scatter: 8, rotJ: 30, align: true, turn: 0, twin: tw, seed: 1 + Math.floor(r() * 999), which: 'outer', op: 35 });
+        L.push({ id: id(), type: 'follow', base: rid, src, n: 3 + Math.floor(r() * 5), size: 22 + Math.floor(r() * 18), from, span: 10 + Math.floor(r() * 20), taper: 40 + Math.floor(r() * 50), opJ: Math.floor(r() * 35), offset: Math.round((r() - 0.5) * 10), scatter: Math.floor(r() * 10), rotJ: Math.floor(r() * 40), align: r() < 0.6, turn: 0, twin: tw, seed: 1 + Math.floor(r() * 999), which: 'outer', op: 100 }); }
+      if (t === 'staff') { const wid = id(); L.push({ id: wid, type: 'pattern', base: '', kind: r() < 0.5 ? 'waves2' : 'waves', n: 3 + Math.floor(r() * 3), gap: 4 + r() * 3, amp: 6 + Math.floor(r() * 14), waves: 0.75 + Math.floor(r() * 4) * 0.25, twist: Math.floor((r() - 0.3) * 60), seed: 1, col: pal[1], w: 0.4 + r() * 0.5, op: 100, look: 'solid', hue: r() < 0.25 ? 'palEach' : 'one', cycles: 1 });
+        L.push({ id: id(), type: 'follow', base: wid, src: randSrc(r, P, r() < 0.6 ? 'pic' : 'geo'), n: 12, gap: 200 + Math.floor(r() * 250), size: 7 + Math.floor(r() * 8), offset: 0, scatter: 3 + Math.floor(r() * 8), drift: 30, align: false, turn: 0, rotJ: 20, sizeJ: 35, wave: 0, waveN: 3, alt: 0, which: 'all', seed: 1 + Math.floor(r() * 999), op: 100 }); }
+      if (t === 'fractal') L.push({ id: id(), type: 'fractal', src: randSrc(r, P, 'geo'), gens: 1 + Math.floor(r() * 2), n: 4 + Math.floor(r() * 6), decay: 30 + Math.floor(r() * 25), place: pickOf({ on: 1, outside: 1 }), spin: 0, size: 60 + Math.floor(r() * 30), cx: 100, cy: 100, op: 100 });
+      if (t === 'boolean') { const sid = id(); L.push({ id: sid, type: 'shape', shape: pickOf(SHAPES), n: 3 + Math.floor(r() * 8), inner: 40, size: 90 + Math.floor(r() * 60), cx: 100, cy: 100, turn: Math.floor(r() * 60), col: pal[2], w: 1, fill: false, op: 100, n1: 1, n2: 1.7, n3: 1.7 });
+        L.push({ id: id(), type: 'boolean', a: base, b: sid, bop: pickOf({ minus: 1, exclude: 1, intersect: 1 }), hide: true, col: pal[2], w: 1, fill: true, op: 85 }); }
+      if (t === 'brush' && window.GeoBrush) { const on = L.slice().reverse().find((x) => x.type === 'spiro' || x.type === 'shape') || L[0], bs = ['sumie', 'callig', 'copperplate', 'sable', 'reed', 'dippen', 'watercolor', 'chalk', 'freehand'];
+        L.push({ id: id(), type: 'brush', base: on.id, brush: bs[Math.floor(r() * bs.length)], bw: on.type === 'spiro' ? 0.8 + r() * 1.4 : 2 + r() * 5, col: pal[Math.floor(r() * 3)], char: Math.floor(r() * 50), pieces: r() < 0.5 ? 0 : 4 + Math.floor(r() * 16), bmode: r() < 0.6 ? 'replace' : 'trace', which: 'all', seed: 1 + Math.floor(r() * 999), op: 100 }); }
+      if (t === 'pattern') { const on = L.find((x) => x.type === 'shape' || x.type === 'art' || x.type === 'boolean') || L[0], ks = ['rings', 'spiral', 'labyrinth', 'maze', 'hilbert', 'koch', 'sunburst', 'dotfill', 'tiles', 'jigsaw'], k = ks[Math.floor(r() * ks.length)];
+        L.push({ id: id(), type: 'pattern', base: on.id, kind: k, n: k === 'hilbert' ? 4 + Math.floor(r() * 2) : k === 'koch' ? 3 + Math.floor(r() * 2) : 5 + Math.floor(r() * 7), gap: 8, seed: 1 + Math.floor(r() * 999), col: pal[Math.floor(r() * 3)], w: 0.6 + r() * 0.8, op: 100,
+          look: r() < 0.6 ? 'dots' : 'solid', hue: ['one', 'along', 'each'][Math.floor(r() * 3)], cycles: 0.5 + r() * 2, hue0: Math.floor(r() * 360), glow: false }); }
+      if (t === 'knock') { const on = L.slice().reverse().find((x) => x.type === 'follow' || x.type === 'fractal' || x.type === 'spiro') || L[L.length - 1];
+        L.push({ id: id(), type: 'knock', base: on.id, base2: r() < 0.4 && L[0] !== on ? L[0].id : '', rule: 'evenodd', hide: true, col: pal[Math.floor(r() * 3)], w: 0, fill: true, op: 100 }); }
+      if (t === 'text') { const set = Object.values(SPECIAL)[Math.floor(r() * Object.keys(SPECIAL).length)], ch = Array.from(set)[Math.floor(r() * Array.from(set).length)];
+        L.push({ id: id(), type: 'text', text: ch, font: 'Inter', fsize: 10 + Math.floor(r() * 10), bold: false, base, start: 0, repeat: 8 + Math.floor(r() * 16), spacing: 2, side: 'out', cx: 100, cy: 100, turn: 0, col: pal[Math.floor(r() * 3)], op: 100 }); } }
+    const SK = Object.keys(SETS).concat(['analogous', 'complementary', 'triad', 'split', 'mono']);   // now and then: paint and texture
+    if (opt.pals && opt.pals.length) L.forEach((x) => { if (r() < 0.35) Object.assign(x, { paint: ['linear', 'radial'][Math.floor(r() * 2)], scheme: 'custom', pc1: pal[0], pc2: pal[1], pc3: pal[2], pc4: '', pAngle: Math.floor(r() * 360) }); });
+    else L.forEach((x) => { if (r() < 0.18) Object.assign(x, { paint: ['linear', 'radial', 'shine', 'rainbow'][Math.floor(r() * 4)], scheme: SK[Math.floor(r() * SK.length)], pc1: pal[0], pAngle: Math.floor(r() * 360), paintHow: r() < 0.7 ? 'replace' : 'tint' });
+      if (r() < 0.1) Object.assign(x, { tex: ['grain', 'paper', 'canvas', 'linen', 'marble', 'wood', 'clouds', 'stripes', 'speckle'][Math.floor(r() * 9)], texAmt: 25 + Math.floor(r() * 40), texSeed: 1 + Math.floor(r() * 999), texHow: r() < 0.6 ? 'multiply' : 'overlay' }); });
+    return { v: 1, name: 'Idea ' + seed, seed, layers: L }; }
+  // a variation: every number nudged (the same layers and sources)
+  function vary(recipe, seed, amt = 0.25) { const r = rnd(seed * 31 + 7), R = JSON.parse(JSON.stringify(recipe));
+    R.layers.forEach((L) => { const S = (LAYERS[L.type] || { s: [] }).s; S.forEach(([k, , kind, lo, hi, st]) => { if (kind !== 'range' || L[k] == null || k === 'cx' || k === 'cy') return; const span = (hi - lo) * amt, v = L[k] + (r() - 0.5) * 2 * span; L[k] = Math.max(lo, Math.min(hi, st >= 1 ? Math.round(v) : Math.round(v * 10) / 10)); });
+      if (L.src && L.src.kind === 'deco' && r() < 0.5) L.src = { ...L.src, seed: 1 + Math.floor(r() * 999) }; });
+    R.name = (recipe.name || 'Design') + ' · variation'; return R; }
+
+  // ------------------------------------------------------------------ IDs and files
+  const canon = (o) => JSON.stringify(o, (k, v) => (k.startsWith('_') ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((m, x) => { m[x] = v[x]; return m; }, {}) : v));
+  const sha = (t) => (window.ABD_gen && ABD_gen.sha256 ? ABD_gen.sha256(t) : hash(t));
+  const rid = (recipe) => sha(canon({ app: 'ABDGCraft', kind: 'compose', recipe }));
+  // a whole SVG file: the art, its fonts (as data, so it shows anywhere) and the recipe (to open again and change)
+  function svgFile(art, recipe, fontCss = '') { const id = rid(recipe);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${art.vb.join(' ')}" width="2400" height="2400"><metadata><abdg-recipe xmlns="https://abdgcraft/recipe" rid="${id}">${esc(canon(recipe))}</abdg-recipe></metadata>${art.css || fontCss ? `<style>${fontCss}${art.css || ''}</style>` : ''}${art.body}</svg>`; }
+  function recipeFromSvg(text) { const m = text.match(/<abdg-recipe[^>]*>([\s\S]*?)<\/abdg-recipe>/); if (!m) return null; const t = m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); try { return JSON.parse(t); } catch (e) { return null; } }
+
+  window.ABDG_compose = { schemeColours: (L) => schemeColours(L), paintStops: (L) => paintStops(L), palAt: (C, t) => palAt(C, t), SETS, SETNAMES, SCHEMES, FADES, render, idea, vary, LAYERS, SHAPES, GEARS, SPECIAL, srcArt, rid, canon, svgFile, recipeFromSvg, shapeRing, spiro, follow, walk, outlineOf };
+})();

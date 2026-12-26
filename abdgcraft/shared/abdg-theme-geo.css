@@ -1,0 +1,85 @@
+/* ABDGCraft look for GeoCraft: its bars, ribbon, panels and status bar in ABDCraft's colours (abdg-theme.css).
+   Loaded after GeoCraft's own styles; GeoCraft's code is unchanged, so taking this file out gives its own look back.
+   Map: menu bar → heading bar, tab strip → menu row, ribbon → ribbon, buttons → ribbon buttons, panels → white panels. */
+html, body { background: #e7eaf0; }
+
+/* heading bar (GeoCraft's menu row) */
+#gc-ribbon-wrap { background: var(--abdg-panel); color: var(--abdg-ink); border-bottom: 1px solid var(--abdg-rib-line); }
+#gc-menubar { background: var(--abdg-head); border-bottom: 1px solid var(--abdg-head); color: var(--abdg-head-ink); height: 26px; }
+.gc-mbtn { color: var(--abdg-head-ink); font-weight: 500; }
+.gc-mbtn:hover, .gc-mbtn.on { background: rgba(255, 255, 255, .12); color: #fff; }
+#gc-menu-pop { background: var(--abdg-panel); border: 1px solid var(--abdg-panel-line); border-radius: 8px; box-shadow: var(--abdg-shadow); }
+.gc-mitem { color: var(--abdg-ink); font-weight: 400; }
+.gc-mitem:hover { background: #eef3fe; color: var(--abdg-ink); }
+.gc-msep { background: var(--abdg-menu-line); }
+
+/* menu row (GeoCraft's ribbon tab strip) */
+#gc-tab-strip { background: var(--abdg-menu); border-bottom: 1px solid var(--abdg-menu-line); }
+.gc-brand { color: var(--abdg-ink); }
+.gc-rtab { color: var(--abdg-ink2); background: transparent; border-radius: 0; margin-top: 2px; }
+.gc-rtab:hover { color: var(--abdg-ink); background: var(--abdg-hover); }
+.gc-rtab.on { color: var(--abdg-accent); background: transparent; border-bottom-color: var(--abdg-accent); font-weight: 700; }
+
+/* ribbon */
+#gc-rib-shell, #gc-rib-pane { background: var(--abdg-rib); }
+#gc-rib-shell { border-bottom: 1px solid var(--abdg-rib-line); }
+.gc-rib-scroll { background: #e3e7ee; color: var(--abdg-head); }
+.gc-rib-scroll:hover { background: #dfe6f3; color: var(--abdg-accent); }
+.gc-rib-scroll.l { border-right-color: var(--abdg-rib-line); } .gc-rib-scroll.r { border-left-color: var(--abdg-rib-line); }
+.gc-grp { border-right-color: var(--abdg-grp-line); }
+.gc-grp-cap { color: var(--abdg-cap); font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 10.5px; }
+
+/* buttons and fields */
+.gc-btn { background: transparent; border-color: transparent; color: var(--abdg-ink); font-weight: 500; }
+.gc-btn svg.gc-ic { stroke: var(--abdg-ink2); }
+.gc-btn:hover { background: var(--abdg-hover); border-color: var(--abdg-hover-line); }
+.gc-btn.on, .gc-btn.active, .gc-btn[aria-pressed="true"] { background: var(--abdg-on); border-color: var(--abdg-on-line); color: var(--abdg-on-ink); }
+.gc-btn.pri { background: var(--abdg-accent); border-color: var(--abdg-accent); color: #fff; }
+.gc-btn.pri svg.gc-ic { stroke: #fff; }
+.gc-btn.pri:hover { background: #1d45a8; }
+.gc-btn.media-tile .gc-swatch-svg { border-color: var(--abdg-panel-line); }
+.gc-sel, .gc-num, .gc-sub-num { background: var(--abdg-field); border-color: var(--abdg-field-line); color: var(--abdg-ink); font-weight: 500; }
+.gc-in-lbl { color: var(--abdg-ink2); }
+
+/* the bar under the ribbon (selection, size, stroke) */
+#gc-subbar { background: var(--abdg-panel); border-top-color: var(--abdg-menu-line); color: var(--abdg-ink2); }
+.gc-sub-sep { background: var(--abdg-grp-line); }
+.gc-sub-pill { background: var(--abdg-menu); color: var(--abdg-on-ink); border-color: var(--abdg-rib-line); }
+.gc-sub-col { border-color: var(--abdg-field-line); }
+
+/* status bar */
+#gc-statusbar { background: var(--abdg-status); color: var(--abdg-status-ink); border-top-color: var(--abdg-status); }
+.gc-st-badge { background: rgba(255, 255, 255, .18); }
+.gc-st-meta, #gc-st-hint { color: rgba(238, 240, 255, .85); }
+#gc-st-coords, #gc-ruler-readout { background: rgba(255, 255, 255, .92); color: var(--abdg-ink); border-color: rgba(255, 255, 255, .5); }
+#gc-st-zoom-sl { accent-color: #ffd43b; }
+#gc-ribbon-wrap #gc-ruler-readout { background: #fff; border-color: var(--abdg-field-line); }
+
+/* panels (Shape Lab and the dialogs) */
+#gc-lab, #gc-lw-dlg { background: var(--abdg-panel); color: var(--abdg-ink); border-color: var(--abdg-panel-line); box-shadow: var(--abdg-shadow); }
+#gc-lab.dock-left { border-left-color: var(--abdg-accent); } #gc-lab.dock-right { border-right-color: var(--abdg-accent); }
+.gc-lab-hd, .gc-lw-hd { background: var(--abdg-menu); border-bottom-color: var(--abdg-menu-line); }
+.gc-lab-hd strong, .gc-lw-hd strong { color: var(--abdg-accent); }
+.gc-hd-acts .gc-btn.sm.on { background: var(--abdg-on); border-color: var(--abdg-on-line); color: var(--abdg-on-ink); }
+.gc-tabs { background: var(--abdg-menu); border-bottom-color: var(--abdg-menu-line); }
+.gc-tab { background: var(--abdg-panel); border-color: var(--abdg-rib-line); color: var(--abdg-ink2); font-weight: 500; }
+.gc-tab:hover { background: var(--abdg-hover); color: var(--abdg-ink); }
+.gc-tab.on { background: var(--abdg-accent); border-color: var(--abdg-accent); color: #fff; }
+.gc-sec { background: var(--abdg-sec); border-color: var(--abdg-menu-line); }
+.gc-sec-t { color: var(--abdg-accent); }
+.gc-field { color: var(--abdg-ink2); }
+.gc-field .val { color: var(--abdg-on-ink); }
+.gc-field input[type="range"], #gc-lab input[type="range"], #gc-lw-dlg input[type="range"] { accent-color: var(--abdg-accent); }
+.gc-field select, .gc-field input[type="number"], #gc-lab select, #gc-lab input[type="number"], #gc-lab input[type="text"] { background: var(--abdg-field); border-color: var(--abdg-field-line); color: var(--abdg-ink); }
+.gc-prev { border-color: var(--abdg-menu-line); }
+.gc-lw-pre { background: var(--abdg-panel); border-color: var(--abdg-rib-line); color: var(--abdg-ink); }
+.gc-lw-pre:hover { background: var(--abdg-hover); border-color: var(--abdg-hover-line); }
+.gc-lw-pre.on { background: var(--abdg-accent); border-color: var(--abdg-accent); color: #fff; }
+.gc-toast { background: var(--abdg-head); border-color: var(--abdg-accent); }
+
+/* buttons that sit on the dark bars keep light text */
+#gc-menubar .gc-btn, #gc-menubar .gc-brand, #gc-statusbar .gc-btn { color: var(--abdg-head-ink); }
+#gc-menubar .gc-btn svg.gc-ic, #gc-statusbar .gc-btn svg.gc-ic { stroke: currentColor; }
+#gc-menubar .gc-btn:hover, #gc-statusbar .gc-btn:hover { background: rgba(255, 255, 255, .14); border-color: transparent; color: #fff; }
+#gc-menubar .gc-btn.pri, #gc-statusbar .gc-btn.pri { background: var(--abdg-accent); color: #fff; }
+#gc-statusbar .gc-btn.on, #gc-statusbar .gc-btn.active { background: rgba(255, 255, 255, .22); border-color: transparent; color: #fff; }

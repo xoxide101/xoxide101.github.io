@@ -1,0 +1,10 @@
+{
+ "name": "ABDGCraft",
+ "icon": "✳️",
+ "about": "Borders, components and geometry",
+ "details": "ABDCraft and GeoCraft together: border segments, decorations and geometric and math shapes as components you can keep, put in clip art or combine into borders. Includes the Art generator and the GeoCraft drafting table.",
+ "group": "Make and design",
+ "order": 59,
+ "entry": "index.html",
+ "status": "beta"
+}

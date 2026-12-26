@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Network + desk objects check</title>
+<style>body{margin:0;font:11px system-ui;background:#fff}#g{display:grid;grid-template-columns:repeat(var(--c,10),1fr);gap:2px;padding:4px}figure{margin:0;text-align:center}figure img{width:100%;aspect-ratio:1;display:block}figcaption{height:2.4em;overflow:hidden;color:#334}</style></head>
+<body>
+<!-- qa/netgear.html?set=net|desk&look=colour|bw|grey|photo|flat&from=0&n=50&c=10 : one picture per device, to check them by eye -->
+<div id="g"></div>
+<script src="../abdcraft/abd-geo.js"></script>
+<script src="../abdcraft/abd-shapes-office.js"></script>
+<script src="../abdcraft/abd-shapes-network.js"></script>
+<script src="../abdcraft/abd-shapes-desk.js"></script>
+<script src="../abdcraft/abd-objkit.js"></script>
+<script src="../abdcraft/abd-shapes-space.js"></script>
+<script src="../abdcraft/abd-shapes-paws.js"></script>
+<script>
+(function () {
+  const Q = new URLSearchParams(location.search), set = Q.get('set') || 'net', look = Q.get('look') || 'colour', from = +Q.get('from') || 0, n = +Q.get('n') || 50;
+  document.documentElement.style.setProperty('--c', Q.get('c') || 10);
+  // ?fam=planet&kinds=2,7,10 : one family, several kinds (each with kind=N)
+  const FAMQ = Q.get('fam'), KINDS = (Q.get('kinds') || '').split(',').filter(Boolean).map(Number);
+  const pre = set === 'desk' ? 'desk_' : 'net_', fams = FAMQ ? KINDS.map(() => FAMQ) : ABD_geo.fams('deco').filter((f) => f.startsWith(pre)).slice(from, from + n), G = document.getElementById('g');
+  const mode = look === 'bw' ? 'bw' : look === 'grey' ? 'grey' : 'colour', lk = look === 'photo' ? 'photo' : look === 'flat' ? 'flat' : look === 'grey' ? 'inked' : 'shaded';
+  fams.forEach((f, i) => { let a; try { a = ABD_geo.make({ kind: 'deco', fam: f, v: FAMQ ? { [Q.get('key') || 'kind']: KINDS[i], ...(Q.get('v') ? JSON.parse(Q.get('v')) : {}) } : {}, seed: 1, mode, look: lk }); } catch (e) { a = { vb: [0, 0, 200, 200], body: `<text x="10" y="100" fill="red" font-size="14">${e.message}</text>` }; }
+    const fig = document.createElement('figure'), img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${a.vb.join(' ')}">${a.body}</svg>`);
+    const cap = document.createElement('figcaption'); cap.textContent = FAMQ ? `${f} ${KINDS[i]}` : `${from + i + 1} ${f.slice(pre.length)}`; fig.append(img, cap); G.append(fig); });
+  document.title = 'ready ' + fams.length;
+})();
+</script>
+</body></html>

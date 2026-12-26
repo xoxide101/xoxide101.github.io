@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>review</title>
+<style>body{font:12px system-ui;margin:8px;background:#fff}#g{display:flex;flex-wrap:wrap;gap:4px}.c{width:96px;text-align:center}.c svg{width:88px;height:88px;border:1px solid #eee}.c div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style></head><body>
+<div id="g"></div>
+<script src="../abdcraft/border_icons.js"></script>
+<script src="../abdcraft/border_icons2.js"></script>
+<script src="../abdcraft/border_icons_lineart.js"></script>
+<script src="../abdcraft/border_icons_lineart2.js"></script>
+<script src="../abdcraft/border_icons_artist.js"></script>
+<script src="../abdcraft/abd-data.js"></script>
+<script>
+// Art review: the coloured pictures (not the line-art sets) in load order. ?from=&n=&q=key-substring
+(function () {
+  const Q = new URLSearchParams(location.search), from = +Q.get('from') || 0, n = +Q.get('n') || 60, q = Q.get('q') || '';
+  const all = Object.entries(window.LAB_ICONS).filter(([k, v]) => !/^la[12]?[-_]|^line/.test(k) && !/line ?art/i.test(v[1] || '') && (!q || k.includes(q)));
+  window.REVIEW = all.map(([k]) => k);
+  const vb = (s) => (s.match(/viewBox="([^"]+)"/) || [])[1];
+  document.getElementById('g').innerHTML = all.slice(from, from + n).map(([k, v], i) => { const s = v[2] || ''; const inner = /^\s*<svg/.test(s) ? s.replace(/^\s*<svg/, '<svg') : `<svg viewBox="0 0 24 24">${s}</svg>`;
+    return `<div class="c" title="${k} · ${v[1]}">${inner}<div>${from + i} ${k}</div></div>`; }).join('');
+  document.title = 'ready ' + all.length;
+})();
+</script></body></html>

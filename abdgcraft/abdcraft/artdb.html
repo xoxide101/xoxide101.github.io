@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art library – ABDGCraft</title>
+<style>
+  :root { --bg:#faf7f2; --pane:#fff; --line:#e4ddd2; --ink:#2b2118; --dim:#8a7d6e; --acc:#b5651d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.35 system-ui, sans-serif; color: var(--ink); background: var(--bg); height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+  header { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--pane); flex-wrap: wrap; }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; }
+  header input[type=search] { flex: 1 1 260px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  header select, header button, header label { font: inherit; }
+  header button { padding: 5px 10px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; }
+  header button:hover { border-color: var(--acc); }
+  main { display: grid; grid-template-columns: 230px 1fr 270px; min-height: 0; }
+  #groups { overflow: auto; border-right: 1px solid var(--line); background: var(--pane); }
+  #groups div { padding: 4px 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 6px; }
+  #groups div:hover { background: #f3ede4; }
+  #groups div.on { background: #f0e2d0; font-weight: 600; }
+  #groups small { color: var(--dim); }
+  #groups .head { font-weight: 600; color: var(--dim); cursor: default; padding-top: 10px; }
+  #grid { overflow: auto; padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; align-content: start; }
+  .tile { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px 4px; text-align: center; cursor: pointer; position: relative; }
+  .tile:hover { border-color: var(--acc); }
+  .tile.on { outline: 2px solid var(--acc); }
+  .tile svg { width: 56px; height: 56px; display: block; margin: 0 auto 3px; }
+  .tile span { display: block; font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile b { position: absolute; top: 2px; right: 5px; color: var(--acc); font-weight: normal; }
+  #side { border-left: 1px solid var(--line); background: var(--pane); padding: 10px; overflow: auto; }
+  #side svg.big { width: 100%; height: auto; max-height: 240px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  #side table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  #side td { padding: 2px 4px; border-bottom: 1px solid #f0ebe3; vertical-align: top; }
+  #side td:first-child { color: var(--dim); width: 82px; }
+  #side .row { display: flex; gap: 6px; margin-top: 8px; }
+  #side input { flex: 1; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; font: inherit; }
+  #side button { padding: 4px 8px; border: 1px solid var(--line); background: #fff; border-radius: 5px; cursor: pointer; font: inherit; }
+  footer { padding: 4px 10px; border-top: 1px solid var(--line); background: var(--pane); color: var(--dim); font-size: 12px; display: flex; gap: 14px; }
+  .empty { color: var(--dim); padding: 20px; grid-column: 1 / -1; }
+  @media (max-width: 900px) {   /* narrow window or phone: groups and pictures side by side, details below */
+    main { grid-template-columns: 140px 1fr; grid-template-rows: 1fr auto; }
+    #side { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); max-height: 40vh; }
+    #side svg.big { max-height: 120px; width: auto; float: left; margin: 0 10px 6px 0; }
+    #grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 title="Every picture master in one SQLite database, kept in this browser">Art library</h1>
+  <input type="search" id="q" placeholder="Search: basket, moon, sketb… (words, word starts, or any part of a word)" title="Type words; every word must match. Part of a word works too." autofocus>
+  <select id="kind" title="Line art (black lines) or colour (the built-in coloured pictures)"><option value="">All kinds</option><option value="line">Line art</option><option value="colour">Colour</option></select>
+  <label title="Only the ones you starred"><input type="checkbox" id="favs"> ★ only</label>
+  <select id="tagsel" title="Only the ones with this tag of yours"><option value="">Any tag</option></select>
+  <button id="save" title="Save the whole database (with your tags and stars) as a .sqlite file">Save .sqlite</button>
+</header>
+<main>
+  <div id="groups"></div>
+  <div id="grid"><div class="empty">Opening the database…</div></div>
+  <div id="side"><p style="color:var(--dim)">Click a picture to see where it came from, star it, or tag it.</p></div>
+</main>
+<footer><span id="st">…</span><span id="cnt"></span><span id="ms"></span></footer>
+<script src="abd-artdb.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let db, grp = '', pick = '';
+  try { db = await ABD_artdb.open(); }
+  catch (e) { $('grid').innerHTML = `<div class="empty">⚠ ${esc(e.message)}<br>Build it with <code>python -I qa/art-db.py data/abd-art.sqlite …</code> and copy <code>data/abd-art-web.sqlite</code> to the server.</div>`; $('st').textContent = 'not loaded'; return; }
+  $('st').textContent = `${db.info.drawings.toLocaleString()} pictures · built ${db.info.built} · opened from ${db.info.from === 'browser' ? 'this browser' : 'the server (now kept in this browser)'} in ${db.info.ms} ms`;
+
+  function groups() {
+    const all = db.groups(); let last = '';
+    $('groups').innerHTML = `<div data-g="" class="${grp ? '' : 'on'}"><span>Everything</span><small>${db.info.drawings}</small></div>` + all.map(g => {
+      const head = g.grp.startsWith('Line art: ') ? 'Line art' : 'Colour pictures'; const h = head !== last ? `<div class="head">${head}</div>` : ''; last = head;
+      return h + `<div data-g="${esc(g.grp)}" class="${g.grp === grp ? 'on' : ''}" title="${esc(g.grp)}: ${g.items} pictures"><span>${esc(g.grp.replace('Line art: ', ''))}</span><small>${g.items}</small></div>`;
+    }).join('');
+  }
+  function tags() { const cur = $('tagsel').value; $('tagsel').innerHTML = '<option value="">Any tag</option>' + db.tags().map(t => `<option ${t.name === cur ? 'selected' : ''}>${esc(t.name)}</option>`).join(''); }
+  function show() {
+    const t0 = performance.now(); const o = { grp, kind: $('kind').value, fav: $('favs').checked, tag: $('tagsel').value, limit: 3000 };
+    const r = $('q').value.trim() || !grp ? db.search($('q').value, o) : db.inGroup(grp, o);
+    $('ms').textContent = `query ${(performance.now() - t0).toFixed(1)} ms`;
+    $('cnt').textContent = `${r.length.toLocaleString()} shown${r.length >= o.limit ? ' (first ' + o.limit + ')' : ''}`;
+    $('grid').innerHTML = r.length ? r.map(d => `<div class="tile ${d.key === pick ? 'on' : ''}" data-k="${esc(d.key)}" title="${esc(d.label)} · ${esc(d.grp)}">${d.fav ? '<b title="Starred">★</b>' : ''}<svg viewBox="0 0 24 24">${d.svg24}</svg><span>${esc(d.label.replace(/ \(line art( \d+)?\)/, ''))}</span></div>`).join('') : '<div class="empty">Nothing found.</div>';
+  }
+  function side(key) {
+    const d = db.get(key); if (!d) return; pick = key;
+    document.querySelectorAll('.tile.on').forEach(x => x.classList.remove('on')); document.querySelector(`.tile[data-k="${CSS.escape(key)}"]`)?.classList.add('on');
+    $('side').innerHTML = `<svg class="big" viewBox="0 0 24 24">${d.svg24}</svg>
+      <h3 style="margin:8px 0 0">${esc(d.label)}</h3>
+      <table>
+        <tr><td>Key</td><td><code title="Copy this to look the picture up">${esc(d.key)}</code></td></tr>
+        <tr><td>Group</td><td>${esc(d.grp)}</td></tr><tr><td>Subject</td><td>${esc(d.subject)} (no. ${d.variant})</td></tr>
+        <tr><td>Kind</td><td>${d.kind === 'line' ? 'Line art' : 'Colour'}</td></tr><tr><td>Set</td><td>${esc(d.artset)}</td></tr>
+        <tr><td>Source</td><td>${esc(d.source || '')} ${esc(d.version || '')}</td></tr><tr><td title="The licence the source gave it">Licence</td><td>${esc(d.licence || '')}</td></tr>
+        <tr><td>Original</td><td>${esc(d.orig_file || d.orig_name || '')}</td></tr>
+        <tr><td title="Paths and points in the 24 × 24 drawing">Lines</td><td>${d.paths} paths · ${d.points} points</td></tr>
+        <tr><td title="SHA-256 of the full-quality master (in the full database file)">Master</td><td><code style="font-size:10px;word-break:break-all">${esc((d.sha256 || '').slice(0, 16))}…</code> ${d.master_bytes ? Math.round(d.master_bytes / 1024) + ' KB' : ''}</td></tr>
+        <tr><td>Your tags</td><td>${esc(d.tags || '–')}</td></tr>
+      </table>
+      <div class="row"><button id="star" title="${d.fav ? 'Take the star off' : 'Star it (★ only shows the starred ones)'}">${d.fav ? '★ Starred' : '☆ Star'}</button></div>
+      <div class="row"><input id="tagin" placeholder="Tag, e.g. etsy pack 1" title="Your own tag; kept in this browser" list="taglist"><button id="addtag" title="Add the tag">＋ Tag</button><button id="deltag" title="Take this tag off">− Tag</button></div>
+      <datalist id="taglist">${db.tags().map(t => `<option value="${esc(t.name)}">`).join('')}</datalist>`;
+    $('star').onclick = () => { db.fav(key, !d.fav); side(key); show(); };
+    $('addtag').onclick = () => { db.tag(key, $('tagin').value, true); tags(); side(key); };
+    $('deltag').onclick = () => { db.tag(key, $('tagin').value, false); tags(); side(key); show(); };
+  }
+  $('groups').onclick = e => { const g = e.target.closest('[data-g]'); if (!g) return; grp = g.dataset.g; groups(); show(); };
+  $('grid').onclick = e => { const t = e.target.closest('.tile'); if (t) side(t.dataset.k); };
+  let tm = 0; $('q').oninput = () => { clearTimeout(tm); tm = setTimeout(show, 120); };
+  ['kind', 'favs', 'tagsel'].forEach(id => $(id).onchange = show);
+  $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([db.export()], { type: 'application/vnd.sqlite3' })); a.download = 'abd-art.sqlite'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  groups(); tags(); show();
+  window.ARTDB = db;   // for the console and for Claude: ARTDB.sql('select …')
+})();
+</script>
+</body>
+</html>
