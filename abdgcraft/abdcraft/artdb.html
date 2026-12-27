@@ -4,13 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Art library – ABDGCraft</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css?v=20261226-t2">
 <style>
   :root { --bg:#faf7f2; --pane:#fff; --line:#e4ddd2; --ink:#2b2118; --dim:#8a7d6e; --acc:#b5651d; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 13px/1.35 system-ui, sans-serif; color: var(--ink); background: var(--bg); height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
-  header { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--pane); flex-wrap: wrap; }
+  body { margin: 0; font: 13px/1.35 system-ui, sans-serif; color: var(--ink); background: var(--bg); height: 100vh; display: grid; grid-template-rows: auto auto 1fr auto; }
+  #tabs { display: flex; gap: 6px; padding: 6px 10px; background: #fbf3e8; border-bottom: 2px solid var(--acc); overflow-x: auto; }
+  #tabs button { display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 6px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font: 600 13px system-ui; color: var(--ink); white-space: nowrap; }
+  #tabs button svg { width: 54px; height: 34px; background: #faf7f2; border-radius: 6px; }
+  #tabs button small { display: block; font-weight: 400; color: var(--dim); font-size: 11px; }
+  #tabs button:hover { border-color: var(--acc); }
+  #tabs button.on { background: var(--acc); color: #fff; border-color: var(--acc); }
+  #tabs button.on small { color: #fde7cf; }
+  header { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: #2b313b; color: #e8ecf2; flex-wrap: wrap; }
+  header input[type=search], header select { background: #fff; color: var(--ink); }
+  header label { color: #e8ecf2; }
   header h1 { font-size: 15px; margin: 0 8px 0 0; }
-  header input[type=search] { flex: 1 1 260px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  header input[type=search] { flex: 1 1 200px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
   header select, header button, header label { font: inherit; }
   header button { padding: 5px 10px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; }
   header button:hover { border-color: var(--acc); }
@@ -21,6 +31,11 @@
   #groups div.on { background: #f0e2d0; font-weight: 600; }
   #groups small { color: var(--dim); }
   #groups .head { font-weight: 600; color: var(--dim); cursor: default; padding-top: 10px; }
+  #groups .kind { font-weight: 700; color: #fff; background: var(--acc); cursor: pointer; margin-top: 8px; text-transform: uppercase; font-size: 11px; letter-spacing: .06em; }
+  #groups .kind:hover { background: #9a5316; }
+  #groups .kind.on { background: #7a3f0e; }
+  .tile.u svg { width: 84px; height: 56px; }
+  #side svg.big.u { max-height: 160px; }
   #grid { overflow: auto; padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; align-content: start; }
   .tile { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px 4px; text-align: center; cursor: pointer; position: relative; }
   .tile:hover { border-color: var(--acc); }
@@ -50,41 +65,89 @@
 <header>
   <h1 title="Every picture master in one SQLite database, kept in this browser">Art library</h1>
   <input type="search" id="q" placeholder="Search: basket, moon, sketb… (words, word starts, or any part of a word)" title="Type words; every word must match. Part of a word works too." autofocus>
-  <select id="kind" title="Line art (black lines) or colour (the built-in coloured pictures)"><option value="">All kinds</option><option value="line">Line art</option><option value="colour">Colour</option></select>
+  <select id="kind" title="What kind of usable thing: decorations (pictures in colour or line art), brushes, stamps (brush shapes), segments (border strips, line dividers) or corners"><option value="">All kinds</option><optgroup label="Decorations"><option value="colour">Decorations: colour pictures</option><option value="line">Decorations: line art</option></optgroup><optgroup label="Parts for making"><option value="brush">Brushes</option><option value="stamp">Stamps (brush shapes)</option><option value="segment">Segments</option><option value="corner">Corners</option></optgroup></select>
   <label title="Only the ones you starred"><input type="checkbox" id="favs"> ★ only</label>
   <select id="tagsel" title="Only the ones with this tag of yours"><option value="">Any tag</option></select>
   <button id="save" title="Save the whole database (with your tags and stars) as a .sqlite file">Save .sqlite</button>
+  <button id="ccout" title="Send the pictures shown now to ClipArtCraft, each with its full record (group, subject, set, source, licence, your tags and ★). Pictures sent before are updated, not copied">⇪ To ClipArtCraft</button>
+  <button id="ccin" title="Bring in from ClipArtCraft: pictures sent from here get the tags and ★ given there; clip art made elsewhere can be added as new pictures">⇩ From ClipArtCraft</button>
 </header>
+<nav id="tabs" role="tablist" aria-label="Kinds of things"></nav>
 <main>
   <div id="groups"></div>
   <div id="grid"><div class="empty">Opening the database…</div></div>
   <div id="side"><p style="color:var(--dim)">Click a picture to see where it came from, star it, or tag it.</p></div>
 </main>
 <footer><span id="st">…</span><span id="cnt"></span><span id="ms"></span></footer>
-<script src="abd-artdb.js"></script>
+<script src="abd-artdb.js?v=20261226-a2"></script>
+<script src="abd-data.js"></script>
+<script src="abd-vector.js"></script>
+<script src="abd-geo.js?v=20261226-eg2"></script>
+<script src="packs/floral-borders.js"></script>
+<script src="abd-shapes-dividers.js?v=20261226-sc2"></script>
+<script src="abd-strokes.js?v=20261226-ab8"></script>
+<script src="abd-procreate.js?v=20261226-pc8"></script>
+<script src="abd-brushlib.js?v=20261226-bl1"></script>
+<script src="abd-usable.js?v=20261226-u5"></script>
+<script src="abd-repo.js?v=20261226-r3"></script>
+<script src="abd-artclip.js?v=20261226-c2"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let db, grp = '', pick = '';
+  let db, grp = '', pick = '', ukind = '', ugrp = '', tab = 'all';
+  const UK = new Set(ABD_usable.KINDS.map((k) => k.id)), uItems = () => ABD_usable.items(), packIdx = () => ((ABD_usable.pack.index || {}).index || []);
+  window.addEventListener('abd-brushlib', () => { if (db) { groups(); show(); } });
   try { db = await ABD_artdb.open(); }
   catch (e) { $('grid').innerHTML = `<div class="empty">⚠ ${esc(e.message)}<br>Build it with <code>python -I qa/art-db.py data/abd-art.sqlite …</code> and copy <code>data/abd-art-web.sqlite</code> to the server.</div>`; $('st').textContent = 'not loaded'; return; }
   $('st').textContent = `${db.info.drawings.toLocaleString()} pictures · built ${db.info.built} · opened from ${db.info.from === 'browser' ? 'this browser' : 'the server (now kept in this browser)'} in ${db.info.ms} ms`;
 
+  function tabsBar() { const U = uItems(), first = (k) => U.find((x) => x.kind === k), deco = db.search('', { limit: 1 })[0];
+    const PT = packIdx().reduce((a, x) => a + x.n + x.stamps, 0) - U.filter((x) => x.grp.startsWith('Procreate: ')).length;
+    const T = [['all', 'Everything', 'Every decoration and every part', db.info.drawings + U.length + PT, null], ['deco', 'Decorations', 'Pictures in colour and line art: anything placed as art', db.info.drawings, deco ? { vb: [0, 0, 24, 24], svg: deco.svg24 } : null]]
+      .concat(ABD_usable.KINDS.map((K) => [K.id, K.l, K.tip, U.filter((x) => x.kind === K.id && !x.grp.startsWith('Procreate: ')).length + packIdx().reduce((a, x) => a + (K.id === 'brush' ? x.n : K.id === 'stamp' ? x.stamps : 0), 0), first(K.id)]));
+    $('tabs').innerHTML = T.map(([id, l, tip, n, smp]) => `<button role="tab" data-tab="${id}" class="${tab === id ? 'on' : ''}" aria-selected="${tab === id}" title="${esc(tip)}">${smp ? `<svg viewBox="${smp.vb.join(' ')}">${smp.svg}</svg>` : ''}<span>${l}<small>${n.toLocaleString()}</small></span></button>`).join(''); }
+  function setTab(t) { tab = t; grp = ''; ugrp = ''; ukind = UK.has(t) ? t : ''; $('kind').value = ''; pick = ''; tabsBar(); groups(); show(); }
   function groups() {
     const all = db.groups(); let last = '';
-    $('groups').innerHTML = `<div data-g="" class="${grp ? '' : 'on'}"><span>Everything</span><small>${db.info.drawings}</small></div>` + all.map(g => {
+    const U = uItems(), uk = (k) => U.filter((x) => x.kind === k);
+    const showDeco = tab === 'all' || tab === 'deco';
+    $('groups').innerHTML = (showDeco ? (tab === 'all' ? `<div data-g="" class="${grp || ukind ? '' : 'on'}" title="Every decoration and every part"><span>Everything</span><small>${db.info.drawings + U.length}</small></div>` : '') + `<div class="kind ${tab === 'deco' && !grp ? 'on' : ''}" data-g="" title="Decorations: every picture (colour and line art); a picture is a decoration wherever it is used"><span>Decorations</span><small style="color:#fff">${db.info.drawings}</small></div>` + all.map(g => {
       const head = g.grp.startsWith('Line art: ') ? 'Line art' : 'Colour pictures'; const h = head !== last ? `<div class="head">${head}</div>` : ''; last = head;
       return h + `<div data-g="${esc(g.grp)}" class="${g.grp === grp ? 'on' : ''}" title="${esc(g.grp)}: ${g.items} pictures"><span>${esc(g.grp.replace('Line art: ', ''))}</span><small>${g.items}</small></div>`;
-    }).join('');
+    }).join('') : '') + ABD_usable.KINDS.filter((K) => tab === 'all' || tab === K.id).map((K) => { const L = uk(K.id), gs = [...new Set(L.map((x) => x.grp))].filter((g) => !g.startsWith('Procreate: ')), PI = packIdx(), sets = (K.id === 'brush' || K.id === 'stamp') ? PI.filter((x) => (K.id === 'brush' ? x.n : x.stamps) > 0) : [];
+      const total = L.filter((x) => !x.grp.startsWith('Procreate: ')).length + sets.reduce((a, x) => a + (K.id === 'brush' ? x.n : x.stamps), 0);
+      return `<div class="kind ${ukind === K.id && !ugrp ? 'on' : ''}" data-uk="${K.id}" title="${esc(K.tip)}"><span>${K.l}</span><small style="color:#fff">${total.toLocaleString()}</small></div>` + gs.map((gname) => `<div data-uk="${K.id}" data-ug="${esc(gname)}" class="${ukind === K.id && ugrp === gname ? 'on' : ''}" title="${esc(K.l)}: ${esc(gname)}"><span>${esc(gname)}</span><small>${L.filter((x) => x.grp === gname).length}</small></div>`).join('')
+        + (sets.length ? `<div class="head" title="The brush pack made from your Procreate bundle (server only); a set loads when you open it">Procreate bundle (${sets.length} sets)</div>` + sets.map((x) => { const gname = 'Procreate: ' + x.name; return `<div data-uk="${K.id}" data-ug="${esc(gname)}" data-pf="${esc(x.f)}" class="${ukind === K.id && ugrp === gname ? 'on' : ''}" title="${esc(x.name)}: ${K.id === 'brush' ? x.n + ' brushes' : x.stamps + ' picture stamps'}"><span>${esc(x.name)}</span><small>${K.id === 'brush' ? x.n : x.stamps}</small></div>`; }).join('') : ''); }).join('');
   }
   function tags() { const cur = $('tagsel').value; $('tagsel').innerHTML = '<option value="">Any tag</option>' + db.tags().map(t => `<option ${t.name === cur ? 'selected' : ''}>${esc(t.name)}</option>`).join(''); }
   function show() {
-    const t0 = performance.now(); const o = { grp, kind: $('kind').value, fav: $('favs').checked, tag: $('tagsel').value, limit: 3000 };
+    const t0 = performance.now(), kv = $('kind').value, isU = ukind || UK.has(kv);
+    const words = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean), uHit = (x) => words.every((w) => (x.label + ' ' + x.grp + ' ' + x.key + ' ' + (x.tip || '')).toLowerCase().includes(w));
+    const uTile = (x) => `<div class="tile u ${x.key === pick ? 'on' : ''}" data-u="${esc(x.key)}" title="${esc(x.label)} · ${esc(x.grp)}"><svg viewBox="${x.vb.join(' ')}">${x.svg}</svg><span>${esc(x.label)}</span></div>`;
+    if (isU) { const k = ukind || kv, L = uItems().filter((x) => x.kind === k && (!ugrp || x.grp === ugrp) && uHit(x)); shown = []; $('ms').textContent = `query ${(performance.now() - t0).toFixed(1)} ms`;
+      $('cnt').textContent = `${L.length} shown`; $('grid').innerHTML = L.length ? L.map(uTile).join('') : '<div class="empty">Nothing of this kind matches.</div>'; return; }
+    const o = { grp, kind: kv, fav: $('favs').checked, tag: $('tagsel').value, limit: 3000 };
     const r = $('q').value.trim() || !grp ? db.search($('q').value, o) : db.inGroup(grp, o);
     $('ms').textContent = `query ${(performance.now() - t0).toFixed(1)} ms`;
+    shown = r.map((d) => d.key);
     $('cnt').textContent = `${r.length.toLocaleString()} shown${r.length >= o.limit ? ' (first ' + o.limit + ')' : ''}`;
-    $('grid').innerHTML = r.length ? r.map(d => `<div class="tile ${d.key === pick ? 'on' : ''}" data-k="${esc(d.key)}" title="${esc(d.label)} · ${esc(d.grp)}">${d.fav ? '<b title="Starred">★</b>' : ''}<svg viewBox="0 0 24 24">${d.svg24}</svg><span>${esc(d.label.replace(/ \(line art( \d+)?\)/, ''))}</span></div>`).join('') : '<div class="empty">Nothing found.</div>';
+    const extra = words.length && tab === 'all' && !grp && !kv && !$('favs').checked && !$('tagsel').value ? uItems().filter(uHit) : [];
+    if (extra.length) $('cnt').textContent += ` + ${extra.length} parts`;
+    $('grid').innerHTML = (r.length || extra.length) ? extra.map(uTile).join('') + r.map(d => `<div class="tile ${d.key === pick ? 'on' : ''}" data-k="${esc(d.key)}" title="${esc(d.label)} · ${esc(d.grp)}">${d.fav ? '<b title="Starred">★</b>' : ''}<svg viewBox="0 0 24 24">${d.svg24}</svg><span>${esc(d.label.replace(/ \(line art( \d+)?\)/, ''))}</span></div>`).join('') : '<div class="empty">Nothing found.</div>';
+  }
+  function uSide(key) { const x = uItems().find((i) => i.key === key); if (!x) return; pick = key;
+    document.querySelectorAll('.tile.on').forEach(t => t.classList.remove('on')); document.querySelector(`.tile[data-u="${CSS.escape(key)}"]`)?.classList.add('on');
+    const K = ABD_usable.KINDS.find((k) => k.id === x.kind);
+    $('side').innerHTML = `<svg class="big u" viewBox="${x.vb.join(' ')}">${x.svg}</svg><h3 style="margin:8px 0 0">${esc(x.label)}</h3><p style="color:var(--dim);margin:4px 0">${esc(x.tip || '')}</p>
+      <table><tr><td>Key</td><td><code title="Copy this to look it up or use it">${esc(x.key)}</code></td></tr><tr><td>Kind</td><td title="${esc(K.tip)}">${esc(K.l)}</td></tr><tr><td>Group</td><td>${esc(x.grp)}</td></tr>
+      ${Object.entries(x.info || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
+      ${x.kind === 'brush' ? '<p style="color:var(--dim);font-size:12px">Use it: the editor’s Finish › Lines over list (pens and My brushes), or the Stroke lab.</p>' : x.kind === 'segment' || x.kind === 'corner' ? '<p style="color:var(--dim);font-size:12px">Use it: Borders (ABDCraft) for strips and corners; Shape maker › Divider for line dividers.</p>' : ''}
+      ${x.pack && x.pack.b.t ? `<p style="margin:6px 0 2px;color:var(--dim);font-size:12px">Procreate’s own preview:</p><img src="${x.pack.b.t}" alt="" style="width:100%;background:#222;border-radius:6px">` : ''}
+      ${x.pack ? `<div class="row"><button id="uadd" title="Keep this brush in My brushes (this browser): it then appears in the editor’s Lines over list">＋ Add to My brushes</button></div>` : ''}
+      ${x.key.startsWith('brush:my_') || x.key.startsWith('stamp:my_') ? `<div class="row"><button id="udel" title="Take this brush out of My brushes (this browser)">− Remove from My brushes</button></div>` : ''}`;
+    const add = $('uadd'); if (add) add.onclick = async () => { const P = x.pack; await ABD_brushlib.add([{ set: P.set, name: P.b.n, spec: P.b.s, tip: P.b.d ? { d: P.b.d } : null, thumb: P.b.t }]); add.textContent = '✓ In My brushes'; add.disabled = true; };
+    const del = $('udel'); if (del) del.onclick = async () => { await ABD_brushlib.remove(key.replace(/^(brush|stamp):my_/, '')); groups(); show(); $('side').innerHTML = ''; };
   }
   function side(key) {
     const d = db.get(key); if (!d) return; pick = key;
@@ -103,19 +166,49 @@
       </table>
       <div class="row"><button id="star" title="${d.fav ? 'Take the star off' : 'Star it (★ only shows the starred ones)'}">${d.fav ? '★ Starred' : '☆ Star'}</button></div>
       <div class="row"><input id="tagin" placeholder="Tag, e.g. etsy pack 1" title="Your own tag; kept in this browser" list="taglist"><button id="addtag" title="Add the tag">＋ Tag</button><button id="deltag" title="Take this tag off">− Tag</button></div>
+      <div class="row"><button id="cc1" title="Send this picture to ClipArtCraft with its full record (updated if it is there already)">⇪ Send to ClipArtCraft</button></div>
       <datalist id="taglist">${db.tags().map(t => `<option value="${esc(t.name)}">`).join('')}</datalist>`;
     $('star').onclick = () => { db.fav(key, !d.fav); side(key); show(); };
+    $('cc1').onclick = () => toClip([key]);
     $('addtag').onclick = () => { db.tag(key, $('tagin').value, true); tags(); side(key); };
     $('deltag').onclick = () => { db.tag(key, $('tagin').value, false); tags(); side(key); show(); };
   }
-  $('groups').onclick = e => { const g = e.target.closest('[data-g]'); if (!g) return; grp = g.dataset.g; groups(); show(); };
-  $('grid').onclick = e => { const t = e.target.closest('.tile'); if (t) side(t.dataset.k); };
+  // —— ClipArtCraft: out (update-in-place) and in (tags/★ merged, new clip art added)
+  let shown = [];
+  async function srv() { const S = await ABD_repo.server(); return { url: S.url, h: await ABD_repo.headers(S.url) }; }
+  async function pngOf(svg) { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode(); const c = document.createElement('canvas'); c.width = c.height = 1200; c.getContext('2d').drawImage(img, 0, 0, 1200, 1200); return c.toDataURL('image/png').split(',')[1]; }
+  async function toClip(keys) {
+    if (!keys.length) return; if (keys.length > 1 && !confirm(`Send ${keys.length} pictures to ClipArtCraft? Pictures already there are updated (not copied).`)) return;
+    let S; try { S = await srv(); } catch (e) { alert(e.message); return; }
+    const have = await ABD_artclip.known(S.url, S.h); let made = 0, upd = 0, bad = 0;
+    for (let i = 0; i < keys.length; i++) { $('st').textContent = `Sending to ClipArtCraft… ${i + 1} / ${keys.length}`;
+      try { const b = ABD_artclip.item(db.db, keys[i]); b.png = await pngOf(b.svg); b.pngExt = 'png'; const j = await ABD_artclip.put(S.url, S.h, b, have); j.made ? made++ : upd++; } catch (e) { bad++; console.warn(keys[i], e); } }
+    $('st').textContent = `ClipArtCraft: ${made} new, ${upd} updated${bad ? ', ' + bad + ' failed (see the console)' : ''}`; }
+  $('ccout').onclick = () => toClip(shown.slice(0, 1000));
+  $('ccin').onclick = async () => {
+    let S; try { S = await srv(); } catch (e) { alert(e.message); return; }
+    $('st').textContent = 'Reading ClipArtCraft…';
+    const mine = await ABD_artclip.list(S.url, S.h), entries = mine.map((it) => ({ item: it, svg: null }));
+    const rep = await ABD_artclip.bringIn(db.db, entries.filter((e) => db.get(e.item.meta.abdgart.key)));
+    let msg = `From ClipArtCraft: ${rep.known} of your pictures found there, ${rep.mineAdded} tags/★ brought over${rep.differs.length ? ', ' + rep.differs.length + ' differ there (kept as they are here)' : ''}.`;
+    const q = prompt(msg + '\n\nAlso add clip art made elsewhere as new pictures? Type words to find it (e.g. lantern), or leave empty to skip.', '');
+    if (q && q.trim()) { const r = await fetch(S.url + '/api/items?q=' + encodeURIComponent(q.trim()) + '&limit=200', { headers: S.h }); const j = await r.json(); const plain = (j.items || []).filter((it) => !(it.meta && it.meta.abdgart));
+      if (plain.length && confirm(`Add ${plain.length} clip-art pictures as new pictures of the set “From ClipArtCraft”?`)) { const E2 = []; for (const it of plain) E2.push({ item: it, svg: await ABD_artclip.svgOf(it, S.h) }); const r2 = await ABD_artclip.bringIn(db.db, E2.filter((e) => e.svg)); msg += ` ${r2.added.length} added.`; } else if (!plain.length) msg += ' Nothing new found for those words.'; }
+    db.save(); tags(); groups(); show(); $('st').textContent = msg; };
+  $('groups').onclick = async e => { const u = e.target.closest('[data-uk]'); if (u) { ukind = u.dataset.uk; ugrp = u.dataset.ug || ''; grp = ''; $('kind').value = '';
+      if (u.dataset.pf && !ABD_usable.pack.sets[u.dataset.pf]) { $('grid').innerHTML = '<div class="empty">Opening the set…</div>'; try { await ABD_usable.packSet(u.dataset.pf); } catch (err) { $('grid').innerHTML = `<div class="empty">⚠ ${esc(err.message)}</div>`; return; } }
+      groups(); show(); return; }
+    const g = e.target.closest('[data-g]'); if (!g) return; grp = g.dataset.g; ukind = ''; ugrp = ''; if (tab !== 'all') tab = 'deco'; tabsBar(); groups(); show(); };
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); };
+  $('grid').onclick = e => { const t = e.target.closest('.tile'); if (!t) return; if (t.dataset.u) uSide(t.dataset.u); else side(t.dataset.k); };
   let tm = 0; $('q').oninput = () => { clearTimeout(tm); tm = setTimeout(show, 120); };
   ['kind', 'favs', 'tagsel'].forEach(id => $(id).onchange = show);
   $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([db.export()], { type: 'application/vnd.sqlite3' })); a.download = 'abd-art.sqlite'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-  groups(); tags(); show();
+  tabsBar(); groups(); tags(); show();
+  ABD_usable.packIndex().then(() => { tabsBar(); groups(); });
   window.ARTDB = db;   // for the console and for Claude: ARTDB.sql('select …')
 })();
 </script>
+<script src="../shared/abdg-suite.js"></script>
 </body>
 </html>

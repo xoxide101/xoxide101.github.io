@@ -4,13 +4,14 @@
 <body>
 <!-- qa/netgear.html?set=net|desk&look=colour|bw|grey|photo|flat&from=0&n=50&c=10 : one picture per device, to check them by eye -->
 <div id="g"></div>
-<script src="../abdcraft/abd-geo.js"></script>
+<script src="../abdcraft/abd-geo.js?v=20261226-eg2"></script>
+<script src="../abdcraft/abd-engrave.js?v=20261226-eg2"></script>
 <script src="../abdcraft/abd-shapes-office.js"></script>
 <script src="../abdcraft/abd-shapes-network.js"></script>
 <script src="../abdcraft/abd-shapes-desk.js"></script>
 <script src="../abdcraft/abd-objkit.js"></script>
 <script src="../abdcraft/abd-shapes-space.js"></script>
-<script src="../abdcraft/abd-shapes-paws.js"></script>
+<script src="../abdcraft/abd-shapes-paws.js?v=20261226-h4"></script>
 <script>
 (function () {
   const Q = new URLSearchParams(location.search), set = Q.get('set') || 'net', look = Q.get('look') || 'colour', from = +Q.get('from') || 0, n = +Q.get('n') || 50;

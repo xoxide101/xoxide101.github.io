@@ -89,13 +89,14 @@
                         (SELECT group_concat(t.name, ', ') FROM mine_tag mt JOIN mine_tagname t ON t.id = mt.tag_id WHERE mt.key = d.key) AS tags
                         ${FROM} JOIN artset a ON a.id = d.set_id LEFT JOIN source so ON so.id = d.source_id LEFT JOIN licence l ON l.id = so.licence_id LEFT JOIN master m ON m.id = d.master_id
                         WHERE d.key = ?`, [key])[0] || null,
-      tags: () => rows('SELECT t.name, COUNT(m.key) AS items FROM mine_tagname t LEFT JOIN mine_tag m ON m.tag_id = t.id GROUP BY t.id ORDER BY t.name'),
+      tags: () => rows('SELECT t.name, COUNT(m.key) AS items FROM mine_tagname t JOIN mine_tag m ON m.tag_id = t.id GROUP BY t.id ORDER BY t.name'),   // only tags still on a picture
       tag(key, name, on = true) {
         name = String(name || '').trim(); if (!name) return;
         db.run('INSERT OR IGNORE INTO mine_tagname (name) VALUES (?)', [name]);
         db.run(on ? 'INSERT OR IGNORE INTO mine_tag (tag_id, key) SELECT id, ? FROM mine_tagname WHERE name = ?' : 'DELETE FROM mine_tag WHERE key = ? AND tag_id = (SELECT id FROM mine_tagname WHERE name = ?)', [key, name]); save();
       },
       fav(key, on = true) { db.run(on ? "INSERT OR REPLACE INTO mine_fav VALUES (?, datetime('now'))" : 'DELETE FROM mine_fav WHERE key = ?', [key]); save(); },
+      save,   // keep the database in this browser now (after changes made straight on .db, e.g. bringing in from ClipArtCraft)
       export: () => db.export(),   // the whole database with your tags, as bytes (Save as… a .sqlite file)
       db,
     };

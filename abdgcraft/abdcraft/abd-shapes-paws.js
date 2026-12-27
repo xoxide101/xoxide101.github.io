@@ -191,6 +191,47 @@
     P.push(Fp('hand', sup(34, 8, 24, 21, 2.6)));                                             // the right hand’s palm edge
     P.push(Fp('hand', cap(-40, -10, -10, 44, 7)));                                            // the left thumb on top
     return P.slice(0, sleeve ? 2 : 0).concat(P.slice(sleeve ? 2 : 0)); }
+  // ---- drawn two-hand and face-on gestures (2026-12-26 review): the same jointed fingers as the drawn hands, nails, joint creases
+  const nailOf = (C, k = 1) => { const t = C.J[C.J.length - 1], a = C.ta * RAD, c = [t[0] - Math.cos(a) * C.tw * 0.55, t[1] - Math.sin(a) * C.tw * 0.55]; return Fp('nails', ell(c[0], c[1], C.tw * 1.05 * k, C.tw * 0.66 * k, C.ta, 24)); };
+  const jointsOf = (C) => C.J.slice(1, -1).map((p, i) => { const d = C.dirs[i + 1], nx = -Math.sin(d), ny = Math.cos(d), w = C.tw * 0.8, bx = Math.cos(d) * 0.8, by = Math.sin(d) * 0.8; return Lp('creases', [[p[0] + nx * w, p[1] + ny * w], [p[0] + bx, p[1] + by], [p[0] - nx * w, p[1] - ny * w]], 0.7); });
+  const rb = (C) => { const O = C.outline, A = O[0], B = O[O.length - 1], m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], w = Math.hypot(A[0] - B[0], A[1] - B[1]) / 2, aB = Math.atan2(B[1] - m[1], B[0] - m[0]), J1 = C.J[1];
+    const away = (sg) => { const a = aB + sg * Math.PI / 2; return Math.hypot(m[0] + Math.cos(a) * w - J1[0], m[1] + Math.sin(a) * w - J1[1]); }, sg = away(1) > away(-1) ? 1 : -1, arc = [];
+    for (let k = 1; k < 10; k++) { const a = aB + sg * Math.PI * k / 10; arc.push([m[0] + Math.cos(a) * w, m[1] + Math.sin(a) * w]); } return O.concat(arc); };
+  const flipX = (q) => (q.line ? { ...q, line: q.line.map(([a, b]) => [-a, b]) } : { ...q, rings: q.rings.map((R) => R.map(([a, b]) => [-a, b])) });
+  function fistFace(sleeve) { const P = [], F = [], Cr = [];   // knuckles to the viewer, the forearm going away behind
+    if (sleeve) P.push(Fp('sleeve', crs([[-20, 24], [20, 24], [15, 64], [-15, 64]], true, 4)));
+    P.push(Fp('hand', crs([[-18, 14], [18, 14], [15, 34], [-15, 34]], true, 4)));
+    const X = [-38, -19, -0.5, 18, 35], top = [-29, -32, -31, -26];
+    const out = [[-34, 24], [-40, 4], [-39, -16]]; top.forEach((t, i) => { const a = X[i], b = X[i + 1]; out.push([a + (b - a) * 0.18, t + 3], [(a + b) / 2, t], [a + (b - a) * 0.82, t + 3], [b, t + 6.5]); });
+    out.pop(); out.push([37, -18], [38, 4], [33, 22], [0, 28]); F.push(Fp('hand', crs(out, true, 6)));
+    X.slice(1, -1).forEach((x, i) => Cr.push(Lp('creases', [[x, top[i] + 7], [x + 0.6, -6], [x, 12]], 0.9)));
+    top.forEach((t, i) => { const a = X[i] + 3, b = X[i + 1] - 3, m = (a + b) / 2; Cr.push(Lp('creases', [[a, -5], [m, -3.4], [b, -5]], 0.8)); Cr.push(Lp('creases', [[a + 1.5, t + 6], [m, t + 4.6], [b - 1.5, t + 6]], 0.6)); });
+    const th = chain(-30, 12, [-8, 4], [22, 17], [8.4, 7.4, 6.5]); F.push(Fp('hand', rb(th))); Cr.push(...jointsOf(th));
+    return P.concat(F, [nailOf(th, 1.05)], Cr); }
+  function prayDrawn(sleeve) { const half = [], mids = [], idx = [], th = [], Cr = [], N = [];   // palm to palm, thumbs to the viewer
+    if (sleeve) half.push(Fp('sleeve', crs([[3, 30], [22, 20], [38, 64], [14, 70]], true, 4)));
+    half.push(Fp('hand', crs([[1, -30], [12, -36], [22, -18], [24, 4], [20, 26], [2, 32]], true, 5)));
+    const m = chain(7, -32, [-92, -93, -95], [22, 15, 12], [4.7, 4.4, 4, 3.6]); mids.push(Fp('hand', m.outline));
+    const i1 = chain(4.6, -29, [-93, -95, -97], [20, 14, 11], [4.5, 4.2, 3.8, 3.4]); idx.push(Fp('hand', i1.outline)); Cr.push(...jointsOf(i1)); N.push(nailOf(i1));
+    const t = chain(15, 0, [-112, -101], [20, 16], [6.4, 5.6, 4.8]); th.push(Fp('hand', rb(t))); Cr.push(...jointsOf(t), Lp('creases', [[20, 18], [15, 6], [11, -4]], 0.7)); N.push(nailOf(t));
+    const both = (L) => L.map(flipX).concat(L); return both(half).concat(both(mids), both(idx), both(th), both(N), both(Cr), [Lp('creases', [[0, -40], [0, 26]], 0.8)]); }
+  function shakeDrawn(sleeve) { const P = [], Cr = [], N = [];   // two hands meeting: the left one’s fingers wrap over, the right one’s thumb on top
+    if (sleeve) { P.push(Fp('sleeve', crs([[-104, -14], [-62, -19], [-57, 22], [-104, 27]], true, 4))); P.push(Fp('sleeve', crs([[104, -17], [64, -21], [59, 22], [104, 27]], true, 4))); }
+    P.push(Fp('hand', crs([[-4, -16], [30, -19], [62, -14], [64, 12], [40, 22], [2, 20]], true, 5)));
+    [0, 1, 2].forEach((i) => P.push(Fp('hand', chain(-8, 19 + i * 5.2, [179, 184], [15 - i, 9], [3.9, 3.6, 3.3]).outline)));
+    [-6, 2, 10].forEach((y) => Cr.push(Lp('creases', [[56, y * 0.6], [42, y * 0.8 - 1], [30, y - 2]], 0.6)));
+    P.push(Fp('hand', crs([[-62, -17], [-32, -21], [-6, -19], [3, -6], [0, 14], [-28, 18], [-60, 19]], true, 5)));
+    [3, 2, 1, 0].forEach((i) => { const C = chain(-1, -15 + i * 8.2, [4, 40, 88], [20 - i * 1.2, 13, 9], [4.5, 4.2, 3.8, 3.4]); P.push(Fp('hand', C.outline)); Cr.push(...jointsOf(C)); if (i === 3) N.push(nailOf(C)); Cr.push(Lp('creases', arcPts(-1, -15 + i * 8, 3, 120, 240, 6), 0.7)); });
+    const ta = chain(-20, -15, [-12, -2], [17, 14], [7, 6.2, 5.4]); P.push(Fp('hand', rb(ta))); Cr.push(...jointsOf(ta));
+    const tb = chain(42, -13, [-171, -178], [22, 15], [6.8, 6, 5.2]); P.push(Fp('hand', rb(tb))); Cr.push(...jointsOf(tb)); N.push(nailOf(tb));
+    return P.concat(N, Cr); }
+  function fistSide(sleeve) { const W = 44 * 1.35, H = 48 * 1.35, P = [];   // a fist from the thumb side, knuckles up
+    if (sleeve) P.push(Fp('sleeve', sup(0, H * 0.32, W * 0.5, H * 0.36, 6)));
+    P.push(Fp('hand', sup(0, -H * 0.38, W * 0.42, H * 0.4, 3)));
+    [0, 1, 2, 3].forEach((i) => P.push(Fp('hand', cap(-W * 0.3, -H * 0.66 + i * H * 0.17, 0, W * 0.5, H * 0.085))));
+    const t = chain(-W * 0.38, -H * 0.16, [-28, -10], [W * 0.34, W * 0.26], [7.6, 6.8, 6]); P.push(Fp('hand', rb(t)), nailOf(t), ...jointsOf(t));
+    if (sleeve) P.push(Lp('lines', [[-W * 0.5, H * 0.05], [W * 0.5, H * 0.05]], 1.4));
+    return P; }
   ABD_geo.addShape('hand', { l: 'Hands & gestures', grp: 'Hands & gestures', tip: 'A hand in any gesture: open palm, wave, fist, thumbs up or down, point, peace, OK, rock on, call me, stop, high five, fist bump, praying, handshake; Curl closes it towards a fist',
     noLight: (o) => o.style === 2 || o.style === 3 || o.style === 5 || o.style === 6, mainPart: 'hand', pal: { hand: '#eebf9a', sleeve: '#3b6fd4', lines: '#f59e0b', nails: '#f6d6cf', creases: '#9a6646' },
     s: [['gesture', 'Gesture', 0, 0, GEST.length, '0 = by the seed; ' + GEST.map((g, i) => `${i + 1} ${g}`).join(', '), 1],
@@ -202,7 +243,9 @@
     base(o, x) { const g = o.gesture || 1 + Math.floor(x.rs() * GEST.length), tn = TONES[(o.tone || 1 + Math.floor(x.rs() * TONES.length)) - 1], k = o.size / 60, sl = o.sleeve !== 0, cu = (o.curl || 0) / 100, spl = (o.splay == null ? 60 : o.splay) / 60;
       x.note('gesture', `${g} (${GEST[g - 1]})`, o.gesture ? 'slider' : 'by the seed'); x.note('skin tone', tn[0], o.tone ? 'slider' : 'by the seed');
       let out = [];
-      if (g === 13) { const P = [];   // face on: knuckles to the viewer, the forearm going away behind it
+      if (g === 13 && o.build) { out = mapPieces(fistFace(sl), placer(100, 96, k * 1.15, o.tilt, !!o.mirror));
+        [-50, -20, 20, 50].forEach((a) => { const t = (a - 90) * RAD; out.push(Lp('lines', [[100 + Math.cos(t) * 56 * k, 96 + Math.sin(t) * 56 * k], [100 + Math.cos(t) * 70 * k, 96 + Math.sin(t) * 70 * k]], 2.4)); }); }
+      else if (g === 13) { const P = [];   // face on: knuckles to the viewer, the forearm going away behind it
         if (sl) P.push(Fp('sleeve', [[-17, 30], [17, 30], [12, 74], [-12, 74]]));
         P.push(Fp('hand', [[-20, 10], [20, 10], [15, 46], [-15, 46]]));
         P.push(Fp('hand', sup(0, -2, 41, 33, 3.2)));
@@ -212,9 +255,13 @@
         [-30, -10, 10, 30].forEach((cx) => P.push(Lp('lines', arcPts(cx, -27, 5, 205, 335, 8), 1)));
         out = mapPieces(P, placer(100, 96, k * 1.15, o.tilt, !!o.mirror));
         [-50, -20, 20, 50].forEach((a) => { const t = (a - 90) * RAD; out.push(Lp('lines', [[100 + Math.cos(t) * 62 * k, 96 + Math.sin(t) * 62 * k], [100 + Math.cos(t) * 76 * k, 96 + Math.sin(t) * 76 * k]], 2.4)); }); }
+      else if (g === 16 && o.build) { const f = fistSide(sl), sc = k * 0.86, d = 48 * 1.35 * 0.78 * sc; out = mapPieces(f, placer(100 - d, 104, sc, 90 + o.tilt, false)).concat(mapPieces(f, placer(100 + d, 104, sc, -90 - o.tilt, true)));
+        [-34, 0, 34].forEach((a) => { const t = (a - 90) * RAD; out.push(Lp('lines', [[100 + Math.cos(t) * 30 * k, 100 + Math.sin(t) * 30 * k], [100 + Math.cos(t) * 44 * k, 100 + Math.sin(t) * 44 * k]], 2.2)); }); }
       else if (g === 16) { const fist = handPieces(['f', 'f', 'f', 'f'], 'across', 0, 1, sl); out = mapPieces(fist, placer(54, 104, k * 0.8, 90 + o.tilt, false)).concat(mapPieces(fist, placer(146, 104, k * 0.8, -90 + o.tilt, true)));
         [-30, 0, 30].forEach((a) => out.push(Lp('lines', [[100 + Math.sin(a * RAD) * 0, 104 - 44 - Math.abs(a) * 0.2], [100 + Math.sin(a * RAD) * 14, 104 - 60 - Math.abs(a) * 0.2]], 2.2))); }
+      else if (g === 14 && o.build) out = mapPieces(prayDrawn(sl), placer(100, 120, k * 0.94, o.tilt, false));
       else if (g === 14) { const p = handPieces(['e', 'e', 'e', 'e'], 'side', 0, 0, sl); out = mapPieces(p, placer(88, 150, k * 0.95, 8 + o.tilt, false)).concat(mapPieces(p, placer(112, 150, k * 0.95, -8 + o.tilt, true))); }
+      else if (g === 15 && o.build) out = mapPieces(shakeDrawn(sl), placer(100, 104, k * 0.95, o.tilt, !!o.mirror));
       else if (g === 15) out = mapPieces(shakePieces(sl), placer(100, 104, k * 1.2, o.tilt, !!o.mirror));
       else if (g === 4 || g === 5) { const W = 44 * 1.35, H = 48 * 1.35, P = [];   // 1.35: as big as the open hands (it was drawn too small)
         if (sl) P.push(Fp('sleeve', sup(0, H * 0.32, W * 0.5, H * 0.36, 6)));

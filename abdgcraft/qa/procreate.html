@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Procreate brushes → ABD brush parts</title>
+<style>
+body{font:13px system-ui;margin:0;background:#f6f4ef;color:#222}
+header{background:#fff7d6;border-bottom:3px solid #f97316;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font-size:16px;margin:0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;padding:8px}
+.card{background:#fff;border:1px solid #ddd;border-radius:6px;padding:6px}
+.card .row{display:flex;gap:6px;align-items:center}
+.card img.th{width:90px;height:44px;object-fit:contain;background:#222;border-radius:3px}
+.card svg{width:100%;height:70px;background:#fff}
+.card .nm{font-weight:600;font-size:12px}
+.card .pt{font-size:10px;color:#666}
+.card svg.tip{width:34px;height:34px;background:#eee;border-radius:3px}
+#status{color:#b45309}
+</style></head><body>
+<header><h1>🖌 Procreate brushes → brush parts</h1>
+<label title="Open one or more .brushset or .brush files (Procreate). They are read here in the browser; nothing is uploaded.">Open .brushset <input type="file" id="f" accept=".brushset,.brush" multiple></label>
+<button id="save" disabled title="Keep every brush shown here in My brushes (this browser only). They then appear in the editor’s Lines over list">Save to My brushes</button> <button id="mine" title="Show the brushes already kept in My brushes">My brushes</button> <span id="status"></span></header>
+<div id="grid"></div>
+<script src="../abdcraft/abd-strokes.js?v=20261226-ab8"></script>
+<script src="../abdcraft/abd-procreate.js?v=20261226-pc8"></script>
+<script src="../abdcraft/abd-brushlib.js?v=20261226-bl1"></script>
+<script>
+const grid = document.getElementById('grid'), status = document.getElementById('status');
+const url = (u8) => u8 ? URL.createObjectURL(new Blob([u8], { type: 'image/png' })) : '';
+const S1 = Array.from({ length: 90 }, (_, i) => [10 + i * 2.1, 35 + Math.sin(i / 13) * 18]);
+function card(b) {
+  const sp = Object.assign({}, b.spec, b.tip && b.tip.d ? { tipD: b.tip.d } : {});
+  const svg = ABD_strokes.render([S1], sp, { seed: 3, ink: '#1d1a2e' });
+  const p = b.spec, parts = `shape: ${b.tip && b.tip.d ? 'traced tip' : (p.art + (p.builtIn ? ' (from ' + p.builtIn.replace(/\.(jpg|png)$/, '') + ')' : ''))} · pressure: ${p.pressure} · technique: ${p.technique} · texture: ${p.texture} · deposit: ${p.deposit} · ${p.stamp ? 'spacing ' + p.stamp.spacing.toFixed(2) : ''}`;
+  const d = document.createElement('div'); d.className = 'card';
+  d.innerHTML = `<div class="row">${b.thumbPng ? `<img class="th" src="${url(b.thumbPng)}" title="Procreate’s own preview">` : ''}${b.tip ? `<svg class="tip" viewBox="-0.55 -0.55 1.1 1.1" title="Traced vector tip"><path d="${b.tip.d}"/></svg>` : ''}<div><div class="nm">${b.name}</div><div class="pt">${b.set}</div></div></div>
+    <svg viewBox="0 0 200 70">${svg}</svg><div class="pt">${parts}</div>`;
+  grid.append(d);
+}
+async function open(files) { for (const f of files) { status.textContent = 'Reading ' + f.name + '…'; try { const list = await ABD_procreate.read(f); list.forEach(card); status.textContent = list.length + ' brushes from ' + f.name; window._last = list; (window._all = window._all || []).push(...list); document.getElementById('save').disabled = false; } catch (e) { status.textContent = f.name + ': ' + e.message; } } }
+document.getElementById('save').onclick = async () => { const n = await ABD_brushlib.add(window._all || []); status.textContent = n + ' brushes kept in My brushes'; };
+document.getElementById('mine').onclick = async () => { await ABD_brushlib.ready; grid.innerHTML = ''; ABD_brushlib.list().forEach((r) => card({ name: r.name, set: r.set + ' · kept', spec: r.spec, tip: r.tipD ? { d: r.tipD } : null, thumbPng: null })); status.textContent = ABD_brushlib.list().length + ' in My brushes'; };
+document.getElementById('f').onchange = (e) => open([...e.target.files]);
+window.openUrl = async (u, name) => { const b = await (await fetch(u)).blob(); b.name = name; await open([Object.assign(b, { name })]); };
+</script></body></html>

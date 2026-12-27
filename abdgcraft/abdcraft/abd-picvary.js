@@ -126,9 +126,11 @@
   function base(o, x, pic) {
     const r = x.r, R = RULES, mode = x.mode, user = x.colOf('art'), set = user && user.toLowerCase() !== PAL.art;
     // one choice: the slider when it is set (not 0), else the seed by the rule; written into the Maths trace
-    const choose = (key, fn, rule) => { if (o[key]) { x.note(key, o[key], `slider ${key} = ${o[key]} (${NAMES[key][o[key]]})`); return o[key]; } const rv = r(), v = fn(rv); x.note(key, v, `slider 0 → by the seed: r = ${rv.toFixed(4)} → ${rule} → ${v} (${NAMES[key][v]})`); return v; };
+    // standard pictures (safety signs): their colours and shapes ARE the meaning, so they always stay as drawn
+    const STD = /^Safety sign: /.test(((window.LAB_ICONS || {})[pic] || [])[1] || '') ? { scheme: 1, finish: 1, line: 1, badge: 1, mix: 1, mates: 1 } : null;
+    const choose = (key, fn, rule) => { if (STD && STD[key]) { x.note(key, STD[key], `a standard sign: kept as drawn (${NAMES[key][STD[key]]})`); return STD[key]; } if (o[key]) { x.note(key, o[key], `slider ${key} = ${o[key]} (${NAMES[key][o[key]]})`); return o[key]; } const rv = r(), v = fn(rv); x.note(key, v, `slider 0 → by the seed: r = ${rv.toFixed(4)} → ${rule} → ${v} (${NAMES[key][v]})`); return v; };
     const weighted = (w) => (rv) => { const t = rv * w.reduce((a2, b2) => a2 + b2, 0); let s2 = 0; for (let i = 0; i < w.length; i++) { s2 += w[i]; if (t < s2) return i + 1; } return w.length; };
-    const sch = set ? (x.note('scheme', 10, `a colour was picked (${user}) → one hue`), 10) : choose('scheme', (rv) => (rv < R.original ? 1 : 2 + Math.floor(((rv - R.original) / (1 - R.original)) * 11)), `r < ${R.original} → its own colours, else one of the other 11 evenly`);
+    const sch = set && !STD ? (x.note('scheme', 10, `a colour was picked (${user}) → one hue`), 10) : choose('scheme', (rv) => (rv < R.original ? 1 : 2 + Math.floor(((rv - R.original) / (1 - R.original)) * 11)), `r < ${R.original} → its own colours, else one of the other 11 evenly`);
     const fin = choose('finish', weighted(R.finish), `weights ${R.finish.join(' : ')}`), line = choose('line', weighted(R.line), `weights ${R.line.join(' : ')}`);
     const badge = choose('badge', (rv) => (rv < R.badgeNone ? 1 : 2 + Math.floor(((rv - R.badgeNone) / (1 - R.badgeNone)) * 6)), `r < ${R.badgeNone} → none, else one of 6 evenly`);
     const mix = choose('mix', (rv) => (rv < R.layoutAlone ? 1 : 2 + Math.floor(((rv - R.layoutAlone) / (1 - R.layoutAlone)) * 5)), `r < ${R.layoutAlone} → on its own, else one of 5 evenly`);
@@ -137,7 +139,7 @@
     const ink = (x.F('M0 0Z', '#000').match(/fill="([^"]+)"/) || [])[1] || '#1d2330', main = Object.values(colourMap(ICONS[pic][1], sch, ctx))[0] || '#c0392b';
     // the Look (Flat, Inked, Shaded, Realistic, Photo, Drawing) decides the lines and the shading unless the Finish or Lines slider is set;
     // the seed's colour treatments (ombre, metallic, glitter) stay with every look
-    const st = mode === 'colour' ? x.look || 'shaded' : 'flat', colourFin = fin === 3 || fin === 5 || fin === 6;
+    const st = mode === 'colour' && !STD ? x.look || 'shaded' : 'flat', colourFin = fin === 3 || fin === 5 || fin === 6;
     let fin2 = sch === 11 && fin === 1 ? 5 : fin, line2 = line, lwK = 1;
     if (mode === 'colour') {
       if (!o.finish && !colourFin) fin2 = 1;   // the shading comes from the look's light layer (draw1), over any colours

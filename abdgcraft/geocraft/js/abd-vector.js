@@ -339,7 +339,24 @@
     const status = E('div', { style: 'padding:4px 10px;background:#fff;border-top:1px solid #dde2ea;color:#4a5266;min-height:18px' });
     if (opt.hideHead) head.style.display = 'none';
     if (opt.hideStatus) status.style.display = 'none';
-    win.append(head, E('div', { style: 'flex:1;min-height:0;display:flex' }, strip, E('div', { style: 'flex:1;min-width:0;position:relative;display:flex' }, sv), right), status);
+    // the geometry tools (GeoCraft's virtual drafting set) in their own labelled column beside the drawing tools: always in sight
+    const GEO = [['protractor', 'Protractor', '180° / 360° protractor: measure and draw angles from a centre', 'M3 17a9 9 0 0118 0zM12 17v-5M6.5 12.6l1.4 1.1M17.5 12.6l-1.4 1.1M9 9.3l.7 1.5M15 9.3l-.7 1.5'],
+      ['compass', 'Compass', 'Compass: circles and arcs from a fixed point, any radius', 'M12 2.5v3M10.5 7a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0M11 8.4L6 21M13 8.4L18 21M8.6 15h6.8'],
+      ['ruler', 'Ruler', 'Ruler: straight lines and lengths, at any angle', 'M2.5 16.5L16.5 2.5l5 5-14 14zM6.5 12.5l2 2M9.5 9.5l1.5 1.5M12.5 6.5l2 2'],
+      ['setsquare', 'Set square', 'Set square: 30°, 45°, 60° and 90° lines', 'M4 20V4l16 16zM8 16v-5l5 5z'],
+      ['dividers', 'Dividers', 'Dividers: step the same distance again and again (even spacing)', 'M12 2.5v3M12 5.5L6.5 21M12 5.5L17.5 21'],
+      ['spiro', 'Spirograph', 'Spirograph gears: loops and rosettes inside, outside or along any shape', 'M12 3a9 9 0 110 18 9 9 0 110-18M12 8.5a3.5 3.5 0 110 7 3.5 3.5 0 110-7M12 12h2.6'],
+      ['mathruler', 'Curves', 'Curve ruler: parabola, sine, ellipse and other curves from formulas', 'M3 18c4 0 5-12 9-12s5 12 9 12'],
+      ['stencil', 'Stencil', 'Shape stencils: polygons, stars, shields, frames to trace', 'M4 4h16v16H4zM8 8h3.5v3.5H8zM13.5 12.5l3 4.5h-6z'],
+      ['stardisc', 'Star disc', 'Star disc: evenly spaced star and rosette points around a centre', 'M12 3l2.2 5.6 6 .4-4.6 3.8 1.5 5.9L12 15.4 6.9 18.7l1.5-5.9L3.8 9l6-.4z']];
+    const geo = E('div', { class: 'abdg-geo-rail', title: 'Geometry tools: protractor, compass, ruler and the rest (click again to put one away)', style: 'width:60px;background:#fff7d6;border-right:2px solid #f59e0b;display:none;flex-direction:column;align-items:center;gap:3px;padding:5px 0;overflow-y:auto' },
+      E('div', { title: 'Geometry tools: click one to put it on the art, click again to put it away', style: 'font:800 11px system-ui;color:#fff;background:#ea580c;border-radius:5px;padding:3px 7px;letter-spacing:.8px;margin:1px 0 3px' }, '📐 GEO'),
+      ...GEO.map(([id, n, tip, d]) => { const b = E('button', { 'data-vtool': id, title: `${n}: ${tip}`, 'aria-label': n, onclick: () => { const G = window.GeomVirtualTools; if (G && G.setTool) G.setTool(id); }, style: 'width:52px;height:46px;border:1px solid #fcd34d;border-radius:8px;background:#fffbea;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0' });
+        b.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9a3412" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg><span style="font:700 9.5px/1 system-ui;color:#7c2d12">${n.split(' ')[0]}</span>`; return b; }));
+    if (!document.getElementById('abdg-geo-css')) document.head.append(E('style', { id: 'abdg-geo-css' }, '.abdg-geo-rail button:hover{background:#fde68a!important;border-color:#f59e0b!important}.abdg-geo-rail button.pri{background:#f97316!important;border-color:#c2410c!important;box-shadow:0 0 0 2px #fdba74}.abdg-geo-rail button.pri svg{stroke:#fff}.abdg-geo-rail button.pri span{color:#fff!important}'));
+    const geoOn = () => { if (window.GeomVirtualTools && window.GeomVirtualTools.setTool) { geo.style.display = 'flex'; return true; } return false; };
+    if (!geoOn()) [300, 1000, 2500].forEach((t) => setTimeout(geoOn, t));   // (the geometry tools load after the drawing engine)
+    win.append(head, E('div', { style: 'flex:1;min-height:0;display:flex' }, strip, geo, E('div', { style: 'flex:1;min-width:0;position:relative;display:flex' }, sv), right), status);
     root.append(win); document.body.append(root);
     // ---- view
     const ink = () => { const g = sv.querySelector('#vdoc'); try { const b = g.getBBox(); return b.width ? [b.x, b.y, b.width, b.height] : VB; } catch (e) { return VB; } };
@@ -617,6 +634,7 @@
           b.onclick = () => { MZ = { ...MZ, ...clone(x.mz), on: true }; mzGal = null; panelKey = ''; draw(); status.textContent = `Merge: ${x.name}. Change anything; the sliders show it.`; }; G.append(b); });
         right.append(H('Merges that work (best first)'), E('div', { style: 'color:#6b7385' }, 'Seam: how far the lines miss each other where the ends meet. Bend: how much the lines moved. Lower is better for both.'), G, sb('Close the list', 'Hide the list', () => { mzGal = null; panelKey = ''; draw(); })); } }
     // ---- right panel: Properties, Align, Layers
+    let LOPEN = new WeakSet();   // groups opened in the Layers list (not saved with the art)
     let panelKey = '';
     function panel() {
       const picked = [...sel], one = picked[0], p0 = one && (one.t === 'path' ? one : pathsIn(one)[0]);
@@ -725,14 +743,21 @@
       // layers: top first
       right.append(H(`Layers (${doc.items.length})`));
       const list = E('div', { style: 'display:flex;flex-direction:column;gap:1px' });
-      [...doc.items].reverse().forEach((it) => { const i = doc.items.indexOf(it), on = sel.has(it);
-        const nm = it.name || (it.t === 'g' ? `Group (${it.kids.length})` : it.t === 'path' ? (it.sub.length > 1 ? 'Compound path' : 'Path') : 'Kept whole');
-        const sw = E('span', { style: `width:12px;height:12px;border-radius:2px;border:1px solid #cfd5e1;background:${it.t === 'path' && /^#/.test(it.fill) ? it.fill : '#fff'}` });
-        list.append(E('div', { style: `display:flex;gap:4px;align-items:center;padding:2px 4px;border-radius:4px;cursor:pointer;background:${on ? '#e6eeff' : 'none'}`, onclick: (e) => { if (!e.shiftKey) sel.clear(); sel.has(it) ? sel.delete(it) : sel.add(it); selP.clear(); selN.clear(); draw(); } },
-          E('button', { title: it.hide ? 'Show' : 'Hide', style: 'border:0;background:none;cursor:pointer;padding:0;opacity:' + (it.hide ? 0.35 : 1), onclick: (e) => { e.stopPropagation(); push(); it.hide = !it.hide || undefined; sel.delete(it); draw(); } }, '👁'),
-          E('button', { title: it.lock ? 'Unlock' : 'Lock (can’t be picked on the art)', style: 'border:0;background:none;cursor:pointer;padding:0;opacity:' + (it.lock ? 1 : 0.3), onclick: (e) => { e.stopPropagation(); it.lock = !it.lock || undefined; sel.delete(it); draw(); } }, '🔒'),
+      // every SVG is layers: groups open (▸) to show their parts, each with show/hide, lock, pick and rename, as deep as they go
+      const layerRow = (it, depth, i) => { const on = sel.has(it), isG = it.t === 'g' && it.kids && it.kids.length, open = isG && LOPEN.has(it);
+        const nm = it.name || (it.t === 'g' ? `Group (${it.kids.length})` : it.t === 'path' ? (it.sub.length > 1 ? 'Compound path' : 'Path') : it.t === 'text' ? 'Text' : 'Kept whole');
+        const col = it.t === 'path' ? (/^#|^rgb/.test(it.fill || '') ? it.fill : /^#|^rgb/.test(it.stroke || '') ? it.stroke : '#fff') : '#fff';
+        const sw = E('span', { style: `width:12px;height:12px;flex:none;border-radius:2px;border:1px solid #cfd5e1;background:${col}` });
+        const tw = E('button', { title: isG ? (open ? 'Fold this group' : 'Open this group: see and pick its parts') : '', style: `border:0;background:none;cursor:${isG ? 'pointer' : 'default'};padding:0;width:14px;flex:none;color:#4b5363;font-size:10px`, onclick: (e) => { e.stopPropagation(); if (!isG) return; open ? LOPEN.delete(it) : LOPEN.add(it); panelKey = ''; draw(); } }, isG ? (open ? '▾' : '▸') : '');
+        list.append(E('div', { style: `display:flex;gap:4px;align-items:center;padding:2px 4px 2px ${4 + depth * 14}px;border-radius:4px;cursor:pointer;background:${on ? '#e6eeff' : 'none'}`, onclick: (e) => { if (!e.shiftKey) sel.clear(); sel.has(it) ? sel.delete(it) : sel.add(it); selP.clear(); selN.clear(); panelKey = ''; draw(); } },
+          tw, E('button', { title: it.hide ? 'Show' : 'Hide', style: 'border:0;background:none;cursor:pointer;padding:0;opacity:' + (it.hide ? 0.35 : 1), onclick: (e) => { e.stopPropagation(); push(); it.hide = !it.hide || undefined; sel.delete(it); panelKey = ''; draw(); } }, '👁'),
+          E('button', { title: it.lock ? 'Unlock' : 'Lock (can’t be picked on the art)', style: 'border:0;background:none;cursor:pointer;padding:0;opacity:' + (it.lock ? 1 : 0.3), onclick: (e) => { e.stopPropagation(); it.lock = !it.lock || undefined; sel.delete(it); panelKey = ''; draw(); } }, '🔒'),
           sw, E('span', { style: 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: 'Click to pick, Shift+click to add. Double-click to rename', ondblclick: () => { const n = prompt('Name', nm); if (n != null) { it.name = n || undefined; panelKey = ''; draw(); } } }, nm), E('span', { style: 'color:#9aa1b2' }, String(i + 1))));
-      });
+        if (open) [...it.kids].reverse().forEach((k) => layerRow(k, depth + 1, it.kids.indexOf(k))); };
+      [...doc.items].reverse().forEach((it) => layerRow(it, 0, doc.items.indexOf(it)));
+      if (doc.items.some((it) => it.t === 'g')) right.append(E('div', { style: 'display:flex;gap:4px;margin:0 0 3px' },
+        E('button', { title: 'Open every group (all the parts as layers)', style: 'font-size:11px;padding:1px 6px;border:1px solid #cfd5e1;border-radius:4px;background:#fff;cursor:pointer', onclick: () => { const all = (L) => L.forEach((x) => { if (x.t === 'g' && x.kids) { LOPEN.add(x); all(x.kids); } }); all(doc.items); panelKey = ''; draw(); } }, '▾ Open all'),
+        E('button', { title: 'Fold every group', style: 'font-size:11px;padding:1px 6px;border:1px solid #cfd5e1;border-radius:4px;background:#fff;cursor:pointer', onclick: () => { LOPEN = new WeakSet(); panelKey = ''; draw(); } }, '▸ Fold all')));
       right.append(list);
     }
     // ---- commands

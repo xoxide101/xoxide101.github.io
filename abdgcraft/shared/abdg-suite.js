@@ -10,16 +10,17 @@
     { id: 'artgen', l: 'Components', tip: 'Art generator: every section as components (decorations, plants, office, geometry & maths…): keep, sheets, packs, clip art' },
     { id: 'compose', l: 'Compose', tip: 'Compose: clip art × geometry in layers: shaped Spirograph on any outline, stamps that follow lines, fractals, booleans, text and special characters; ideas and variations' },
     { id: 'geocraft', l: 'Drafting', tip: 'GeoCraft: compass, protractor, spirograph gears, curves from formulas, brushes and symmetry' },
+    { id: 'library', l: 'Library', href: 'abdcraft/artdb.html', tip: 'Art library: everything usable in the apps by kind: decorations (pictures, line art), brushes, stamps (brush shapes), segments and corners; search, stars, tags' },
   ];
-  const here = (PARTS.find((p) => location.pathname.indexOf('/' + p.id + '/') >= 0) || {}).id;
+  const here = /\/artdb\.html$/.test(location.pathname) ? 'library' : (PARTS.find((p) => !p.href && location.pathname.indexOf('/' + p.id + '/') >= 0) || {}).id;
   // where each part's own top bar is (the switcher goes at its start, after the part's mark if it has one)
-  const SPOT = { abdcraft: ['.atb', '.atb .mark'], artgen: ['header', null], geocraft: ['#gc-menubar', null], compose: ['header', null], qa: ['header', null] };
+  const SPOT = { abdcraft: ['.atb', '.atb .mark'], artgen: ['header', null], geocraft: ['#gc-menubar', null], compose: ['header', null], library: ['header', null], qa: ['header', null] };
 
   function build() {
     const s = document.createElement('span');
     s.className = 'abdg-suite';
     s.innerHTML = `<a class="abdg-mark" href="${root}index.html" title="ABDGCraft (Art Border Design + Geo): the start page">ABDG</a>`
-      + PARTS.map((p) => `<a class="abdg-part${p.id === here ? ' on' : ''}" href="${root}${p.id}/index.html" title="${p.tip}"${p.id === here ? ' aria-current="page"' : ''}>${p.l}</a>`).join('')
+      + PARTS.map((p) => `<a class="abdg-part${p.id === here ? ' on' : ''}" href="${root}${p.href || p.id + '/index.html'}" title="${p.tip}"${p.id === here ? ' aria-current="page"' : ''}>${p.l}</a>`).join('')
       + '<span class="abdg-sep"></span>';
     return s;
   }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Strokes over a picture: 15 sizes, then tones</title>
+<style>
+body{font:12px system-ui;margin:0;background:#f6f4ef;color:#222}
+header{background:#fff7d6;border-bottom:3px solid #f97316;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:2}
+h1{font-size:16px;margin:0} h2{font-size:13px;margin:12px 10px 4px}
+.row{display:flex;gap:3px;align-items:center;padding:0 10px 4px}
+.row .lab{width:130px;flex:none;font-weight:600}
+.cell{background:#fff;border:1px solid #ddd;border-radius:4px;text-align:center}
+.cell svg{width:84px;height:84px;display:block}
+.cell span{font-size:10px;color:#777}
+</style></head><body>
+<header><h1>✒ Strokes over a picture</h1>
+<label title="The picture the strokes are drawn over">Picture <select id="pic"><option value="teapot">Teapot (colour)</option><option value="ar-cupcake-photo">Cupcake (artist, photo)</option><option value="ar-jackolantern-drawing">Jack-o’-lantern (artist, drawing)</option><option value="la-rose-1">Rose (line art)</option><option value="owl">Owl (colour)</option></select></label>
+<span id="st"></span></header>
+<div id="out"></div>
+<script src="../abdcraft/border_icons.js?v=20261226-i2"></script>
+<script src="../abdcraft/border_icons2.js?v=20261226-i2"></script>
+<script src="../abdcraft/border_icons_lineart.js"></script>
+<script src="../abdcraft/border_icons_artist.js"></script>
+<script src="../abdcraft/abd-strokes.js?v=20261226-ab8"></script>
+<script src="../abdcraft/abd-procreate.js?v=20261226-pc8"></script>
+<script>
+const out = document.getElementById('out'), st = document.getElementById('st');
+const SIZES = [0.25, 0.4, 0.55, 0.7, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.3, 2.6, 3, 3.5];
+const TONES = [['#111111', 'Black'], ['#3a2416', 'Sepia'], ['#5b3a1e', 'Umber'], ['#1d2b4f', 'Navy'], ['#26215c', 'Indigo'], ['#1f3d2b', 'Forest'], ['#5a1a24', 'Burgundy'], ['#3d3d3d', 'Graphite'], ['#55606b', 'Slate'], ['#7a5a12', 'Old gold'], ['#8a8a8a', 'Mid grey'], ['@hold', 'Own colour, darker']];
+const svgOf = (k) => { const L = (window.LAB_ICONS || {})[k], I = (window.ICONS || {})[k]; return (L && L[2]) || (I && I[1]) || ''; };
+const vbOf = (k) => { const s = svgOf(k), m = s.match(/^<svg[^>]*viewBox="([^"]+)"/); return m ? m[1].split(/[\s,]+/).map(Number) : [0, 0, 24, 24]; };
+let STROKES = [['Brush pen', { type: 'brushpen' }], ['Fountain pen', { type: 'fountain' }], ['Pencil', { type: 'pencil' }], ['Ink taper (stroke shape)', { type: 'art_inktaper' }], ['Chalk (stroke shape)', { type: 'art_chalk' }]];
+function cell(k, spec, o, cap) {
+  const vb = vbOf(k), S = 200 / Math.max(vb[2], vb[3]), body = `<g transform="scale(${S}) translate(${-vb[0]} ${-vb[1]})">${svgOf(k).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`;
+  const T = typeof spec.type === 'string' ? ABD_strokes.TYPES[spec.type] : spec;
+  let art; try { art = ABD_strokes.over(body, [0, 0, 200, 200], T, o); } catch (e) { art = body; cap = 'error: ' + e.message; }
+  return `<div class="cell"><svg viewBox="-6 -6 212 212">${art}</svg><span>${cap}</span></div>`;
+}
+function draw() {
+  const k = document.getElementById('pic').value; let h = '<h2>15 sizes (Size 0.25 … 3.5; 1 = normal)</h2>';
+  STROKES.forEach(([l, sp]) => { h += `<div class="row"><div class="lab">${l}</div>` + SIZES.map((s) => cell(k, sp, { size: s, seed: 3 }, '× ' + s)).join('') + '</div>'; });
+  h += '<h2>Tones (size 1.3): the ink colour of the lines</h2>';
+  STROKES.slice(0, 4).forEach(([l, sp]) => { h += `<div class="row"><div class="lab">${l}</div>` + TONES.map(([c, n]) => c === '@hold' ? cell(k, { type: 'brushpen' }, { size: 1.3, seed: 3, ink: '#000' }, n).replace('<span>', '<span title="this one uses the built-in Colour-hold lines">') : cell(k, sp, { size: 1.3, seed: 3, ink: c }, n)).join('') + '</div>'; });
+  h += '<h2>Tone strength: how strongly the lines sit on the colour</h2>';
+  STROKES.slice(0, 2).forEach(([l, sp]) => { h += `<div class="row"><div class="lab">${l}</div>` + [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95, 1].map((a) => cell(k, sp, { size: 1.3, seed: 3, opacity: a }, Math.round(a * 100) + '%')).join('') + '</div>'; });
+  out.innerHTML = h; out.querySelectorAll('.cell span').forEach((s) => { if (s.textContent === 'Own colour, darker') { const c = s.parentElement; c.querySelector('svg').innerHTML = ABD_strokes.over(`<g transform="scale(${200 / Math.max(vbOf(k)[2], vbOf(k)[3])})">${svgOf(k).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`, [0, 0, 200, 200], 'hold', { seed: 3 }); } });
+}
+document.getElementById('pic').onchange = draw;
+window.addImported = async (u) => { const b = await (await fetch(u)).blob(); const list = await ABD_procreate.read(b); list.filter((x) => /Ink Liner|Nebraska|Inker/.test(x.name)).forEach((x) => STROKES.push(['🖌 ' + x.name + ' (imported)', Object.assign({}, x.spec, x.tip && x.tip.d ? { tipD: x.tip.d } : {})])); draw(); };
+draw();
+</script></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pictures with a repeated attribute: now vs meant</title>
+<style>body{font:12px system-ui;margin:12px}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.c{border:1px solid #d5dae3;border-radius:6px;padding:4px;text-align:center}
+.c svg{width:64px;height:64px;background:#fff}.c .n{font-size:11px;color:#334;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c .d{font-size:10px;color:#9a5b00}</style></head>
+<body><h3>Pictures with a repeated attribute — left: now (the first value wins, as the browser draws it) · right: meant (the picture’s own value wins)</h3><div id="g"></div>
+<script src="../abdcraft/border_icons.js?v=20261226-i2"></script><script src="../abdcraft/border_icons2.js?v=20261226-i2"></script>
+<script>
+// keep the LAST value of a repeated attribute in each tag (the picture's own setting after the shared style)
+window.meant = (svg) => svg.replace(/<([a-zA-Z]+)(\s[^<>]*?)(\/?)>/g, (m, tag, attrs, sl) => { const A = [...attrs.matchAll(/\s([a-zA-Z:-]+)=("[^"]*"|'[^']*')/g)], last = new Map(); A.forEach(([, n, v]) => { last.delete(n); last.set(n, v); }); if (last.size === A.length) return m; return `<${tag}${[...last].map(([n, v]) => ` ${n}=${v}`).join('')}${sl}>`; });
+const bad = (svg) => !!new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + svg + '</svg>', 'image/svg+xml').querySelector('parsererror');
+const I = window.LAB_ICONS || {}, out = [];
+Object.entries(I).forEach(([k, [label, cat, svg]]) => { if (!bad(svg)) return; const m = meant(svg); out.push(k);
+  const dif = [...new Set([...svg.matchAll(/<[a-zA-Z]+\s[^<>]*>/g)].flatMap(([t]) => { const n = [...t.matchAll(/\s([a-zA-Z:-]+)=/g)].map((x) => x[1]); return n.filter((x, i) => n.indexOf(x) !== i); }))].join(', ');
+  document.getElementById('g').insertAdjacentHTML('beforeend', `<div class="c" title="${k}"><svg viewBox="0 0 24 24">${svg}</svg><svg viewBox="0 0 24 24">${m}</svg><div class="n">${label} (${cat})</div><div class="d">${dif}</div></div>`); });
+window.__dup = { count: out.length, keys: out, stillBad: out.filter((k) => bad(meant(I[k][2]))) };
+document.title = out.length + ' pictures';
+</script></body></html>

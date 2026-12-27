@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Brush tests: a sample page, lines, sizes, shapes</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css?v=20261226-t2">
+<style>
+body{font:13px system-ui;margin:0;background:#f6f4ef;color:#222}
+header{background:#2b313b;color:#e8ecf2;padding:6px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:3}
+header h1{font-size:15px;margin:0}
+#ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 12px;background:#fff7d6;border-bottom:3px solid #f97316;position:sticky;top:40px;z-index:2}
+#ctl label{display:inline-flex;gap:4px;align-items:center;font-size:12px}
+#ctl select{max-width:190px}
+#mixrow{display:none;gap:8px;flex-wrap:wrap}
+#mixrow.on{display:flex}
+h2{font-size:14px;margin:16px 12px 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;padding:0 12px}
+.cell{background:#fff;border:1px solid #ddd;border-radius:6px;text-align:center;padding:2px}
+.cell svg{width:100%;height:auto;display:block}
+.cell span{font-size:11px;color:#666}
+#page{display:block;margin:0 12px;background:#fffdf8;border:1px solid #d9d2c4;border-radius:6px;box-shadow:0 2px 8px #0001;max-width:900px;width:calc(100% - 24px)}
+.sizes{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;padding:0 12px}
+</style></head><body>
+<header><h1>🖌 Brush tests</h1><span style="opacity:.8">a sample page in use, then line tests, sizes and brush shapes</span></header>
+<div id="ctl">
+  <label title="The brush: pens and brushes, shaped brush strokes, your imported brushes, or Mix your own from the parts">Brush <select id="brush"></select></label>
+  <span id="mixrow">
+    <label title="Shape: the mark the brush lays down (a stroke shape stretched along the line, or a tip)">Shape <select id="m_shape"></select></label>
+    <label title="Pressure and size along the stroke">Pressure <select id="m_pressure"></select></label>
+    <label title="Texture: the paper or grain showing through">Texture <select id="m_texture"></select></label>
+    <label title="Technique: how the hand moves (one stroke, passes, sketchy, scribble, broken, hatch)">Technique <select id="m_technique"></select></label>
+    <label title="Medium: ink, graphite, felt, watercolour, charcoal, airbrush">Medium <select id="m_medium"></select></label>
+    <label title="Deposit: how the medium lands (solid, glaze, pooled, dry skip, spray)">Deposit <select id="m_deposit"></select></label>
+  </span>
+  <label title="Size: 0 = normal; − smaller, + bigger (double-click: back to 0)">Size <input type="range" id="size" min="-100" max="100" value="0" style="width:120px"><output id="sizeo">0</output></label>
+  <label title="Ink colour">Ink <input type="color" id="ink" value="#1d1a17"></label>
+  <label title="A different hand: the same brush, the strokes come out a little differently">Hand <input type="number" id="seed" value="3" min="1" max="999" style="width:52px"></label>
+</div>
+<h2>Sample page: the brush in use</h2>
+<svg id="page" viewBox="0 0 900 560"></svg>
+<h2>Line tests</h2><div class="grid" id="lines"></div>
+<h2>15 sizes (× 0.25 … × 3.5)</h2><div class="sizes" id="sizes"></div>
+<h2>Brush shapes (every shape, with the pressure, texture, technique, medium and deposit chosen above)</h2><div class="grid" id="shapes"></div>
+<script src="../abdcraft/abd-strokes.js?v=20261226-ab8"></script>
+<script src="../abdcraft/abd-procreate.js?v=20261226-pc8"></script>
+<script src="../abdcraft/abd-brushlib.js?v=20261226-bl1"></script>
+<script src="../shared/abdg-suite.js"></script>
+<script>
+const S = ABD_strokes, $ = (id) => document.getElementById(id), r2 = (v) => Math.round(v * 100) / 100;
+// —— line shapes (polylines)
+const line = (x0, y0, x1, y1, n = 30) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
+const arc = (cx, cy, rx, ry, a0, a1, n = 60) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+const LINES = {
+  'Straight': () => [line(15, 50, 185, 50)],
+  'S-curve': () => [Array.from({ length: 70 }, (_, i) => [15 + i * 2.45, 50 - Math.sin(i / 11) * 28])],
+  'Circle': () => [arc(100, 50, 36, 36, -Math.PI / 2, Math.PI * 1.5, 80)],
+  'Spiral': () => [Array.from({ length: 160 }, (_, i) => { const a = i / 10, r = 3 + i * 0.27; return [100 + r * Math.cos(a), 50 + r * Math.sin(a) * 0.9]; })],
+  'Zigzag': () => [[[15, 70], [45, 30], [75, 70], [105, 30], [135, 70], [165, 30], [185, 55]]],
+  'Cursive loops': () => [Array.from({ length: 140 }, (_, i) => { const t = i / 139 * Math.PI * 8; return [15 + i * 1.2 + 9 * Math.sin(t), 52 - 18 * Math.cos(t) * (i % 2 ? 1 : 1)]; })],
+  'Short flicks': () => Array.from({ length: 7 }, (_, k) => line(22 + k * 24, 72, 34 + k * 24, 28, 8)),
+  'Long sweep': () => [Array.from({ length: 80 }, (_, i) => [10 + i * 2.3, 80 - Math.pow(i / 79, 0.6) * 62])],
+  'Hatching': () => Array.from({ length: 12 }, (_, k) => line(30 + k * 12, 80, 50 + k * 12, 20, 6)),
+  'Cross-hatching': () => Array.from({ length: 9 }, (_, k) => line(40 + k * 14, 82, 60 + k * 14, 18, 6)).concat(Array.from({ length: 9 }, (_, k) => line(40 + k * 14, 18, 60 + k * 14, 82, 6))),
+  'Square': () => [[[50, 15], [150, 15], [150, 85], [50, 85], [50, 15]]],
+  'Wave': () => [Array.from({ length: 90 }, (_, i) => [10 + i * 2.05, 50 + Math.sin(i / 4.5) * 14])],
+};
+// —— the brush chosen
+function spec() {
+  const v = $('brush').value;
+  if (v === '@mix') return S.mix(Object.fromEntries(['shape', 'pressure', 'texture', 'technique', 'medium', 'deposit'].map((k) => [k, $('m_' + k).value])));
+  if (v.startsWith('my_')) return (S.OVER[v] || {}).spec;
+  return S.TYPES[v];
+}
+const sizeK = () => Math.pow(2, +$('size').value / 50);   // 0 → × 1, −100 → × 0.25, +100 → × 4
+let gN = 0;
+const draw = (strokes, o = {}) => { try { return S.render(strokes, o.spec || spec(), { gid: 'bt' + ++gN, seed: +$('seed').value || 3, ink: $('ink').value, size: (o.size || 1) * sizeK() }); } catch (e) { return `<text x="10" y="20" font-size="10" fill="#b00">${e.message}</text>`; } };
+function fillLists() {
+  const b = $('brush'), keep = b.value, OV = S.OVER, T = S.TYPES;
+  const grp = (l, list) => `<optgroup label="${l}">${list.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</optgroup>`;
+  b.innerHTML = grp('Pens and brushes', Object.entries(T).filter(([k]) => !/^art_/.test(k)).map(([k, t]) => [k, t.l]))
+    + grp('Shaped brush strokes', Object.entries(T).filter(([k]) => /^art_/.test(k)).map(([k, t]) => [k, t.l.replace(/^Brush stroke: /, '')]))
+    + (Object.keys(OV).some((k) => OV[k].mine) ? grp('My brushes', Object.entries(OV).filter(([, x]) => x.mine).map(([k, x]) => [k, x.l])) : '')
+    + '<option value="@mix">✚ Mix your own (parts)…</option>';
+  b.value = keep && [...b.options].some((o) => o.value === keep) ? keep : 'brushpen';
+  ['shape', 'pressure', 'texture', 'technique', 'medium', 'deposit'].forEach((k) => { const s = $('m_' + k); if (!s.options.length) s.innerHTML = S.PARTS[k]().map(([v, l]) => `<option value="${v}">${l}</option>`).join(''); });
+}
+// —— the sample page: a frame, a title with an underline, a divider, a drawing, a shaded box, a signature
+function page() {
+  const W = 900, H = 560, fr = [];
+  fr.push(line(30, 30, 870, 30, 80), line(870, 30, 870, 530, 50), line(870, 530, 30, 530, 80), line(30, 530, 30, 30, 50));   // frame (four strokes, like a hand ruling it)
+  fr.push(line(44, 44, 856, 44, 80), line(856, 44, 856, 516, 50), line(856, 516, 44, 516, 80), line(44, 516, 44, 44, 50));
+  [[30, 30, 1, 1], [870, 30, -1, 1], [870, 530, -1, -1], [30, 530, 1, -1]].forEach(([x, y, sx, sy]) => fr.push(arc(x + sx * 26, y + sy * 26, 14, 14, 0, Math.PI * 2, 40)));   // corner rings
+  const under = [Array.from({ length: 60 }, (_, i) => [300 + i * 5, 128 + Math.sin(i / 9) * 3])];
+  const divider = [Array.from({ length: 90 }, (_, i) => [180 + i * 6, 300 + Math.sin(i / 6) * 6]), arc(450, 300, 10, 10, 0, Math.PI * 2, 30)];
+  // a little drawing: a cup with steam
+  const cup = [[[110, 380], [118, 460], [200, 460], [208, 380]], [[104, 380], [214, 380]], arc(222, 410, 18, 20, -Math.PI / 2, Math.PI / 2, 24), [[95, 470], [225, 470]],
+    Array.from({ length: 30 }, (_, i) => [140 + Math.sin(i / 4) * 6, 370 - i * 2.2]), Array.from({ length: 30 }, (_, i) => [175 + Math.sin(i / 4 + 1) * 6, 368 - i * 2.4])];
+  // a shaded box: outline + hatching
+  const box = [[[360, 360], [560, 360], [560, 470], [360, 470], [360, 360]]].concat(Array.from({ length: 16 }, (_, k) => line(366 + k * 12, 464, 390 + k * 12, 366, 6)).filter((L) => L[L.length - 1][0] < 556));
+  // a signature
+  const sig = [Array.from({ length: 150 }, (_, i) => { const t = i / 149; return [640 + t * 170 + 10 * Math.sin(t * 22), 430 - 18 * Math.sin(t * 11) * (1 - t * 0.6) - t * 10]; }), line(632, 462, 830, 452, 30)];
+  $('page').innerHTML = `<rect width="${W}" height="${H}" fill="#fffdf8"/>` + draw(fr, { size: 0.9 })
+    + `<text x="450" y="112" text-anchor="middle" font-family="Georgia,serif" font-size="44" fill="#2b2118">A Sample Page</text>` + draw(under, { size: 1.1 })
+    + `<text x="450" y="185" text-anchor="middle" font-family="Georgia,serif" font-size="17" fill="#5a4a3a">the chosen brush draws the frame, the underline, the divider, the cup, the shading and the signature</text>`
+    + `<text x="450" y="240" text-anchor="middle" font-family="Georgia,serif" font-size="15" fill="#5a4a3a" font-style="italic">change the brush, size or ink above and every line here changes with it</text>`
+    + draw(divider, { size: 0.9 }) + draw(cup, { size: 1 }) + draw(box, { size: 0.7 }) + draw(sig, { size: 0.8 })
+    + `<text x="460" y="500" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#8a7d6e">shading</text><text x="160" y="500" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#8a7d6e">drawing</text><text x="730" y="500" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#8a7d6e">signature</text>`;
+}
+function lines() { $('lines').innerHTML = Object.entries(LINES).map(([n, f]) => `<div class="cell"><svg viewBox="0 0 200 100">${draw(f())}</svg><span>${n}</span></div>`).join(''); }
+const SZ = [0.25, 0.4, 0.55, 0.7, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.3, 2.6, 3, 3.5];
+function sizes() { const P = LINES['S-curve'](); $('sizes').innerHTML = SZ.map((s) => `<div class="cell"><svg viewBox="0 0 200 100">${draw(P, { size: s })}</svg><span>× ${s}</span></div>`).join(''); }
+function shapes() {
+  const base = Object.fromEntries(['pressure', 'texture', 'technique', 'medium', 'deposit'].map((k) => [k, $('brush').value === '@mix' ? $('m_' + k).value : undefined]));
+  const P = LINES['S-curve']();
+  $('shapes').innerHTML = S.PARTS.shape().map(([k, l]) => `<div class="cell" title="${k}"><svg viewBox="0 0 200 100">${draw(P, { spec: S.mix(Object.assign({}, base, { shape: k })) })}</svg><span>${l}</span></div>`).join('');
+}
+function all() { $('mixrow').classList.toggle('on', $('brush').value === '@mix'); $('sizeo').textContent = $('size').value; page(); lines(); sizes(); shapes(); }
+['brush', 'm_shape', 'm_pressure', 'm_texture', 'm_technique', 'm_medium', 'm_deposit', 'ink', 'seed'].forEach((id) => $(id).addEventListener('change', all));
+$('size').addEventListener('input', all); $('size').addEventListener('dblclick', () => { $('size').value = 0; all(); });
+window.addEventListener('abd-brushlib', () => { fillLists(); all(); });
+fillLists(); all();
+</script></body></html>

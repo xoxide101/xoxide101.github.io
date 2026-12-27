@@ -13,7 +13,7 @@
     ['pic', 'A picture along the line']];
   const STYLES = window.ABD_divart ? ABD_divart.STYLES : STYLES0;
   const PLACES = { top: ['h', 8], middle: ['h', 50], bottom: ['h', 92], left: ['v', 8], centre: ['v', 50], right: ['v', 92] };
-  const DEF = { st: 'swell', dir: 'h', pos: 92, len: 60, off: 0, sz: 100, taper: 80, fade: 60, col: '#2b2118', pic: '', twin: false };
+  const DEF = { st: 'swell', dir: 'h', pos: 92, len: 60, off: 0, sz: 100, taper: 80, fade: 60, col: '#2b2118', pic: '', fl: 1, twin: false };
 
   const body = (d, L, h) => (window.ABD_divart ? ABD_divart.body(d, L, h) : '');   // the drawing is shared (abd-shapes-dividers.js)
   function one(d, i, W, H) { const vert = d.dir === 'v', side = vert ? H : W, L = side * Math.min(96, Math.max(5, d.len)) / 100, h = (typeof IN !== 'undefined' ? IN : 96) * 0.2 * d.sz / 100;
@@ -68,6 +68,8 @@
         sl('Fade', 'How far in from each end it fades into the page', 0, 100, d.fade, live('fade')),
         E('label', { style: 'display:flex;gap:6px;align-items:center;margin:3px 0' }, E('span', { style: 'width:64px' }, 'Colour'), E('input', { type: 'color', value: d.col, 'aria-label': 'Divider colour', onchange: (e) => set('col', e.target.value, true) }),
           E('label', { title: 'Also draw it on the opposite side (top ↔ bottom, left ↔ right)', style: 'margin-left:auto' }, E('input', { type: 'checkbox', checked: d.twin || null, onchange: (e) => set('twin', e.target.checked, true) }), ' and the other side')),
+        d.st === 'floral' ? (window.ABD_FLORAL ? sl('Border', 'Which of your floral borders (1 to ' + ABD_FLORAL.length + ')', 1, ABD_FLORAL.length, d.fl || 1, live('fl'))
+          : E('div', { style: 'color:#b45309;font-size:11px;margin:3px 0' }, 'The floral border pack is not on this copy (abdcraft/packs/floral-borders.js, server only): a plain rule is drawn instead.')) : null,
         d.st === 'pic' ? E('label', { style: 'display:flex;gap:6px;align-items:center;margin:3px 0' }, E('span', { style: 'width:64px' }, 'Picture'), E('select', { 'aria-label': 'Picture along the line', style: 'flex:1', onchange: (e) => set('pic', e.target.value, true) },
           E('option', { value: '' }, 'The first flowing picture'), Object.keys(ICONS).slice(0, 600).map((k) => E('option', { value: k, selected: d.pic === k }, (ICONS[k][0] || k).slice(0, 60))))) : null,
         E('div', { style: 'display:flex;gap:4px;margin-top:6px' },

@@ -36,7 +36,7 @@
 .abdg-suite { display: inline-flex; align-items: center; gap: 2px; margin: 0 6px 0 2px; flex: none; font: 600 11.5px/1 system-ui, "Segoe UI", sans-serif; }
 .abdg-suite .abdg-mark { font: 800 11px/1 system-ui; letter-spacing: .06em; padding: 4px 7px; border-radius: 6px; color: #fff; text-decoration: none;
   background: linear-gradient(135deg, var(--abdg-accent2), var(--abdg-accent)); margin-right: 4px; }
-.abdg-suite a.abdg-part { color: var(--abdg-head-ink); opacity: .78; text-decoration: none; padding: 4px 8px; border-radius: 5px; white-space: nowrap; }
-.abdg-suite a.abdg-part:hover { opacity: 1; background: rgba(255, 255, 255, .12); }
-.abdg-suite a.abdg-part.on { opacity: 1; background: rgba(255, 255, 255, .18); box-shadow: inset 0 -2px 0 #8ab0ff; }
+.abdg-suite a.abdg-part { color: #fff; opacity: 1; font-weight: 700; text-decoration: none; padding: 5px 10px; border-radius: 6px; white-space: nowrap; border: 1px solid transparent; }
+.abdg-suite a.abdg-part:hover { background: rgba(250, 204, 21, .18); border-color: #facc15; }
+.abdg-suite a.abdg-part.on { color: #1d2330; background: #facc15; border-color: #eab308; box-shadow: 0 1px 0 rgba(0, 0, 0, .25); }   /* the part you are in: bold yellow, no guessing */
 .abdg-suite .abdg-sep { width: 1px; height: 16px; background: var(--abdg-head-line); margin: 0 4px; }

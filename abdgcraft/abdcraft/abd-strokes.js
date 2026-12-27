@@ -122,6 +122,7 @@
     felt: { l: 'Felt marker', tip: 'See-through; overlaps go darker and it soaks in where the pen rests (start and end)' },
     water: { l: 'Watercolour', tip: 'Thin wash with a darker edge where the paint pools as it dries' },
     charcoal: { l: 'Charcoal', tip: 'Broken, grainy edge; dark and dusty' },
+    air: { l: 'Airbrush', tip: 'Soft spray: the mark fades out at its edges' },
   };
   const TYPES = {
     uniform: { l: 'Plain SVG line', tip: 'One width from start to end (how most clip art is drawn)', plain: true },
@@ -135,14 +136,163 @@
     brushpen: { l: 'Brush pen', tip: 'Long flexible tip, ink: hair-thin to bold, long tapers', tipK: 'pointed', medium: 'ink', taper: 0.8, speedFx: 0.7, wobble: 0.2 },
     watercolour: { l: 'Watercolour brush', tip: 'Pointed round brush with a wash and a pooled edge', tipK: 'pointed', medium: 'water', taper: 0.7, speedFx: 0.6, wobble: 0.25, size: 1.3 },
     drybrush: { l: 'Dry bristle brush', tip: 'Bristles running dry, ink', tipK: 'bristle', medium: 'ink', taper: 0.5, speedFx: 0.4, wobble: 0.3 },
+    art_inktaper: { l: 'Brush stroke: ink taper', tip: 'Stroke-shape brush: one confident tapered ink stroke bent along each line', art: 'inktaper', medium: 'ink', b: 5 },
+    art_engrave: { l: 'Brush stroke: engraver’s bundle', tip: 'Stroke-shape brush: five fine tapered parallel lines along each line, like an engraving', art: 'engrave', medium: 'ink', b: 7 },
+    art_drybrush: { l: 'Brush stroke: dry brush', tip: 'Stroke-shape brush: solid at the start, splitting into ragged dry streaks', art: 'drybrush', medium: 'ink', b: 6.5 },
+    art_gouge: { l: 'Brush stroke: lino gouge', tip: 'Stroke-shape brush: a linocut cut, chisel start, flicked end', art: 'gouge', medium: 'ink', b: 5 },
+    art_hatch: { l: 'Brush stroke: hatch band', tip: 'Stroke-shape brush: short diagonal hatches side by side along the line', art: 'hatch', medium: 'ink', b: 7 },
+    art_cross: { l: 'Brush stroke: cross-hatch band', tip: 'Stroke-shape brush: crossing hatch lines along the line', art: 'cross', medium: 'ink', b: 7 },
+    art_stipple: { l: 'Brush stroke: stipple', tip: 'Stroke-shape brush: ink dots scattered along the line', art: 'stipple', medium: 'ink', b: 7 },
+    art_chalk: { l: 'Brush stroke: chalk', tip: 'Stroke-shape brush: grainy broken chalk marks', art: 'chalk', medium: 'ink', b: 6 },
+    art_splatter: { l: 'Brush stroke: ink with spatter', tip: 'Stroke-shape brush: a tapered stroke with drops flicked off the end', art: 'splatter', medium: 'ink', b: 6 },
+    art_feather: { l: 'Brush stroke: feather', tip: 'Stroke-shape brush: a quill line with barbs', art: 'feather', medium: 'ink', b: 8 },
+    art_twist: { l: 'Brush stroke: rope twist', tip: 'Stroke-shape brush: a twisted cord', art: 'twist', medium: 'ink', b: 6 },
+    art_scallop: { l: 'Brush stroke: scallops', tip: 'Stroke-shape brush: a row of half-round scallops', art: 'scallop', medium: 'ink', b: 5 },
+    art_fixed1: { l: 'Brush stroke: fixed line', tip: 'Stroke-shape brush: one even round-ended line', art: 'fixed1', medium: 'ink', b: 6 },
+    art_fixed2: { l: 'Brush stroke: fixed double', tip: 'Stroke-shape brush: two even lines, thick and thin', art: 'fixed2', medium: 'ink', b: 8 },
+    art_fixed3: { l: 'Brush stroke: fixed triple', tip: 'Stroke-shape brush: three even lines, thin–thick–thin', art: 'fixed3', medium: 'ink', b: 9 },
+    art_fixed4: { l: 'Brush stroke: fixed four', tip: 'Stroke-shape brush: four even lines of mixed weights', art: 'fixed4', medium: 'ink', b: 10 },
+    art_fixed5: { l: 'Brush stroke: fixed five', tip: 'Stroke-shape brush: five fine even lines', art: 'fixed5', medium: 'ink', b: 10 },
+    art_gpen: { l: 'Brush stroke: G-pen', tip: 'Stroke-shape brush: manga G-pen, early swell, needle lift', art: 'gpen', medium: 'ink', b: 5 },
+    art_mapping: { l: 'Brush stroke: mapping pen', tip: 'Stroke-shape brush: thin crisp mapping pen', art: 'mapping', medium: 'ink', b: 5 },
+    art_softink: { l: 'Brush stroke: soft ink', tip: 'Stroke-shape brush: full soft swell', art: 'softink', medium: 'ink', b: 5 },
+    art_texink: { l: 'Brush stroke: textured ink', tip: 'Stroke-shape brush: ink with a ragged dry edge', art: 'texink', medium: 'ink', b: 6 },
+    art_sketchline: { l: 'Brush stroke: sketch line', tip: 'Stroke-shape brush: light overlapping searching lines', art: 'sketchline', medium: 'graphite', b: 6 },
+    art_broad: { l: 'Brush stroke: broad marker', tip: 'Stroke-shape brush: flat chisel marker with blunt angled ends', art: 'broad', medium: 'felt', b: 9 },
+    art_shader: { l: 'Brush stroke: marker shader', tip: 'Stroke-shape brush: overlapping marker passes building shade', art: 'shader', medium: 'ink', b: 10 },
+    art_roundmarker: { l: 'Brush stroke: round marker', tip: 'Stroke-shape brush: bold round marker with soaked ends', art: 'roundmarker', medium: 'ink', b: 5 },
+    art_watercolour: { l: 'Brush stroke: watercolour', tip: 'Stroke-shape brush: a soft swell in watercolour, pooled edge', art: 'softink', medium: 'water', b: 9 },
+    art_gouache: { l: 'Brush stroke: dry gouache', tip: 'Stroke-shape brush: dry brush streaks in opaque grainy paint', art: 'drybrush', medium: 'charcoal', b: 9 },
+    art_airbrush: { l: 'Brush stroke: airbrush', tip: 'Stroke-shape brush: a soft sprayed band that fades at its edges', art: 'softink', medium: 'air', b: 8 },
+    art_leafy: { l: 'Brush stroke: leafy vine', tip: 'Stroke-shape brush: leaves alternating along a stem', art: 'leafy', medium: 'ink', b: 16 },
+    art_fern: { l: 'Brush stroke: fern', tip: 'Stroke-shape brush: paired fern leaflets', art: 'fern', medium: 'ink', b: 16 },
+    art_eucalyptus: { l: 'Brush stroke: eucalyptus', tip: 'Stroke-shape brush: round coin leaves on stalks', art: 'eucalyptus', medium: 'ink', b: 15 },
+    art_ivy: { l: 'Brush stroke: ivy', tip: 'Stroke-shape brush: three-lobed ivy leaves', art: 'ivy', medium: 'ink', b: 17 },
+    art_grass: { l: 'Brush stroke: grass', tip: 'Stroke-shape brush: blades of grass springing from the line', art: 'grass', medium: 'ink', b: 14 },
+    art_grunge: { l: 'Brush stroke: grunge', tip: 'Stroke-shape brush: rough ink blots and specks', art: 'grunge', medium: 'ink', b: 11 },
+    art_halftone: { l: 'Brush stroke: halftone', tip: 'Stroke-shape brush: comic halftone dots', art: 'halftone', medium: 'ink', b: 12 },
     charcoal: { l: 'Charcoal stick', tip: 'Charcoal on its side at 20°: broken and grainy', tipK: 'chisel', medium: 'charcoal', angle: 20, taper: 0.3, speedFx: 0, wobble: 0.35, size: 1.1 },
   };
+  // ---- STROKE-SHAPE BRUSHES (2026-12-26, the user: “a brush should be a brush stroke shape”): like Illustrator art / pattern
+  // brushes and Corel artistic media. A brush is a set of closed vector shapes in a unit space (u 0→1 along, v −½…½ across);
+  // each stroke bends it along itself: u → arc length, v → across the stroke's normal × the width. 'stretch' fits one shape to
+  // the whole stroke; 'repeat' tiles it (tile length = width × aspect). Each stroke gets its own seed: no two alike.
+  const rng = (sd) => { let x = (sd * 9301 + 49297) % 233280 || 7; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); };
+  const lens = (u, a = 0.5, p = 1) => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), p) * a;   // a swell: 0 at the ends, a at the middle
+  const band = (f0, f1, n = 48) => { const top = [], bot = []; for (let k = 0; k <= n; k++) { const u = k / n; top.push([u, f0(u)]); bot.push([u, f1(u)]); } return top.concat(bot.reverse()); };
+  const blob = (cu, cv, ru, rv, n = 10) => Array.from({ length: n }, (_, k) => [cu + Math.cos(k / n * 6.283) * ru, cv + Math.sin(k / n * 6.283) * rv]);
+  // rounded ends in unit space: e = how far the cap reaches along (fraction of the stroke), from the stroke's length/width ratio
+  const cap = (u, e) => { const a = Math.min(1, u / e, (1 - u) / e); return a >= 1 ? 1 : Math.sqrt(Math.max(0, 1 - (1 - a) * (1 - a))); };
+  const lines = (spec, ar, rag = 0, R = null) => spec.map(([v, w, a = 0, b = 1, op]) => { const e = Math.max(0.004, (w * 1.1) / Math.max(1, ar)) ; const P = band((u) => v - w * cap((u - a) / (b - a), e / (b - a)) * (1 + rag * (R ? R() - 0.5 : 0)), (u) => v + w * cap((u - a) / (b - a), e / (b - a)), 90).map(([u, vv]) => [a + u * (b - a), vv]); if (op) P.op = op; return P; });
+  const leafP = (cu, cv, len, wid, ang, n = 10) => { const c = Math.cos(ang), s2 = Math.sin(ang), P = []; for (let k = 0; k <= n; k++) { const t = k / n; P.push([t, Math.sin(Math.PI * t) * wid * (1 - 0.35 * t)]); } for (let k = n; k >= 0; k--) { const t = k / n; P.push([t, -Math.sin(Math.PI * t) * wid * (1 - 0.35 * t)]); } return P.map(([a, b]) => [cu + (a * c - b * s2) * len, cv + (a * s2 + b * c) * len]); };
+  const ARTS = {
+    inktaper: { l: 'Ink taper', tip: 'One confident ink stroke: hair-thin start, a swell, a long lift', mode: 'stretch', make: (R) => { const sk = 0.35 + R() * 0.2; return [band((u) => -lens(Math.pow(u, sk / 0.45), 0.5, 0.8), (u) => lens(Math.pow(u, sk / 0.45), 0.42, 0.9))]; } },
+    engrave: { l: 'Engraver’s bundle', tip: 'Five fine parallel lines that taper at both ends, each a little shorter or longer: the engraved hatch', mode: 'stretch', make: (R) => [0, 1, 2, 3, 4].map((k) => { const v = -0.4 + k * 0.2, a = R() * 0.12, b = 1 - R() * 0.14, w = 0.045 + R() * 0.02;
+        return band((u) => v - lens((u - a) / (b - a), w, 0.7), (u) => v + lens((u - a) / (b - a), w, 0.7)).map(([u, vv]) => [a + u * (b - a), vv]); }) },
+    drybrush: { l: 'Dry brush', tip: 'A loaded brush running dry: solid at the start, splitting into ragged streaks', mode: 'stretch', make: (R) => { const out = [], N = 7; for (let k = 0; k < N; k++) { const v = -0.42 + k * 0.84 / (N - 1), end = 0.55 + R() * 0.45, w = 0.075 + R() * 0.03;
+        out.push(band((u) => v - w * Math.min(1, u * 18) * (u > end ? 0 : 1) * (0.7 + 0.3 * Math.sin(u * 40 + k)), (u) => v + w * Math.min(1, u * 18) * (u > end ? 0 : 1) * (0.7 + 0.3 * Math.cos(u * 33 + k)), 80)); } return out; } },
+    gouge: { l: 'Lino gouge', tip: 'A linocut cut: a sharp chisel start, a straight body, a flicked-out end', mode: 'stretch', make: () => [band((u) => -0.45 * Math.min(1, u * 9) * Math.pow(1 - u, 0.35), (u) => 0.45 * Math.min(1, u * 5) * Math.pow(1 - u, 0.6))] },
+    hatch: { l: 'Hatch band', tip: 'Short diagonal hatch strokes side by side along the line', mode: 'repeat', aspect: 0.5, make: (R) => [band((u) => -0.03 + (u - 0.5) * 0.9, (u) => 0.03 + (u - 0.5) * 0.9, 6).map(([u, v]) => [0.5 + (v - (u - 0.5) * 0.9) * 0 + (u - 0.5) * 0.35, v])].map((P) => { const a = 0.55 + R() * 0.1; return [[0.5 - 0.06, -0.48], [0.5 + 0.02, -0.48], [0.5 + 0.06 * a + 0.12, 0.48], [0.5 + 0.12 - 0.06, 0.48]]; }) },
+    cross: { l: 'Cross-hatch band', tip: 'Crossing hatch lines along the line, like an engraving brush', mode: 'repeat', aspect: 0.6, make: () => [[[0.12, -0.48], [0.22, -0.48], [0.88, 0.48], [0.78, 0.48]], [[0.78, -0.48], [0.88, -0.48], [0.22, 0.48], [0.12, 0.48]]] },
+    stipple: { l: 'Stipple band', tip: 'Ink dots scattered along the line, thicker in the middle', mode: 'repeat', aspect: 1.2, make: (R) => Array.from({ length: 9 }, () => { const v = (R() - 0.5) * 0.9 * Math.sqrt(R()), r = 0.035 + R() * 0.04; return blob(R(), v, r, r * 1.1, 8); }) },
+    chalk: { l: 'Chalk', tip: 'Grainy chalk: many short broken marks filling the line', mode: 'repeat', aspect: 1.5, make: (R) => Array.from({ length: 14 }, () => { const u = R(), v = (R() - 0.5) * 0.85, l = 0.08 + R() * 0.12, w = 0.03 + R() * 0.04; return [[u, v - w], [u + l, v - w * 0.6], [u + l, v + w * 0.5], [u, v + w]]; }) },
+    splatter: { l: 'Ink with spatter', tip: 'A tapered ink stroke with drops flicked off its end', mode: 'stretch', make: (R) => [band((u) => -lens(Math.pow(u, 0.8), 0.45, 0.8), (u) => lens(Math.pow(u, 0.8), 0.45, 0.9))].concat(Array.from({ length: 6 }, () => { const u = 0.75 + R() * 0.3, r = 0.04 + R() * 0.06; return blob(u, (R() - 0.5) * 1.3, r * 0.5, r, 8); })) },
+    feather: { l: 'Feather', tip: 'A quill line with barbs combed off both sides', mode: 'repeat', aspect: 0.35, make: () => [[[0, -0.03], [1, -0.03], [1, 0.03], [0, 0.03]], [[0.3, -0.02], [0.75, -0.48], [0.82, -0.45], [0.42, 0]], [[0.3, 0.02], [0.75, 0.48], [0.82, 0.45], [0.42, 0]]] },
+    twist: { l: 'Rope twist', tip: 'A twisted cord along the line', mode: 'repeat', aspect: 0.8, make: () => [band((u) => -0.5 + u * 0.9 - 0.12, (u) => -0.5 + u * 0.9 + 0.12, 10).map(([u, v]) => [u, Math.max(-0.5, Math.min(0.5, v))]), [[0, -0.5], [1, -0.5], [1, -0.42], [0, -0.42]], [[0, 0.42], [1, 0.42], [1, 0.5], [0, 0.5]]] },
+    // ---- "Fixed" ribbons: even round-ended lines, one to five side by side (widths given across the brush, −½…½)
+    fixed1: { l: 'Fixed line', tip: 'One even line with round ends, the same width all the way', mode: 'stretch', make: (R, k, ar) => lines([[0, 0.3]], ar) },
+    fixed2: { l: 'Fixed double', tip: 'Two even lines, a thick and a thin', mode: 'stretch', make: (R, k, ar) => lines([[-0.2, 0.22], [0.33, 0.1]], ar) },
+    fixed3: { l: 'Fixed triple', tip: 'Three even lines: thin, thick, thin', mode: 'stretch', make: (R, k, ar) => lines([[-0.36, 0.07], [0, 0.2], [0.36, 0.07]], ar) },
+    fixed4: { l: 'Fixed four', tip: 'Four even lines of mixed weights', mode: 'stretch', make: (R, k, ar) => lines([[-0.39, 0.09], [-0.12, 0.13], [0.15, 0.06], [0.38, 0.11]], ar) },
+    fixed5: { l: 'Fixed five', tip: 'Five fine even lines side by side, like a music stave', mode: 'stretch', make: (R, k, ar) => lines([-0.4, -0.2, 0, 0.2, 0.4].map((v) => [v, 0.055]), ar) },
+    // ---- inking pens: one tapered mark, differing in where it swells and how sharp it ends
+    gpen: { l: 'G-pen', tip: 'Manga G-pen: sharp start, a strong swell early, a long needle-thin lift', mode: 'stretch', make: () => [band((u) => -lens(Math.pow(u, 0.6), 0.5, 1.2), (u) => lens(Math.pow(u, 0.6), 0.5, 1.4))] },
+    mapping: { l: 'Mapping pen', tip: 'Fine mapping pen: thin, crisp, pointed both ends', mode: 'stretch', make: () => [band((u) => -lens(u, 0.22, 1.1), (u) => lens(u, 0.22, 1.1))] },
+    softink: { l: 'Soft ink', tip: 'A full soft swell in the middle, gentle ends', mode: 'stretch', make: () => [band((u) => -lens(u, 0.5, 0.6), (u) => lens(u, 0.5, 0.6))] },
+    texink: { l: 'Textured ink', tip: 'Ink with a ragged, dry edge', mode: 'stretch', make: (R) => { const a = Array.from({ length: 97 }, () => R()), b = Array.from({ length: 97 }, () => R()); return [band((u) => -lens(u, 0.45, 0.8) * (0.7 + 0.3 * a[Math.round(u * 96)]), (u) => lens(u, 0.45, 0.8) * (0.7 + 0.3 * b[Math.round(u * 96)]), 96)]; } },
+    sketchline: { l: 'Sketch line', tip: 'A few light, overlapping searching lines instead of one', mode: 'stretch', make: (R) => Array.from({ length: 5 }, (_, i) => { const v = (R() - 0.5) * 0.5, a = R() * 0.18, b = 1 - R() * 0.18, w = 0.04 + R() * 0.03, P = band((u) => v + (u - 0.5) * (R() - 0.5) * 0 - lens((u - a) / (b - a), w, 0.6), (u) => v + lens((u - a) / (b - a), w, 0.6), 40).map(([u, vv]) => [a + u * (b - a), vv]); P.op = 0.55; return P; }) },
+    // ---- markers: flat body, blunt angled ends; the shader builds darker passes on top
+    broad: { l: 'Broad marker', tip: 'A broad chisel marker: flat, angled blunt ends, a darker edge where it overlaps', mode: 'stretch', make: (R, k, ar) => { const e = 0.6 / Math.max(1, ar), body = [[e, -0.45], [1, -0.45], [1 - e, 0.45], [0, 0.45]]; body.op = 0.7; const edge = band((u) => 0.3 - 0.0, () => 0.45, 4).map(([u, v]) => [u * (1 - e), v]); edge.op = 0.35; return [body, edge]; } },
+    shader: { l: 'Marker shader', tip: 'Overlapping marker passes, each a little darker: built-up shading', mode: 'stretch', make: (R, k, ar) => [0, 1, 2].map((i) => { const a = i * 0.12, b = 1 - i * 0.05, e = 0.5 / Math.max(1, ar), v0 = -0.45 + i * 0.1, v1 = 0.45 - i * 0.05, P = [[a + e, v0], [b, v0], [b - e, v1], [a, v1]]; P.op = 0.4; return P; }) },
+    roundmarker: { l: 'Round marker', tip: 'A bold round marker: even, with soaked round ends', mode: 'stretch', make: (R, k, ar) => { const L1 = lines([[0, 0.42]], ar), L2 = lines([[0, 0.42, 0, 0.004 + 1.2 / Math.max(2, ar)], [0, 0.42, 1 - 1.2 / Math.max(2, ar), 1]], ar); L1[0].op = 0.8; L2.forEach((P) => (P.op = 0.4)); return L1.concat(L2); } },
+    // ---- foliage brushes: leaves repeated along a stem (alternating sides by the tile number)
+    leafy: { l: 'Leafy vine', tip: 'A thin stem with leaves alternating left and right', mode: 'repeat', aspect: 1.1, make: (R, k) => { const sd = k % 2 ? 1 : -1, a = sd * (0.75 + R() * 0.3); return [[[0, -0.025], [1, -0.025], [1, 0.025], [0, 0.025]], leafP(0.35, 0, 0.62, 0.22, a)]; } },
+    fern: { l: 'Fern', tip: 'Paired fern leaflets combed forward along the rib', mode: 'repeat', aspect: 0.32, make: () => [[[0, -0.03], [1, -0.03], [1, 0.03], [0, 0.03]], leafP(0.2, 0, 0.5, 0.18, -1.05, 6), leafP(0.2, 0, 0.5, 0.18, 1.05, 6)] },
+    eucalyptus: { l: 'Eucalyptus', tip: 'Round coin leaves on short stalks, alternating', mode: 'repeat', aspect: 1, make: (R, k) => { const sd = k % 2 ? 1 : -1, rr = 0.2 + R() * 0.06; return [[[0, -0.02], [1, -0.02], [1, 0.02], [0, 0.02]], [[0.48, 0], [0.52, 0], [0.52, sd * 0.2], [0.48, sd * 0.2]], blob(0.5, sd * (0.2 + rr), rr, rr * 0.95, 14)]; } },
+    ivy: { l: 'Ivy', tip: 'Three-lobed ivy leaves along a trailing stem', mode: 'repeat', aspect: 1.2, make: (R, k) => { const sd = k % 2 ? 1 : -1, cu = 0.5, cv = sd * 0.22; return [[[0, -0.025], [1, -0.025], [1, 0.025], [0, 0.025]], leafP(cu, cv, 0.3, 0.32, sd * 1.57), leafP(cu, cv, 0.24, 0.3, sd * 1.57 - 0.9), leafP(cu, cv, 0.24, 0.3, sd * 1.57 + 0.9)]; } },
+    grass: { l: 'Grass', tip: 'Blades of grass springing up from the line', mode: 'repeat', aspect: 0.6, make: (R) => Array.from({ length: 4 }, () => { const u = R(), h = 0.5 + R() * 0.5, lean = (R() - 0.5) * 0.5, w = 0.04 + R() * 0.03; return [[u - w, 0.5], [u + w, 0.5], [u + lean + 0.005, 0.5 - h], [u + lean - 0.005, 0.5 - h]]; }) },
+    // ---- effects
+    grunge: { l: 'Grunge', tip: 'Rough ink blots and specks', mode: 'repeat', aspect: 1.3, make: (R) => Array.from({ length: 7 }, () => { const r0 = 0.02 + Math.pow(R(), 2) * 0.16; return Array.from({ length: 9 }, (_, j) => { const a = j / 9 * 6.283, rr = r0 * (0.6 + R() * 0.7); return [0.5 + (R() - 0.5) * 0.9 + Math.cos(a) * rr, (R() - 0.5) * 0.8 * 0.3 + (R() - 0.5) * 0.6 + Math.sin(a) * rr]; }); }) },
+    halftone: { l: 'Halftone', tip: 'Comic halftone dots, biggest in the middle of the band', mode: 'repeat', aspect: 0.5, make: (R, k) => [-0.38, -0.19, 0, 0.19, 0.38].map((v, i) => { const r0 = 0.11 * (1 - Math.abs(v) * 1.6) + 0.015; return blob(0.5 + (k % 2 ? 0 : 0), v, r0, r0, 10); }) },
+    scallop: { l: 'Scallops', tip: 'A row of half-round scallops: a decorative trim', mode: 'repeat', aspect: 1, make: () => [band((u) => 0.5 - Math.sin(Math.PI * u) * 0.95, () => 0.5, 20)] },
+  };
+  function artStroke(W, i, sp) {
+    const PR = (PRESSURE[sp.pressure] || PRESSURE.shape).f, A = ARTS[sp.art] || ARTS.inktaper, wid = (sp.b || 6) * (sp.size || 1), L = W.L, S = W.S, R = rng((sp.seed || 1) * 31 + i * 17 + 5), wob = noise((sp.seed || 1) + i * 9);
+    const at = (s) => { const f = Math.max(0, Math.min(S.length - 1, s / L * (S.length - 1))), j = Math.floor(f), t = f - j, a = S[j], b = S[Math.min(S.length - 1, j + 1)]; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, a: a.a + ((((b.a - a.a) + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * t }; };
+    const map = (P, u0, ul) => 'M' + P.map(([u, v]) => { const U = u0 + u * ul, q = at(U * L), w = wid * PR(U) * (1 + 0.08 * wob(q.x * 0.05 + q.y * 0.05)); return r2(q.x - Math.sin(q.a) * v * w) + ',' + r2(q.y + Math.cos(q.a) * v * w); }).join('L') + 'Z';
+    const parts = (list) => { const by = {}; list.forEach(([P, d]) => { const o = P.op || 1; (by[o] = by[o] || []).push(d); }); return Object.keys(by).sort((a, b) => a - b).map((o) => ({ d: by[o].join(''), op: +o })); };
+    const dens = (P, per) => { const Q = P.flatMap((p, k) => { const q = P[(k + 1) % P.length], m = Math.max(1, Math.ceil(Math.abs(q[0] - p[0]) * per)); return Array.from({ length: m }, (_, z) => [p[0] + (q[0] - p[0]) * z / m, p[1] + (q[1] - p[1]) * z / m]); }); Q.op = P.op; return Q; };
+    if (A.mode !== 'repeat') return parts(A.make(R, 0, L / wid).map((P) => { const Q = dens(P, Math.max(40, L / 1.5)); return [Q, map(Q, 0, 1)]; }));
+    const tl = wid * (A.aspect || 1), n = Math.max(1, Math.round(L / tl)), ul = 1 / n, fill = (P) => P.flatMap((p, k) => { const q = P[(k + 1) % P.length], m = Math.max(1, Math.ceil(Math.abs(q[0] - p[0]) * 12)); return Array.from({ length: m }, (_, z) => [p[0] + (q[0] - p[0]) * z / m, p[1] + (q[1] - p[1]) * z / m]); });
+    const all = []; for (let k = 0; k < n; k++) A.make(R, k, 1).forEach((P) => { const Q = fill(P); Q.op = P.op; all.push([Q, map(Q, k * ul, ul)]); }); return parts(all);
+  }
+  // ---- BRUSH PARTS (2026-12-26, the user): shape, texture, pressure & size, technique, medium / ink, deposition are separate;
+  // a named brush (TYPES) is only a preset that fills some of them. spec keys: art|tipK (shape), texture, pressure, size, technique, medium, deposit.
+  const PRESSURE = {   // width along the stroke, U = 0 start … 1 end
+    shape: { l: 'As the shape draws it', f: () => 1 }, even: { l: 'Even', f: () => 1 },
+    taper: { l: 'Taper both ends', f: (U) => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, U))), 0.45) },
+    press: { l: 'Press then lift', f: (U) => Math.min(1, U * 8) * (1 - 0.75 * U) + 0.1 },
+    lift: { l: 'Light then press', f: (U) => 0.3 + 0.7 * Math.pow(U, 0.7) },
+    swell: { l: 'Swell in the middle', f: (U) => 0.45 + 0.55 * Math.sin(Math.PI * U) },
+    pulse: { l: 'Pulsing hand', f: (U) => 0.72 + 0.28 * Math.sin(U * 22) },
+  };
+  const TEXTURE = {   // grain inside the mark (a mask made of noise; same seed → same grain)
+    none: { l: 'None (solid)' }, paper: { l: 'Paper grain', bf: '0.9', k: 1.6, o: 1 }, dry: { l: 'Dry streaks', bf: '0.04 0.9', k: 2.2, o: 2 },
+    speckle: { l: 'Speckle', bf: '1.8', k: 3, o: 1 }, canvas: { l: 'Canvas weave', bf: '0.35 0.35', k: 1.4, o: 2 }, chalky: { l: 'Chalky', bf: '0.6', k: 2.6, o: 3 },
+  };
+  const TECHNIQUE = {   // how the hand moves along each line
+    single: { l: 'One clean pass' }, passes: { l: 'Two passes' }, sketchy: { l: 'Sketchy (searching passes)' }, scribble: { l: 'Scribble along the line' },
+    broken: { l: 'Broken (lifts now and then)' }, hatch: { l: 'Hatch across the line' },
+  };
+  const DEPOSIT = {   // how the material lands on the paper
+    solid: { l: 'Solid, covers' }, glaze: { l: 'Glaze (see-through, builds darker)' }, pooled: { l: 'Pooled edge (dries darker at the rim)' },
+    dryskip: { l: 'Dry skip (misses the paper’s low spots)' }, spray: { l: 'Spray (soft, fades at the edges)' },
+  };
+  function techniqueOf(P, t, R) {   // one polyline → the lines the hand actually makes
+    if (!t || t === 'single' || P.length < 2) return [P];
+    const L = polyLen(P), W = walk(P, 1).S, off = (q, d) => [q.x - Math.sin(q.a) * d, q.y + Math.cos(q.a) * d];
+    if (t === 'passes') return [P, W.map((q, i) => off(q, 0.6 * Math.sin(i / 9 + 1)))];
+    if (t === 'sketchy') return [0, 1, 2].map((k) => { const a = Math.floor(W.length * R() * 0.12), b = W.length - Math.floor(W.length * R() * 0.12), j = (R() - 0.5) * 1.6; return W.slice(a, b).map((q, i) => off(q, j + 0.5 * Math.sin(i / 13 + k * 2))); }).filter((Q) => Q.length > 1);
+    if (t === 'scribble') { const amp = 2.2; return [W.map((q, i) => off(q, amp * Math.sin(i * 0.9)))]; }
+    if (t === 'broken') { const out = []; let cur = []; W.forEach((q) => { cur.push([q.x, q.y]); if (cur.length > 8 && R() < 0.035) { out.push(cur); cur = []; } }); if (cur.length > 1) out.push(cur); return out; }
+    if (t === 'hatch') { const out = []; for (let i = 0; i < W.length; i += 7) { const q = W[i], h = 3.4 + R() * 1.6; out.push([off(q, -h), off(q, h)].map((p, k) => [p[0] + Math.cos(q.a) * (k ? 1.2 : -1.2), p[1] + Math.sin(q.a) * (k ? 1.2 : -1.2)])); } return out; }
+    return [P];
+  }
+  const textureDefs = (gid, tex, seed) => { const T = TEXTURE[tex]; if (!T || !T.bf) return ''; return `<filter id="${gid}t" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="${T.bf}" numOctaves="${T.o}" seed="${(seed % 60) + 9}" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${-T.k} ${r2(T.k * 0.62 + 0.3)}" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>`; };
+  function depositWrap(svg, dep, gid, ink) {
+    if (!dep || dep === 'solid') return svg;
+    if (dep === 'glaze') return `<g opacity=".6" style="mix-blend-mode:multiply">${svg}</g>`;
+    if (dep === 'pooled') return `<g opacity=".55">${svg}</g><g fill="none" stroke="${ink}" stroke-width=".7" opacity=".7">${svg.replace(/fill="[^"]*"/g, 'fill="none"')}</g>`;
+    if (dep === 'dryskip') return `<g filter="url(#${gid}k)">${svg}</g>`;
+    if (dep === 'spray') return `<g filter="url(#${gid}b)" opacity=".85">${svg}</g>`;
+    return svg;
+  }
+  // STAMP brushes (Procreate-style: a tip picture stamped along the stroke; here the tip is a traced VECTOR shape, sp.tipD in −½…½):
+  // sp.stamp = { spacing (× dab size), jitter (across), scatter (size jitter), rot 'follow'|'fixed', angle, roundness, opacity }
+  function stampMarks(strokes, sp, gid) { const st = sp.stamp, PR = (PRESSURE[sp.pressure] || PRESSURE.even).f, base = 6 * (sp.size || 1), R = rng((sp.seed || 1) * 13 + 7); let out = '';
+    strokes.forEach((P) => { const W0 = walk(P, 0.5), S = W0.S, L = W0.L; if (!(L > 0)) return; let s0 = 0;
+      while (s0 <= L) { const f = s0 / L, q = S[Math.min(S.length - 1, Math.round(f * (S.length - 1)))], w = Math.max(0.3, base * PR(f) * (1 + (st.scatter || 0) * (R() - 0.5)));
+        const j = (st.jitter || 0) * w * (R() - 0.5) * 2, x = q.x - Math.sin(q.a) * j, y = q.y + Math.cos(q.a) * j, a = (st.rot === 'follow' ? q.a * 180 / Math.PI : 0) + (st.angle || 0);
+        out += `<use href="#${gid}tip" transform="translate(${r2(x)} ${r2(y)}) rotate(${r2(a)}) scale(${r2(w)} ${r2(w * (st.roundness || 1))})"/>`;
+        s0 += Math.max(0.35, w * (st.spacing || 0.1)); } });
+    return `<g fill="${sp.ink || '#2a1d14'}"${(st.opacity || 1) < 1 ? ` opacity="${r2(st.opacity)}"` : ''}>${out}</g>`; }
   // one stroke → outline path(s) by tip and stroke; spec: { tipK, angle (°), follow (tip turns with the stroke), taper 0..1, speedFx −1..1, wobble 0..1, size }
   function shapeStroke(W, i, sp) {
+    if (sp.art) return artStroke(W, i, sp);
     const T = TIPS[sp.tipK] || TIPS.round, ang = ((sp.angle == null ? 40 : sp.angle) * Math.PI) / 180, n = noise(sp.seed + i * 7 + 3), nw = noise(sp.seed + i * 11 + 5);
     const hd = Math.max(0, Math.min(1, sp.hold || 0)), tp = (sp.taper == null ? 0.4 : sp.taper) * (1 - 0.45 * hd), a = 1.5 + tp * 10, r = 2.5 + tp * 22, base = T.b * (sp.size || 1), fl = 0.38 * hd;
     const press = (q) => (fl + (1 - fl) * env(q, W.L, a, r)) * (0.82 + 0.18 * n(q.s / 16));   // hold: ends keep some weight, tapers shorter
-    const width = (q) => { let p = press(q); if (T.flex) p = Math.pow(p, 1.6); const sf = sp.speedFx || 0; return base * T.w(q, sp.follow ? q.a + ang : ang) * p * (1 + sf * (0.55 - 0.75 * speed(q))); };
+    const PRf = (PRESSURE[sp.pressure] || PRESSURE.shape).f, width = (q) => { let p = press(q) * PRf(q.s / (W.L || 1)); if (T.flex) p = Math.pow(p, 1.6); const sf = sp.speedFx || 0; return base * T.w(q, sp.follow ? q.a + ang : ang) * p * (1 + sf * (0.55 - 0.75 * speed(q))); };
     const wob = (q) => (sp.wobble || 0) * 1.4 * nw(q.s / 14);
     if (!T.hairs) return [{ d: outline(W.S, width, wob), op: 1 }];
     const out = [], H = T.hairs; for (let b = 0; b < H; b++) { const nh = noise(sp.seed + i * 13 + b + 1), off = (b - (H - 1) / 2) / H, dry = 0.25 + (0.75 * ((b * 37) % H)) / H;
@@ -155,11 +305,13 @@
     if (m === 'felt') { const s0 = W.S[0], s1 = W.S[W.S.length - 1], wb = (TIPS[sp.tipK] || TIPS.round).b * (sp.size || 1) * 0.5;
       return `<g style="mix-blend-mode:multiply" opacity=".55">${parts.map((p) => `<path d="${p.d}" fill="${ink}"/>`).join('')}<circle cx="${r2(s0.x)}" cy="${r2(s0.y)}" r="${r2(wb * 0.75)}" fill="${ink}" opacity=".45"/><circle cx="${r2(s1.x)}" cy="${r2(s1.y)}" r="${r2(wb * 0.7)}" fill="${ink}" opacity=".45"/></g>`; }
     if (m === 'water') return parts.map((p) => `<path d="${p.d}" fill="${ink}" opacity="${r2((0.32 + 0.22 * (sp.hold || 0)) * p.op)}" filter="url(#${gid}w)"/><path d="${p.d}" fill="none" stroke="${ink}" stroke-width=".55" stroke-linejoin="round" opacity="${r2((0.4 + 0.25 * (sp.hold || 0)) * p.op)}"/>`).join('');
+    if (m === 'air') return `<g filter="url(#${gid}b)" opacity=".8">${parts.map((p) => `<path d="${p.d}" fill="${ink}" opacity="${r2(0.85 * p.op)}"/>`).join('')}</g>`;
     if (m === 'charcoal') return `<g filter="url(#${gid}c)">${parts.map((p) => `<path d="${p.d}" fill="${ink}" opacity="${r2(0.9 * p.op)}"/>`).join('')}</g>`;
     return parts.map((p) => `<path d="${p.d}" fill="${ink}"${p.op < 1 ? ` opacity="${p.op}"` : ''}/>`).join('');
   }
   const mediaDefs = (gid, seed) => `<defs><filter id="${gid}g"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="${(seed % 50) + 1}" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.8 1.3" result="g"/><feComposite in="SourceGraphic" in2="g" operator="in"/></filter>`
     + `<filter id="${gid}w" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="3" seed="${(seed % 50) + 3}" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.6"/><feGaussianBlur stdDeviation=".45"/></filter>`
+    + `<filter id="${gid}b" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>`
     + `<filter id="${gid}c" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="${(seed % 50) + 5}" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" result="d"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.75" result="g"/><feComposite in="d" in2="g" operator="in"/></filter></defs>`;
   let uidN = 0;
   // render(strokes, type name or spec, options): spec = { tipK, medium, angle, follow, taper, speedFx, wobble, size } — options { ink, size (× on top), seed, gid }
@@ -171,9 +323,20 @@
     const hd = sp.hold || 0, tp = (sp.taper == null ? 0.4 : sp.taper) * (1 - 0.45 * hd), e0 = hd * 0.55 * (1.5 + tp * 10), e1 = hd * 0.5 * (2.5 + tp * 22);
     // weight: an inker presses harder on the outside line (it holds the shape) and lighter on details inside; with hold on, worked out from the strokes themselves
     const ow = hd > 0 ? o.outer || outerness(strokes) : null;
-    return mediaDefs(gid, seed) + strokes.map((P, i) => { const len = polyLen(P), mom = Math.min(1, Math.max(0.25, len / 55));   // momentum: a short flick carries on less than a long sweep
+    const RT = rng(seed * 7 + 3); if (sp.technique && sp.technique !== 'single') strokes = strokes.flatMap((P) => techniqueOf(P, sp.technique, RT));
+    const defs = mediaDefs(gid, seed) + (sp.texture && sp.texture !== 'none' ? `<defs>${textureDefs(gid, sp.texture, seed)}</defs>` : '') + (sp.deposit === 'dryskip' ? `<defs>${textureDefs(gid + 'x', 'dry', seed).replace(gid + 'xt', gid + 'k')}</defs>` : '');
+    const marks = sp.stamp && sp.tipD ? `<defs><path id="${gid}tip" fill-rule="evenodd" d="${sp.tipD}"/></defs>` + stampMarks(strokes, sp, gid) : strokes.map((P, i) => { const len = polyLen(P), mom = Math.min(1, Math.max(0.25, len / 55));   // momentum: a short flick carries on less than a long sweep
       if (hd > 0) P = dist(P[0], P[P.length - 1]) < 1 ? handLoop(P, hd, mom, o.keepStart) : extendEnds(P, e0 * mom, e1 * mom); const W = walk(P), s1 = ow ? Object.assign({}, sp, { size: sp.size * (0.8 + 0.45 * ow[i] * hd / 0.7) }) : sp; return paint(shapeStroke(W, i, s1), W, i, s1, gid); }).join('');
+    const tx = sp.texture && sp.texture !== 'none' ? `<g filter="url(#${gid}t)">${marks}</g>` : marks;
+    return defs + depositWrap(tx, sp.deposit, gid, ink);
   }
+  // the parts a brush is made of, for menus: [key, label] lists
+  const PARTS = { shape: () => Object.entries(ARTS).map(([k, v]) => ['art:' + k, v.l]).concat(Object.entries(TIPS).map(([k, v]) => ['tip:' + k, v.l])),
+    texture: () => Object.entries(TEXTURE).map(([k, v]) => [k, v.l]), pressure: () => Object.entries(PRESSURE).map(([k, v]) => [k, v.l]),
+    technique: () => Object.entries(TECHNIQUE).map(([k, v]) => [k, v.l]), medium: () => Object.entries(MEDIA).map(([k, v]) => [k, v.l]), deposit: () => Object.entries(DEPOSIT).map(([k, v]) => [k, v.l]) };
+  // mix({ shape: 'art:gpen' | 'tip:chisel', texture, pressure, size, technique, medium, deposit }) → a spec render() takes
+  function mix(m) { const sh = String(m.shape || 'art:inktaper').split(':'), sp = sh[0] === 'tip' ? { tipK: sh[1], taper: 0.4 } : { art: sh[1], b: 6 };
+    return Object.assign(sp, { texture: m.texture || 'none', pressure: m.pressure || 'shape', technique: m.technique || 'single', medium: m.medium || 'ink', deposit: m.deposit || 'solid', size: m.size || 1 }); }
   const polyLen = (P) => { let t = 0; for (let i = 1; i < P.length; i++) t += dist(P[i], P[i - 1]); return t; };
   // how much of each stroke lies on the picture’s outer silhouette (0 = all inside, 1 = all outside line): a coarse grid, flood-filled from the border
   function outerness(strokes) {
@@ -286,7 +449,13 @@
     + '<filter id="abdLoM" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="saturate" values="1.25" result="c"/><feTurbulence type="fractalNoise" baseFrequency=".02 .5" numOctaves="2" seed="6" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.55 1.32" result="s"/><feComposite in="c" in2="s" operator="in"/></filter>';
   // over(colour body, viewBox, style, { seed, size, corner }) → a new body: colour + lines
   function over(body, vb, style, o = {}) {
-    if (!OVER[style]) return body; const parts = outlinesOf(body, vb);
+    // a brush SPEC (an imported 'my_' brush in OVER, or a spec object passed straight in): its lines over the picture, o.ink / o.size for tone and weight
+    const OV = style && typeof style === 'object' ? { spec: style } : OVER[style]; if (!OV) return body;
+    if (OV.spec) { const parts0 = outlinesOf(body, vb), K = 200 / Math.max(vb[2], vb[3]), seed = o.seed || 1, gid = 'loS' + ++uidN;
+      if (!parts0.length) { const b = brushPicture(body, OV.spec, { vb, seed, ink: o.ink, size: o.size || 1 }); return b ? `<g transform="translate(${vb[0]} ${vb[1]}) scale(${1 / K})">${b}</g>` : body; }
+      const SP = parts0.flatMap((p) => splitCorners(p.P, o.corner || 62).map(orient)), sz = (o.size || 1) * Math.max(0.4, Math.min(1, Math.sqrt(30 / Math.max(1, SP.length))));
+      return (o.bare ? '' : body) + `<g style="mix-blend-mode:multiply"${o.opacity ? ` opacity="${o.opacity}"` : ''}>${render(SP, OV.spec, { gid, size: sz, seed, ink: o.ink || '#1d1a17' })}</g>`; }
+    const parts = outlinesOf(body, vb);
     if (!parts.length) {   // line art (nothing filled to outline): brush its drawn lines instead, with the pen that matches the style
       const t = { ink: 'tech', brush: 'brushpen', loose: 'fountain', water: 'watercolour', hold: 'felt', marker: 'pencil' }[style], K = 200 / Math.max(vb[2], vb[3]);
       const b = brushPicture(body, t, { vb, seed: o.seed || 1, ink: style === 'water' ? '#3a2416' : style === 'marker' ? '#262626' : undefined, size: style === 'water' ? 1.5 : 1.25 });
@@ -302,5 +471,5 @@
     if (style === 'marker') return defs + `<g filter="url(#abdLoM)" style="mix-blend-mode:multiply">${body}</g>` + mul(render(SP, 'pencil', { gid: k, size: 1.55 * sz, seed, grey: '#262626' }));
     return body;
   }
-  window.ABD_strokes = { DRAW, ownStrokes, toMap, simplify, flattenD, brushPicture, outlinesOf, over, OVER, noise, parse, separate, splitCorners, orient, walk, outline, render, polyD, TIPS, MEDIA, TYPES, BRUSHES };
+  window.ABD_strokes = { PARTS, mix, PRESSURE, TEXTURE, TECHNIQUE, DEPOSIT, ARTS, artStroke, DRAW, ownStrokes, toMap, simplify, flattenD, brushPicture, outlinesOf, over, OVER, noise, parse, separate, splitCorners, orient, walk, outline, render, polyD, TIPS, MEDIA, TYPES, BRUSHES };
 })();

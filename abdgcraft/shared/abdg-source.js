@@ -12,10 +12,10 @@
 (function () {
   const me = document.currentScript && document.currentScript.src, ROOT = me ? me.replace(/shared\/abdg-source\.js.*$/, '') : '../';
   const KEY = 'abdg-editor-open';
-  const ENGINE = ['border_icons.js', 'border_icons2.js', 'border_icons_lineart.js', 'border_icons_lineart2.js', 'border_icons_artist.js', 'abd-data.js', 'abd-artist.js', 'abd-geo.js',
+  const ENGINE = ['border_icons.js', 'border_icons2.js', 'border_icons_safety.js', 'border_icons_lineart.js', 'border_icons_lineart2.js', 'border_icons_artist.js', 'abd-data.js', 'abd-artist.js', 'abd-geo.js', 'abd-engrave.js',
     'abd-shapes-nature.js', 'abd-shapes-plants.js', 'abd-shapes-xmas.js', 'abd-shapes-sweets.js', 'abd-shapes-occasions.js', 'abd-shapes-paws.js', 'abd-shapes-compass.js', 'abd-shapes-dividers.js',
     'abd-shapes-fills.js', 'abd-shapes-office.js', 'abd-shapes-harvest.js', 'abd-objkit.js', 'abd-shapes-turned.js', 'abd-shapes-orbs.js', 'abd-shapes-gems.js', 'abd-shapes-wings.js', 'abd-shapes-sea.js',
-    'abd-shapes-bakery.js', 'abd-shapes-party.js', 'abd-shapes-buildings.js', 'abd-shapes-space.js', 'paintings/index.js', 'abd-shapes-painting.js', 'abd-shapes-leaves.js', 'abd-shapes-geometry.js', 'abd-presets.js', 'abd-picvary.js'];
+    'abd-shapes-bakery.js', 'abd-shapes-party.js', 'abd-shapes-festive.js', 'abd-shapes-sketch.js', 'abd-shapes-buildings.js', 'abd-shapes-space.js', 'paintings/index.js', 'abd-shapes-painting.js', 'abd-shapes-leaves.js', 'abd-shapes-geometry.js', 'abd-presets.js', 'abd-picvary.js'];
   const E = (t, a = {}, ...k) => { const e = document.createElement(t); for (const n in a) { const v = a[n]; if (v == null || v === false) continue; if (n.startsWith('on')) e[n] = v; else if (n === 'style') e.style.cssText = v; else e.setAttribute(n, v); } e.append(...k.filter((c) => c != null)); return e; };
   const r2 = (v) => Math.round(v * 100) / 100;
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -274,6 +274,12 @@
   // paintings load their shapes when first used: redraw the pieces that were waiting (and the panel's previews)
   addEventListener('abd-data-loaded', () => { if (!W()) return; let n = 0;
     pieces().forEach((p) => { if (/^painting/.test(p.abdg.rec.fam) && /loading/i.test(JSON.stringify(p.kids).slice(0, 20000))) { regen(p, false); n++; } }); if (n || P) render(); });
-  window.ABDG_source = { open, handOff, loadEngine, pieces, regen, place, fresh };
+  // a live piece's parts as editable paths (soft shadows off) or kept whole (soft shadows on): from the Layers dialog too
+  function editable(g, on) { if (!g || !g.abdg) return; g.abdg.edit = !!on; regen(g, edited(g)); render(); }
+  // any picture (kept piece, art library, clip art) into the middle of the canvas as editable layers (one group, picked)
+  function addArt(a, label) { const w = W(); if (!w || !a || !a.body) return null; const VB = w.VB, side = Math.min(VB[2], VB[3]) * 0.5, F = [VB[0] + (VB[2] - side) / 2, VB[1] + (VB[3] - side) / 2, side, side];
+    const got = ABD_vector.readArt({ vb: VB, css: a.css || '', body: wrapEdit({ vb: a.vb, body: a.body, css: a.css || '' }, F) }), d = w.doc; w.api.push();
+    const g = { t: 'g', kids: got.items, name: '🖼 ' + (label || 'Picture') }; d.items.push(g); d.defs = (d.defs || '') + (got.defs || ''); w.doc = d; try { w.api.pick([g]); } catch (e) { /* none */ } return g; }
+  window.ABDG_source = { open, handOff, loadEngine, pieces, regen, place, fresh, editable, addArt, labelOf };
   if (/geocraft\//.test(location.pathname)) { if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0); }
 })();

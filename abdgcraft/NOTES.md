@@ -546,3 +546,168 @@ Fixed by this run: blank shading paths on small paw prints in the drawing style;
 
 ## 2026-12-26 — Pre-release 2026.12.26.14.59
 - First pre-release: GitHub release (pre-release) on the private repo, a try-it copy at xoxide101.github.io/abdgcraft/, live on the main server and its mirror. README.md added. Packs, generated data and the paintings tracings are not part of it.
+
+## 2026-12-26 — Art library ⇄ ClipArtCraft, validated
+- **abdcraft/abd-artclip.js**: a picture of the art library (SQLite) as a ClipArtCraft item and back, with everything it knows: key, label, kind, set, group, subject, variant, family, original name/file, source + version, licence, master SHA-256 and size, box, paths, points, near-copy hash, search words, your tags and ★, and the drawing — as `meta.abdgart` beside the item. The item’s own fields are filled for other apps (name, category = group, form/style, tags = subject + group + set + your tags + ★, description, source, author, licence, hash, SVG, PNG).
+- Sending is **update-in-place**: a picture the server already has is changed, never copied (`known()` + `put()`). Plain clip art from anywhere comes in as new pictures of the set “From ClipArtCraft” (group, licence, source, tags, ★ kept; drawn into the 24 frame; searchable).
+- Every SVG file is written as valid XML the way the app shows it: **110 built-in pictures** (nametag, clock, coin, cart, plug, wifi, padlock, trophy…) repeat an attribute (`stroke-width` twice), which a page forgives but other apps refuse in a file — cleaned on the way out (keeps the first, as the browser does). Commas inside tags become “; ” (the server keeps tags as one comma list); the record keeps the real text.
+- **qa/artclip-check.html** (`?srv=` a TEST clip-art server): 13 checks, all PASS on a throwaway local server: all 3,379 pictures identical in every field through the item shape; SVG alone gives the drawing back; every file valid; 103 sampled (one line + one colour per group + 35 with test tags/★) sent with PNG and read back — record identical, SVG byte for byte, clip-art fields right; sending again updates (0 copies, same ids, no renames); back into a fresh database 103/103 matched, tags and ★ merged 82/82, twice = no change; plain clip art in as new searchable pictures and out/back again unchanged.
+
+## 2026-12-26 (later): pictures fixed at the source, library ⇄ ClipArtCraft buttons, before | after
+- **110 built-in pictures fixed where they are drawn** (`border_icons.js`, `border_icons2.js`): 129 shapes said `stroke` / `stroke-width` twice (the shared outline style, then their own). Browsers draw the first, so these pictures showed the shared dark .9 outline instead of their own colour or width (Wi-Fi and @ were meant blue, mistletoe stems green, the spider web finer…). Now each says it once, with the picture’s own value. `qa/dupattr-sheet.html` shows every such picture side by side (left as it was drawn, right as meant) and finds 0 now. Both database files updated in place (117 drawings, new master hashes, `built` 2026-12-26 15:17:07, stats recounted); the round-trip check finds 0 repeated attributes.
+- **Art library page** (`abdcraft/artdb.html`): **⇪ To ClipArtCraft** sends the pictures shown (up to 1,000, asks first) with their full record and a 1200 px PNG; pictures sent before are updated, not copied. **⇩ From ClipArtCraft** brings back tags and ★ given there, and can add clip art made elsewhere (found by words) as new pictures. One picture: **⇪ Send to ClipArtCraft** in its details. Uses the server ClipArtCraft is connected to and its key. Tested on a throwaway server with real clicks: 3 new, then 3 updated (0 copies); a tag + ★ given on the server came back. The tag list now shows only tags still on a picture.
+- **⇔ Before | after** in the art viewer (🔍 View it): the piece twice side by side, one zoom and pan for both; left = as saved or the same settings without the finish, right = now (B key). For deciding on a setting or a finish.
+- **Fix:** the move/dock grip no longer goes on windows that already fill the screen (it covered the viewer’s toolbar buttons).
+
+## 2026-12-26 (evening): try a finish on many, look-ups for the clip-art library
+- **⇔ Try a finish…** (Kept window): one finish tried on the ticked pieces (or all shown) at once. Each piece shows twice, before | after (before = as kept, or without any finish), with a strength slider (0 = normal). Tick the ones it suits, then **✓ Put on the ticked** (save over) or **＋ Keep ticked as new**. Double-click a pair to open it big in the viewer. Pictures and imports (not made from settings) are left out and counted.
+- **Look-ups sent with everything** (for the clip-art library’s new facets, see ClipArtCraft): `app` abdgcraft · `part` artwork (library pictures), segment, corner, centre, decoration (generated pieces) · `art` svg-bw, svg-colour, svg-picture (paintings and the photo-like artist drawings), image · `size` when a part has one (1/2/3 = s/m/l, like accents light/mid/heavy) · `stroke` the finish (pencil, watercolour…) · `set` the pack or set. The full details (recipe/maths, master hash, anchors…) stay in the app’s record beside the item. The round-trip check has **2g**: found by app + part + kind (67 / 30 / 6 of 103), 14/14 pass.
+- **Fix:** the move/dock grip gets its own thin strip when it would cover a window’s controls (it covered the Kept and Try a finish toolbars).
+
+## 2026-12-26 (night): View & adjust ⇄ Full editor, GEO tools in sight, everything as layers
+- **One obvious switch on both sides:** a two-part toggle at the front of the toolbar, **🔍 View & adjust | ✎ Full editor** (the one you are in is lit).
+  - In the viewer: ✎ Full editor (or E) opens the piece in GeoCraft with your current settings, even unsaved ones.
+  - In the editor: 🔍 View & adjust goes back. If you drew changes, it asks first whether to keep them as a new piece. Your unsaved viewer settings come back with you.
+  - Pieces not made from settings open as their drawing; border parts opened from ABDCraft get ◫ Quick editor in the same place.
+- **GEO column** beside the drawing tools (labelled, teal): Protractor, Compass, Ruler, Set square, Dividers, Spirograph, Curves, Stencil, Star disc. One click turns a tool on (button lit), another puts it away. They were only inside a properties panel before.
+- **Every SVG is layers:**
+  - **☰ Layers** dialog in the editor, docked right and open by default. It shows every part as a tree (▸ open a group, ▾ Open all / ▸ Fold all), with 👁 show/hide, 🔒 lock, click to pick (Shift adds), double-click to rename. A piece that just came in opens by itself.
+  - Live pieces say how many parts are kept whole (soft shadows). **✎ Make the parts editable** turns them into paths in one click (the test rose: 105 paths in 41 groups), and ◐ Soft shadows back undoes it.
+  - The Layers list in GeoCraft's own panel is a tree now too.
+
+## 2026-12-26 (late): 📚 Library in the editor, GEO tools come to the work, bold colours
+- **📚 Library** in the full editor: docked on the left, opposite Layers and Details. It opens by itself on wide screens; the bold yellow **📚 Library** button in the top bar is always there. Four tabs:
+  - **🧩 Parts:** every generator section and subject (24 sections) plus a search over all 4,754 shapes. Each part comes in as a live piece whose settings stay editable in Source.
+  - **⭐ Kept:** your kept pieces. Ones made from settings come in live.
+  - **🖼 Art:** the art library (3,379 drawings), by group or search, with a link to the full library page.
+  - **✂ Clip art:** ClipArtCraft's picker. The picture you choose comes in as editable layers.
+- **GEO tools come to the work:** turning a tool on centres it on the picked part, or on the art if it sits off it, sized to the piece. Before, the start places were made for a 1600 px canvas.
+- **Bold colours:** the tool panel's buttons are bright yellow and its main action orange (they read as switched off before). The section tabs at the top (Borders, Components, Compose, Drafting) are bold white, and the part you're in is bright yellow.
+- Tested with real clicks: protractor Sweep Fan at 60° made a 6-petal rosette; the Wreath part, an art-library drawing and the Kept list all came into the art.
+
+## 2026-12-26 (late): Festivities: holidays Jan–May, birthdays and events
+- New kit `abdcraft/abd-shapes-festive.js`, 42 families, in a new generator section **Holidays Jan–May, birthdays & events** (25 subjects, each with the new festivities plus matching art that already existed).
+- **Festivities (any occasion):** occasion × layout.
+  - Occasions: New Year’s Day, Three Kings Day, Lunar New Year, MLK Jr. Day, Groundhog Day, Valentine’s, Presidents’ Day, Mardi Gras, Pi Day, St Patrick’s, Holi, Nowruz, first day of spring, Ramadan & Eid, Passover, Easter, April Fools’, Earth Day, Arbor Day, May Day, Birthday, Wedding & anniversary, Graduation, Baby shower, Any event. Each has its own colours and motifs.
+  - Layouts: bunting garland, confetti burst, streamers, balloon bunch, rosette badge, sparkle frame, motif ring, banner.
+  - Each occasion is also its own family with the layout picked by the seed, so Make many gives variety straight away.
+- **New motif pictures for the gaps:** π, Holi colour burst, Nowruz sabzeh and goldfish bowl, crescent and star, seder plate, king cake, Mardi Gras beads, jester hat, maypole, May basket, sapling, recycle sign, lucky coin, party horn, stovepipe hat.
+- Natural drift (two slow waves from the seed), never jitter. Checked: 756 renders (6 looks × 3 seeds × 42 families) with no errors.
+
+## 2026-12-26 (night): the ways in, bolder
+- **View & adjust | Full editor switch** (both screens): taller and bolder. The side you're on is solid orange; the other side is bright yellow, so it reads as a button to press.
+- **📚 Library** button: the same size and weight, yellow with an orange edge.
+- **📐 GEO column:** wider (60 px), warm yellow with an orange edge, an orange GEO header, bigger icons and bold labels. The tool that's on is solid orange with a glow.
+
+## 2026-12-26 (night): Festivities for the whole year
+- 25 more occasions in the Festivities generator, in a new section **Holidays May–Dec & seasons**. Each subject holds the new festivities plus matching art that already existed.
+  - Occasions: Cinco de Mayo, Mother’s Day, Memorial Day, Pride, Father’s Day, Juneteenth, Canada Day, 4 July, Bastille Day, summer solstice, back to school, Labor Day, Rosh Hashanah, Oktoberfest, autumn, Día de los Muertos, Halloween, Diwali, Remembrance & Veterans Day, Thanksgiving, Hanukkah, Christmas, Kwanzaa, New Year’s Eve, winter.
+- 14 new motifs: maple leaf, apple, chili, firework, snowflake, pumpkin, acorn, necktie, pencil, beer mug, rainbow, diya lamp, Christmas tree, waving flag.
+- The kit now has 67 families (50 occasions × 8 layouts in one generator). Checked: 1,206 renders with no errors.
+
+## 2026-12-26 (night): art review: the last weak hands redrawn
+- Fist bump (face on), praying hands, handshake and two fists (side) are now drawn with the same jointed fingers as the other hands: tapered joints, nails, joint creases, and thumbs with rounded bases.
+  - **Fist bump:** one fist with a knuckle ridge, finger folds and the thumb across the front, instead of a grid of balls.
+  - **Praying hands:** palm to palm from the front, thumbs side by side, index and middle fingers to the tips.
+  - **Handshake:** the left hand’s fingers wrap over, the right hand’s thumb lies on top, its fingertips peek out below.
+  - **Two fists:** bigger, knuckles meeting.
+- Build 0 (simple shapes) keeps the old versions.
+- `abd-shapes-paws.js` now has a version stamp on every page, so browsers pick up changes.
+
+## 2026-12-26 (night): Silhouettes & line art: bold black and white
+- New kit `abdcraft/abd-shapes-sketch.js`, in a new generator section **Silhouettes & line art**. Styled after the user’s pack references (style only, our own originals).
+  - **Tree branch (silhouette):** grown, not drawn.
+    - Kinds: bare twigs, leafy, sparse, willow, blossom, berries.
+    - Forms: a branch from a corner (sweeps sideways), a sprig from the side, a small tree on a flared trunk.
+    - **White cuts** (the bold black-and-white look): grooves in the bark, a vein in each leaf (drawn with its own leaf, so leaves in front cover it), white hearts in the blossom.
+    - One ink by default, or natural colours.
+  - **Plumeria (line art):** five broad pinwheel petals, each tucked over the next all the way round (the first tucks over the last, by a wedge clip); creases, a throat, 1–5 flowers, veined leaves, buds. Bold, medium or fine ink, or colour (white, pink, sunset, red, yellow to a golden heart).
+- Gotcha: shapes merged into one path need `fill-rule="nonzero"`, or overlaps punch holes.
+
+## 2026-12-26 (night): Engraving finishes: real vector ink
+- New `abdcraft/abd-engrave.js` adds 6 finishes to every Finish menu: Engraved lines, Cross-hatch, Stipple, Halftone dots, Linocut, Wavy engraving.
+- **Tone from the SVG itself, no pixels:** a hidden copy is hit-tested on a 120-cell grid (`elementsFromPoint`). Each stack of shapes is blended (fill or stroke via `isPointInFill`, gradients as their average stop, opacity up the tree).
+  - Then each picture’s tones are stretched to its own 2–97 % range, the edges are sharpened (tone + 1.4 × (tone − blur)), and an S-curve sends lights to paper and darks to ink.
+- **Marks:**
+  - Ribbon lines whose width follows the darkness and bend a little with the form; four hatch layers at rising thresholds; seeded natural stipple; a 45° halftone; linocut as white cuts in black.
+  - Plus solid black above 0.86 and an ink outline, both traced with marching squares and smoothed.
+- All output is paths (vector master). Results are cached. Roughly 250 ms per picture.
+- `abd-geo.js` gets a version stamp on every page; `abd-engrave.js` is in the editor’s engine list.
+
+## 2026-12-26 (night): Brushes as stroke shapes (the user: “a brush should be a brush stroke shape”)
+- `abd-strokes.js` has 12 stroke-shape brushes, the Illustrator art/pattern brush and Corel artistic media idea. Each is a set of closed vector shapes in unit space (u along 0→1, v across −½…½), bent along every stroke.
+  - **Stretch** (one shape over the whole stroke): ink taper, engraver’s bundle, dry brush, lino gouge, ink with spatter.
+  - **Repeat** (tiled, tile = width × aspect): hatch band, cross-hatch band, stipple, chalk, feather, rope twist, scallops.
+  - Each stroke gets its own seed. They are types `art_*`, so every pen menu that lists `TYPES` offers them.
+- The engraving finishes (whole picture) stay as finishes. Brushes act per stroke.
+- Next: read and write brush files (Illustrator art brushes and Corel artistic media are this same idea; Photoshop .abr and Procreate .brushset are stamped tips).
+
+## 2026-12-26 (night): Safety signs (ISO 7010), 321 of them
+- `abdcraft/border_icons_safety.js`, made by `qa/iso7010-import.py` from the user’s set: E safe condition, F fire, M mandatory, P prohibition and W warning signs, each named with its meaning and code ("No smoking (P002)"). One raster-only file was skipped.
+- Each sign keeps its exact drawing (its own viewBox inside the 24 box). The outer `<svg>` settings (fill-rule evenodd etc.) are kept, editor-only Inkscape/Sodipodi parts are removed, and ids get a per-sign prefix.
+- Checked: all 321 pixel-compared against the original files, each under 2% difference (worst 1.2%).
+- New generator section **Safety signs**, kept out of the general Pictures list. Standard signs always stay as drawn: own colours, flat, own lines, no backing or mix (`abd-picvary.js` STD rule). Their colours are the meaning.
+
+## 2026-12-26 (night): Floral borders as dividers (the user: “those would be line or segment”)
+- The user’s 100 Floral Border SVGs are now a divider style, **Floral border (your pack)**. It is in the Shape maker’s Divider (a Floral border pick, 0 = by the seed) and in ABDCraft’s Dividers window (a Border slider, 1–100).
+  - Each border is fitted to the line’s length and height, takes the divider colour, and fades with the Fade setting.
+- The art is purchased, so it is **server only**: `abdcraft/packs/floral-borders.js` (gitignored), made by `qa/floral-import.py`. Copies without it draw a plain rule and say so in the Dividers window.
+
+## 2026-12-26 (night): Brush parts (the user: “brush texture is one aspect, brush shape another, pressure and size another, stroke technique another, along with media/ink and the deposition material”)
+- `abd-strokes.js` now builds a brush from six separate parts. `ABD_strokes.mix({shape, texture, pressure, size, technique, medium, deposit})` gives a spec, and `PARTS` lists every choice for menus.
+  - **Shape:** any stroke shape (`art:…`) or tip (`tip:…`).
+  - **Pressure & size:** as the shape, even, taper, press-then-lift, light-then-press, swell, pulsing.
+  - **Texture:** none, paper grain, dry streaks, speckle, canvas weave, chalky.
+  - **Technique:** one pass, two passes, sketchy, scribble, broken, hatch across.
+  - **Medium / ink:** ink, graphite, felt, watercolour, charcoal, airbrush.
+  - **Deposition:** solid, glaze, pooled edge, dry skip, spray.
+- 23 more stroke shapes, from the user’s references (style only):
+  - Fixed 1–5 line ribbons.
+  - Pens: G-pen, mapping pen, soft ink, textured ink, sketch line.
+  - Markers: broad, shader, round marker.
+  - Paint: watercolour, dry gouache, airbrush.
+  - Foliage: leafy vine, fern, eucalyptus, ivy, grass.
+  - Effects: grunge, halftone.
+- Straight-sided stroke shapes get extra points along their length before bending, so markers follow curves instead of cutting across them.
+
+## 2026-12-26 (night): Scene lines (the user: “border or line could be the ones I sent, or a bookshelf with ends, dishes and plates on a mantle, candles”)
+- Four new divider styles. They work everywhere dividers do (ABDCraft Dividers window, Shape maker Divider, generator):
+  - **Scene: mountain range.** Four ridged ranges, lighter with distance, mist between them, snow on the peaks, a pine tree line on the front hill.
+  - **Scene: rocks and stones.**
+  - **Scene: bookshelf with bookends.** Books of mixed heights and tones with spine bands, a leaning book, a small stack, the plank on brackets.
+  - **Scene: mantel.** A moulded shelf with a clock or vase in the centre, and plates, candles in holders, vases and cups mirrored outwards.
+- Things get smaller towards the ends and fade like every divider. Each has its own seed, so no two are alike.
+- The user’s Mountain/Rock Borders zip (61 large watercolour PNGs) was used as a style reference only; nothing from it is stored.
+
+## 2026-12-26 (night): Procreate brushes → brush parts (the user’s 20,000-brush bundle)
+- `abdcraft/abd-procreate.js` reads `.brushset` / `.brush` files in the browser with no server. It has its own unzip (DecompressionStream), binary-plist reader and NSKeyedArchiver unarchiving.
+  - Each brush gives its name, its ~240 settings, Shape.png, Grain.png and Procreate’s preview.
+- The settings map onto the six brush parts:
+  - **Shape:** Shape.png is traced to a VECTOR tip (marching squares at 256 px, direction-free joining, even-odd fill). Brushes that use a built-in Procreate tip (Hard, Crayon, Chinese Ink, Blotch, Soft, Bleed…) get our nearest stroke shape.
+  - **Pressure:** from taper start/end and pressure→size.
+  - **Technique:** from jitter.
+  - **Deposition:** spray / pooled (wet edges) / glaze (mix vs load) / dry skip (charcoal/pastel grain).
+  - **Texture:** from the grain’s name, kept clean on smooth inking brushes.
+  - Grainy built-in tips packed tight stay solid, as Procreate draws them. Exact duplicate brushes in a set are skipped.
+- New **stamp** brushes in `abd-strokes.js` (`sp.stamp` + `sp.tipD`): the vector tip is placed along each line by spacing, pressure, jitter and size jitter, turning with the line or held at its angle. Picture stamps (bats, ghosts, flowers) come out as clean vector pictures.
+- `qa/procreate.html`: open .brushset files and see each brush (Procreate’s preview, the traced tip, our vector stroke, the parts it mapped to).
+- Checked on 5 of the user’s sets (sketch, tattoo, Halloween stamps, floral stamps, pattern); their files are never stored in the app or repo.
+
+## 2026-12-26 (late): Art library by kind, My brushes, the Procreate brush pack, brush tests
+- **Art library tabs:** Everything · Decorations · Brushes · Stamps · Segments · Corners, each with a sample and a count. The left side lists only the chosen tab’s groups. Every picture (colour or line art) is a **Decoration**. The other kinds come from `abdcraft/abd-usable.js`, drawn live by their own engines:
+  - Brushes: pens, shaped brush strokes, My brushes.
+  - Stamps: stroke shapes, repeating stamps, picture stamps.
+  - Segments: border strips plus line dividers.
+  - Corners: each strip’s matching corner, shown with a run of its strip on both sides.
+  - Search covers every kind. The details panel gives the key, kind, group, engine and where to use it.
+- **Suite bar:** gains **Library**, and the library page has the same dark top bar as the other parts.
+- **My brushes** (`abd-brushlib.js`): imported brushes are kept in the browser (IndexedDB) and added to `ABD_strokes.OVER` as `my_…`.
+  - The editor’s Finish › Lines over list shows them in a “My brushes” group, with “＋ Import brushes…” (.brushset/.brush).
+  - `ABD_strokes.over()` takes any brush spec, plus `o.ink`, `o.size`, `o.opacity` and `o.bare`.
+- **Procreate brush pack:** `qa/procreate-bulk.py` (local helper) and `qa/procreate-bulk.html` (converter) turn the whole bundle into `abdcraft/packs/procreate/<set>.json` plus `index.json`.
+  - Contents: vector tips traced at 160 px, mapped parts, 240 px WebP previews; copies across sets are skipped.
+  - The folder is gitignored and server only.
+  - In the library each set is a group under Brushes (and Stamps for picture stamps) that loads when opened, with “＋ Add to My brushes”.
+- **Tests:**
+  - `qa/brush-tests.html`: a sample page drawn by the chosen brush (frame, underline, divider, cup, shading, signature), 12 line tests, 15 sizes and every brush shape. Choose any brush or mix your own from the parts; size is zero-centred.
+  - `qa/stroke-sizes.html`: strokes over a picture at 15 sizes, 12 ink tones and 10 strengths.

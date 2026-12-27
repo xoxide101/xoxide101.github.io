@@ -83,3 +83,10 @@ html, body { background: #e7eaf0; }
 #gc-menubar .gc-btn:hover, #gc-statusbar .gc-btn:hover { background: rgba(255, 255, 255, .14); border-color: transparent; color: #fff; }
 #gc-menubar .gc-btn.pri, #gc-statusbar .gc-btn.pri { background: var(--abdg-accent); color: #fff; }
 #gc-statusbar .gc-btn.on, #gc-statusbar .gc-btn.active { background: rgba(255, 255, 255, .22); border-color: transparent; color: #fff; }
+
+/* the floating tool panel (protractor, compass…) stays dark: bright yellow buttons, the main action orange, so nothing reads as switched off */
+#gc-vtool-hud .gc-btn:not(.pri) { background: #facc15; border-color: #eab308; color: #1d2330; font-weight: 700; }
+#gc-vtool-hud .gc-btn:not(.pri):hover { background: #fde047; border-color: #fff; }
+#gc-vtool-hud .gc-btn:not(.pri) svg.gc-ic { stroke: #1d2330; }
+#gc-vtool-hud .gc-btn.pri { background: #f97316; border-color: #ea580c; color: #fff; font-weight: 700; }
+#gc-vtool-hud .gc-btn.pri:hover { background: #fb923c; }

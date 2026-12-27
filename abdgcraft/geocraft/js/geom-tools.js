@@ -2237,9 +2237,31 @@
     hudEl = origHudEl;
   }
 
+  // a tool turned on comes to the work: centred on the picked part(s), or on the art if it sits off it; sized to the piece
+  // (the start values were made for a 1600 px canvas, so on smaller art or a picked part the tools landed off to the side)
+  function fitTool(id) {
+    const W = getState(); if (!W || !W.VB) return; const T = TOOLS[id]; if (!T) return;
+    const vb = W.VB, art = { x: vb[0], y: vb[1], w: vb[2], h: vb[3] };
+    const picked = W.sel && W.sel.size && W.api && W.api.bbOf ? W.api.bbOf([...W.sel]) : null;
+    const cen = { protractor: () => [T.cx, T.cy], compass: () => [T.cx, T.cy], stardisc: () => [T.cx, T.cy], spiro: () => [T.cx, T.cy], ruler: () => [T.x + T.len / 2, T.y], setsquare: () => [T.x, T.y], mathruler: () => [T.x + T.w / 2, T.y + T.h / 2], dividers: () => [(T.ax + T.bx) / 2, (T.ay + T.by) / 2] }[id];
+    if (!cen) return; const [tx, ty] = cen(), off = !(tx >= art.x && tx <= art.x + art.w && ty >= art.y && ty <= art.y + art.h);
+    if (!picked && !off) return;   // left where you put it
+    const b = picked && picked.w + picked.h > 0 ? picked : art, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const R = Math.max(Math.min(art.w, art.h) * 0.22, Math.max(b.w, b.h) * 0.6), r2n = (v) => Math.round(v * 10) / 10;
+    if (id === 'protractor') Object.assign(T, { cx: r2n(cx), cy: r2n(cy), r: r2n(R), rayLen: r2n(R * 1.15) });
+    else if (id === 'compass') Object.assign(T, { cx: r2n(cx), cy: r2n(cy), r: r2n(R * 0.8) });
+    else if (id === 'stardisc') Object.assign(T, { cx: r2n(cx), cy: r2n(cy), r: r2n(R * 0.85) });
+    else if (id === 'spiro') { const k = R / (T.rx || 340); Object.assign(T, { cx: r2n(cx), cy: r2n(cy), rx: r2n(R), ry: r2n((T.ry || 340) * k), gearR: r2n((T.gearR || 108) * k), offsetPx: r2n((T.offsetPx || 24) * k), toothPitchPx: r2n(Math.max(6, (T.toothPitchPx || 28) * k)), toothDepthPx: r2n(Math.max(3, (T.toothDepthPx || 12) * k)) }); T.trail = []; }
+    else if (id === 'ruler') { const len = Math.max(b.w, R * 2) * 1.2; Object.assign(T, { x: r2n(cx - len / 2), y: r2n(b.y + b.h + R * 0.12), len: r2n(len), h: r2n(Math.max(24, R * 0.2)) }); }
+    else if (id === 'setsquare') { const size = R * 1.3; Object.assign(T, { x: r2n(cx - size / 2), y: r2n(cy + size / 2), size: r2n(size) }); }
+    else if (id === 'mathruler') { const h = R * 2.2, w = h * 0.75; Object.assign(T, { x: r2n(cx - w / 2), y: r2n(cy - h / 2), w: r2n(w), h: r2n(h) }); }
+    else if (id === 'dividers') Object.assign(T, { ax: r2n(cx - R * 0.35), ay: r2n(cy), bx: r2n(cx + R * 0.35), by: r2n(cy) });
+  }
+
   function setTool(id) {
     stopSpiroAnim();
     TOOLS.active = (TOOLS.active === id) ? null : id;
+    if (TOOLS.active) try { fitTool(TOOLS.active); } catch (e) { /* keep its own place */ }
     bindSvgEvents();
     document.querySelectorAll('[data-vtool]').forEach((b) => {
       b.classList.toggle('pri', b.dataset.vtool === TOOLS.active);

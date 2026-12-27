@@ -4,7 +4,7 @@
  *   at the top edge = full screen.  Buttons on the grip: ◧ dock left · ❐ centre (as it opened) · ◨ dock right · ⛶ full screen.
  *   Once moved or docked the dimmed backdrop clears and lets clicks through, so the page behind stays usable beside the window.
  *   Resize from the bottom-right corner. Each window’s place is kept per kind (its name’s first word) in this browser.
- * The one editor (#abdg-editor) has its own dialogs and is left alone; small pop-ups (under 320 × 200) too. */
+ * The one editor (#abdg-editor) has its own dialogs and is left alone; small pop-ups (under 320 × 200) too, and windows that already fill the whole screen (their own bar stays clear). */
 (function () {
   'use strict';
   const KEY = 'abdg-dialog-places', TOP = 0;
@@ -38,6 +38,7 @@
 
   function enhance(d) {
     if (d.dataset.abdgDg || d.closest('#abdg-editor')) return; const r = d.getBoundingClientRect(); if (r.width < 320 || r.height < 200) return;
+    if (d.hasAttribute('data-abdg-nodock') || (r.width >= document.documentElement.clientWidth - 8 && r.height >= document.documentElement.clientHeight - 8)) return;   // already the whole window (a viewer with its own bar): nothing to move or dock, and the grip would cover its buttons
     d.dataset.abdgDg = '1';
     ['position', 'left', 'top', 'width', 'height', 'maxWidth', 'maxHeight', 'margin', 'right', 'bottom'].forEach((k) => { d.dataset['abdgDg' + k] = d.style[k] || ''; });
     if (getComputedStyle(d).position === 'static') d.style.position = 'relative';
@@ -48,6 +49,10 @@
     const grip = document.createElement('div'); grip.className = 'abdg-dg-grip';
     grip.append(B('left', '◧', 'Dock on the left half (the page stays usable beside it)'), h, B('centre', '❐', 'Back to the middle, as it opened'), B('right', '◨', 'Dock on the right half'), B('full', '⛶', 'Full screen'));
     d.prepend(grip);
+    // the grip must never sit on the window's own controls: if it would, give it a thin strip of its own above them
+    const clear = () => { if (d.dataset.abdgStrip) return; const G = grip.getBoundingClientRect(), hit = [...d.querySelectorAll('button,input,select,textarea,a,[role=button],[tabindex]')].some((el) => { if (grip.contains(el)) return false; const r = el.getBoundingClientRect(); return r.width && r.right > G.left && r.left < G.right && r.bottom > G.top && r.top < G.bottom + 2; });
+      if (hit) { const cs = getComputedStyle(d); d.dataset.abdgStrip = '1'; d.style.boxSizing = 'border-box'; d.style.paddingTop = (parseFloat(cs.paddingTop) || 0) + 22 + 'px'; } };
+    [0, 120, 500, 1500].forEach((t) => setTimeout(clear, t));   // again once the window has its contents and size
     const start = (e) => { if (e.button) return; const R = d.getBoundingClientRect(), fromGrip = e.target === h;
       if (!fromGrip && (e.clientY - R.top > 34 || isField(e.target) || e.target.closest('.abdg-dg-grip'))) return;
       e.preventDefault(); const dx = e.clientX - R.left, dy = e.clientY - R.top, sx = e.clientX, sy = e.clientY; let moved = false, edge = '';

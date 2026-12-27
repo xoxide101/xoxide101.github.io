@@ -67,12 +67,22 @@
     if (tidy(await cRead('server')) === tidy(u)) { const k = await cRead('serverKey'); if (k) h['x-craft-key'] = k; } return h;
   }
   const SENTK = 'abdcraft-sent', sent = () => { try { return JSON.parse(localStorage.getItem(SENTK) || '{}'); } catch (e) { return {}; } };
+  // the clip-art library's look-ups (facets): which app, which part, size, kind of art, the stroke (finish) and the set
+  //   kinds of art: svg-bw (black and white line art), svg-colour, svg-picture (a painting or photo-like drawing kept as SVG), image
+  const inks = (body) => new Set([...String(body).matchAll(/(?:fill|stroke|stop-color)\s*[=:]\s*["']?\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\)|[a-z]+)/gi)].map((m) => m[1].toLowerCase()).filter((c) => !/^(none|transparent|currentcolor|inherit|url|black|white|#000|#000000|#fff|#ffffff|#111|#111111|#222|#222222)$/.test(c)));
+  function facetsOf(def) {
+    const g = (def.art && def.art.gen) || {}, kind = def.kind || '', part = def.part || ({ seg: 'segment', strip: 'segment', corner: 'corner', centre: 'centre', center: 'centre' })[kind] || (g.kind && ({ strip: 'segment', corner: 'corner', centre: 'centre' })[g.kind]) || 'decoration';
+    const art = def.artKind || (/^painting/.test(g.fam || '') ? 'svg-picture' : /^(bw|line)/.test(g.mode || '') || (/line art/i.test(def.style || '') && !inks(def.art && def.art.body).size) ? 'svg-bw' : inks(def.art && def.art.body).size ? 'svg-colour' : 'svg-bw');
+    const F = { app: ['abdgcraft', ...(def.apps || [])], part, art };
+    if (def.size) F.size = String(def.size); if (g.fx && g.fx.art) F.stroke = g.fx.art; if (def.stroke) F.stroke = def.stroke; if (def.packName) F.set = def.packName;
+    return F;
+  }
   const sentOf = (d) => sent()[d.id] || (d.art && d.art.cc && d.art.cc.id ? { server: d.art.cc.server, id: d.art.cc.id, name: d.name, at: d.art.cc.at || '' } : null);   // sent from here, or brought in from there
   async function send(def) {
     const { url } = await server(), H = { ...(await headers(url)), 'content-type': 'application/json' }, art = def.art, S0 = sentOf(def);
     const rec = record(def), body = { name: def.name || 'Border art', category: def.category || 'Borders', form: def.form || 'border', style: def.style || 'line art', tags: ['abdcraft', def.kind === 'seg' ? 'strip' : def.kind, def.packName || '', ...(def.tags || [])].filter(Boolean),
       description: `ABDCraft ${def.kind === 'seg' ? 'segment strip' : def.kind === 'corner' ? 'corner (drawn for the ' + (art.for || 'tl') + ')' : 'design'}${def.packName ? ' from ' + def.packName : ''}`, source: 'ABDCraft',
-      svg: svgText(art, true), png: await pngOf(art), pngExt: 'png', meta: { abdcraft: rec } };
+      svg: svgText(art, true), png: await pngOf(art), pngExt: 'png', meta: { abdcraft: rec }, facets: facetsOf(def) };
     const again = S0 && tidy(S0.server) === tidy(url);
     let r = await fetch(url + '/api/items' + (again ? '/' + encodeURIComponent(S0.id) : ''), { method: again ? 'PATCH' : 'POST', headers: H, body: JSON.stringify(body) });
     if (again && r.status === 404) r = await fetch(url + '/api/items', { method: 'POST', headers: H, body: JSON.stringify(body) });   // deleted there: sent anew
@@ -183,5 +193,5 @@
   }
   // another clip-art server than the one ClipArtCraft uses (its address, e.g. http://192.168.1.20:8790); '' = back to ClipArtCraft's
   async function useServer(u) { SRV = null; if (!u) return null; const i = await answers(tidy(u)); if (!i) throw new Error('That clip-art server does not answer.'); return (SRV = { url: tidy(u), info: i }); }
-  window.ABD_repo = { record, send, list, bringIn, note, history, restore, open, artOfSvg, server, useServer };
+  window.ABD_repo = { record, facetsOf, send, list, bringIn, note, history, restore, open, artOfSvg, server, headers, useServer };
 })();

@@ -15,6 +15,22 @@
     { id: 'occasions', name: 'Occasions', subjects: { Christmas: ['wreath-noel', 'wreath', 'poinsettia'], Easter: ['wreath-easter', 'egg', 'tulip', 'daisy'], Wedding: ['wreath-wedding', 'rose', 'peony'],
       'Sympathy (funeral, wake)': ['wreath-sympathy', 'mum', 'camellia'], Autumn: ['wreath-autumn', 'pumpkin', 'gourd', 'botleaf', 'sunflower', 'dahlia', 'leaf1'], Spring: ['wreath-spring', 'sakura', 'cosmos'], 'Valentine’s': ['wreath-love', 'heart-st', 'hands', 'rose', 'camellia'],
       'New Year': ['list:occ-new-year'], 'Birthday': ['list:occ-birthday'], 'St Patrick’s Day': ['list:occ-st-patricks-day'], 'Hanukkah': ['list:occ-hanukkah'], 'Diwali': ['list:occ-diwali'], 'Lunar New Year': ['list:occ-lunar-new-year'], 'Thanksgiving': ['list:occ-thanksgiving'], 'Independence Day': ['list:occ-independence-day'], 'Graduation': ['list:occ-graduation'], 'Eid': ['list:occ-eid'], 'Mother’s Day': ['list:occ-mothers-day'], 'Father’s Day': ['list:occ-fathers-day'], 'Baby shower': ['list:occ-baby-shower'] } },
+    { id: 'sketch', name: 'Silhouettes & line art (bold black and white)', subjects: {
+      'Tree branches': ['branch'], 'Plumeria (line art)': ['plumeria'] } },
+    { id: 'festive', name: 'Holidays Jan–May, birthdays & events', subjects: { 'Any occasion': ['festive', 'festive-event'],
+      'New Year’s Day': ['festive-newyear', 'fest-partyhorn', 'list:occ-new-year'], 'Three Kings Day': ['festive-epiphany', 'fest-kingcake'], 'Lunar New Year': ['festive-lunar', 'fest-luckycoin', 'plantern', 'turned-chinese-lantern', 'list:occ-lunar-new-year'],
+      'Martin Luther King Jr. Day': ['festive-mlk', 'pdove', 'hand-peace-hand', 'hand-peace-simple'], 'Groundhog Day': ['festive-groundhog', 'pictures:February'], 'Valentine’s Day': ['festive-valentine', 'wreath-love', 'heart-st'], 'Presidents’ Day': ['festive-presidents', 'fest-stovepipe'],
+      'Mardi Gras': ['festive-mardigras', 'fest-kingcake', 'fest-beads', 'fest-jester'], 'Pi Day': ['festive-piday', 'fest-pi'], 'St Patrick’s Day': ['festive-stpatricks', 'pshamrock', 'pfourleaf', 'list:occ-st-patricks-day'], 'Holi': ['festive-holi', 'fest-holi'],
+      'Nowruz': ['festive-nowruz', 'fest-sabzeh', 'fest-goldfish'], 'First day of spring': ['festive-spring', 'wreath-spring'], 'Ramadan & Eid': ['festive-ramadan', 'fest-crescentstar', 'list:occ-eid'], 'Passover': ['festive-passover', 'fest-seder', 'pmatzah'],
+      'Easter': ['festive-easter', 'wreath-easter', 'egg', 'pbunny', 'pchick', 'phatching'], 'April Fools’ Day': ['festive-aprilfools', 'fest-jester'], 'Earth Day': ['festive-earthday', 'fest-recycle'], 'Arbor Day': ['festive-arborday', 'fest-sapling'], 'May Day': ['festive-mayday', 'fest-maypole', 'fest-maybasket'],
+      'Birthday': ['festive-birthday', 'list:occ-birthday'], 'Wedding & anniversary': ['festive-wedding', 'wreath-wedding'], 'Graduation': ['festive-graduation', 'list:occ-graduation'], 'Baby shower': ['festive-babyshower', 'list:occ-baby-shower'] } },
+    { id: 'festive2', name: 'Holidays May–Dec & seasons', subjects: {
+      'Cinco de Mayo': ['festive-cincodemayo'], 'Mother’s Day': ['festive-mothersday', 'list:occ-mothers-day'], 'Memorial Day': ['festive-memorialday'], 'Pride': ['festive-pride'], 'Father’s Day': ['festive-fathersday', 'list:occ-fathers-day'],
+      'Juneteenth': ['festive-juneteenth'], 'Canada Day': ['festive-canadaday'], 'Independence Day (4 July)': ['festive-july4', 'list:occ-independence-day'], 'Bastille Day': ['festive-bastille'], 'Summer solstice': ['festive-summer', 'pictures:July'],
+      'Back to school': ['festive-backtoschool', 'pictures:School'], 'Labor Day': ['festive-laborday'], 'Rosh Hashanah': ['festive-roshhashanah'], 'Oktoberfest': ['festive-oktoberfest'], 'Autumn': ['festive-autumn', 'wreath-autumn'],
+      'Día de los Muertos': ['festive-diademuertos'], 'Halloween': ['festive-halloween', 'pumpkin', 'ghost', 'list:halloween-more'], 'Diwali': ['festive-diwali', 'list:occ-diwali'], 'Remembrance & Veterans Day': ['festive-remembrance'],
+      'Thanksgiving': ['festive-thanksgiving', 'list:occ-thanksgiving'], 'Hanukkah': ['festive-hanukkah', 'list:occ-hanukkah'], 'Christmas': ['festive-christmas', 'wreath-noel', 'list:xmas-more'], 'Kwanzaa': ['festive-kwanzaa'],
+      'New Year’s Eve': ['festive-newyearseve', 'fest-partyhorn'], 'Winter': ['festive-winter', 'snowgrown', 'snow'] } },
     { id: 'harvest', name: 'Halloween & harvest', subjects: { Pumpkins: ['pumpkin', 'list:h-pumpkins'], 'Gourds & squash': ['gourd', 'list:fruit-gourds'], Ghosts: ['ghost', 'list:h-ghosts'], 'Spooky things': ['list:halloween-more'], 'October pictures': ['pictures:October'], 'November pictures': ['pictures:November'] } },
     { id: 'office', name: 'Office & computers', subjects: { Documents: ['doc', 'list:o-docs'], Folders: ['folder', 'list:o-folders'], Calendars: ['calendar', 'list:o-cal'], Computers: ['computer', 'list:o-comp'], 'Computer parts': ['device', 'list:o-dev'], 'Office pictures': ['pictures:Office', 'pictures:Tech'] } },
     { id: 'styles', name: 'Styles (fills and layouts)', subjects: { Hearts: ['heart-st', 'hands', 'list:styles-heart'], Stars: ['star-st', 'list:styles-star'], Circles: ['round-st', 'list:styles-circle'], Clouds: ['cloud-st', 'list:styles-cloud'] } },
@@ -35,6 +51,7 @@
     { id: 'buildings', name: 'Buildings & places', subjects: { 'Homes': ['building', 'list:b-homes'], 'Landmarks & towers': ['list:b-landmarks'], 'Farm & garden': ['list:b-garden'], 'Night & snow': ['list:b-night'] } },
     { id: 'sweets', name: 'Sweets & bakery', subjects: { 'Cakes & bakes': ['bakery', 'list:sw-bakes', 'list:turned-cakes'], 'Sweets & candy': ['list:sw-sweets', 'ribbon', 'wrapped'], 'Ice cream & lollies': ['list:sw-ice'] } },
     { id: 'pictures', name: 'Pictures', subjects: '@pictures' },
+    { id: 'safety', name: 'Safety signs (ISO 7010: warning, prohibition, mandatory, fire, safe condition)', subjects: '@safety' },
     { id: 'lineart', name: 'Line art (colouring pages)', subjects: '@lineart' },   // the line-art masters, by the group of the picture each was drawn from   // one subject per picture group
     { id: 'more', name: 'More shapes', subjects: '@rest' },         // every shape family no other section has
   ];
@@ -49,7 +66,7 @@
   function sections() {   // the sections in use: built-in, then yours; '@pictures' and '@rest' filled in
     const out = SECTIONS0.map((x) => ({ ...x, built: true })); MINE.forEach((m) => { if (!m || !m.id) return; const i = out.findIndex((x) => x.id === m.id); if (m.hide) { if (i >= 0) out.splice(i, 1); return; } const v = { ...m, built: false }; if (i >= 0) out[i] = v; else out.push(v); });
     const pv = window.ABD_picvary, named = new Set();
-    const LA = 'Line art: '; out.forEach((x) => { if (x.subjects === '@pictures') x.subjects = pv ? Object.fromEntries(pv.cats.filter((c) => !c.startsWith(LA)).map((c) => [c, ['pictures:' + c]])) : {};
+    const LA = 'Line art: ', SF = 'Safety sign: '; out.forEach((x) => { if (x.subjects === '@safety') x.subjects = pv ? Object.fromEntries(pv.cats.filter((c) => c.startsWith(SF)).map((c) => [c.slice(SF.length), ['pictures:' + c]])) : {}; if (x.subjects === '@pictures') x.subjects = pv ? Object.fromEntries(pv.cats.filter((c) => !c.startsWith(LA) && !c.startsWith(SF)).map((c) => [c, ['pictures:' + c]])) : {};
       if (x.subjects === '@lineart') x.subjects = pv ? Object.fromEntries(pv.cats.filter((c) => c.startsWith(LA)).map((c) => [c.slice(LA.length), ['pictures:' + c]])) : {}; });
     out.forEach((x) => { if (x.subjects && typeof x.subjects === 'object') Object.values(x.subjects).forEach((L) => [].concat(L).forEach((e) => expand(e).forEach((f) => named.add(f)))); });
     out.forEach((x) => { if (x.subjects === '@rest') { const rest = Object.keys(FAM()).filter((f) => !FAM()[f].pic && !named.has(f)); x.subjects = rest.length ? { 'Other shapes': rest } : {}; } });
@@ -283,22 +300,29 @@
   // with its own settings, look, colour mode and finish beside it, drawn again as you change them; save over it, keep as new, or open in the Shape maker
   let REAL = true;   // the viewer shows settings in their own real values (the Units choice)
   function viewKept(k, opts) { opts = opts || {}; document.querySelector('.abd-view')?.remove();
-    const g0 = JSON.parse(JSON.stringify(k.gen || {})), isDeco = (g0.kind || 'deco') === 'deco' && FAM()[g0.fam], g = JSON.parse(JSON.stringify(g0)); g.v = g.v || {};
+    const g0 = JSON.parse(JSON.stringify(k.gen || {})), isDeco = (g0.kind || 'deco') === 'deco' && FAM()[g0.fam], g = JSON.parse(JSON.stringify(opts.gen || g0)); g.v = g.v || {};   // (opts.gen: settings not saved yet, coming back from the full editor)
     let z = 1, px = 0, py = 0, art = { vb: k.vb, body: k.body, css: k.css || '' }, dirty = false;
+    // before | after: the same picture twice, side by side, sharing one zoom and pan (to decide on a setting or a finish)
+    let cmp = false, before = 'saved', art0 = { ...art }, artNo = null;
     const css = `.abd-view{position:fixed;inset:0;z-index:100000;background:#1d2027;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:1fr ${isDeco ? '300px' : '0'};font:13px system-ui,sans-serif;color:#e8e8ee}
       .abd-view .bar{grid-column:1/-1;display:flex;gap:6px;align-items:center;padding:6px 10px;background:#272b34;border-bottom:1px solid #3a3f4b;flex-wrap:wrap}.abd-view .bar b{margin-right:auto;font-weight:600}
       .abd-view button,.abd-view select{font:inherit;background:#353a46;color:#e8e8ee;border:1px solid #4a5060;border-radius:6px;padding:4px 9px;cursor:pointer}.abd-view button:hover{background:#414757}.abd-view button.go{background:#6d3df0;border-color:#6d3df0}
       .abd-view .stage{overflow:hidden;position:relative;cursor:grab;background:repeating-conic-gradient(#ffffff 0 25%,#eceef3 0 50%) 0 0/24px 24px}.abd-view .stage.dark{background:repeating-conic-gradient(#2a2e37 0 25%,#232730 0 50%) 0 0/24px 24px}.abd-view .stage.drag{cursor:grabbing}
-      .abd-view .art{position:absolute;left:50%;top:50%;transform-origin:0 0}.abd-view .side{overflow:auto;padding:8px 12px;background:#242831;border-left:1px solid #3a3f4b}
+      .abd-view .art{position:absolute;left:50%;top:50%;transform-origin:0 0;display:flex}.abd-view .art>div{position:relative;flex:1 1 0;height:100%}.abd-view .art .cap{position:absolute;left:50%;top:-22px;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:#fff;background:#000a;border-radius:4px;padding:1px 7px}.abd-view .art.cmp>div+div{border-left:2px dashed #6d3df088}.abd-view .side{overflow:auto;padding:8px 12px;background:#242831;border-left:1px solid #3a3f4b}
       .abd-view .side label{display:grid;grid-template-columns:92px 1fr 50px;gap:6px;align-items:center;margin:5px 0}.abd-view .side input[type=number]{width:50px;background:#1b1e25;color:#fff;border:1px solid #4a5060;border-radius:4px;padding:2px 3px;font:inherit}.abd-view .side small{grid-column:2/4;color:#9aa3b5!important;font-size:11px;margin-top:-4px}.abd-view .side input[type=range]{width:100%}.abd-view .side h4{margin:10px 0 4px;font-size:12px;color:#aab}.abd-view .side label,.abd-view .side span,.abd-view .side .row{color:#e8e8ee!important;opacity:1!important;font-size:13px}
       .abd-view .side .row{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;margin:5px 0}.abd-view .foot{grid-column:1/-1;padding:4px 10px;background:#272b34;border-top:1px solid #3a3f4b;color:#aab;font-size:12px}`;
     const box = E('div', { class: 'abd-view', role: 'dialog', 'aria-label': 'View ' + k.n }); box.append(E('style', {}, css));
     const stage = E('div', { class: 'stage', title: 'Wheel: zoom where the pointer is · drag: move · double-click: fit' }), holder = E('div', { class: 'art' }); stage.append(holder);
     const foot = E('div', { class: 'foot' }), zl = E('span', {}, '');
-    const size = () => { const r = stage.getBoundingClientRect(), s = Math.min(r.width, r.height) * 0.92; return Math.max(100, s); };
-    const draw = () => { const s = size() * z; holder.style.width = s + 'px'; holder.style.height = s + 'px'; holder.style.transform = `translate(${px - s / 2}px,${py - s / 2}px)`; zl.textContent = Math.round(z * 100) + ' %';
+    const size = () => { const r = stage.getBoundingClientRect(), s = Math.min(cmp ? r.width / 2 : r.width, r.height - (cmp ? 40 : 0)) * 0.92; return Math.max(100, s); };
+    const draw = () => { const s = size() * z; const w = cmp ? s * 2 : s; holder.style.width = w + 'px'; holder.style.height = s + 'px'; holder.style.transform = `translate(${px - w / 2}px,${py - s / 2}px)`; zl.textContent = Math.round(z * 100) + ' %';
       foot.textContent = `${k.n} · ${Math.round(s)} px across (it is vector: sharp at any size) · zoom ${Math.round(z * 100)} %${dirty ? ' · changed (not saved yet)' : ''}`; };
-    const paint = () => { holder.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[].concat(art.vb).join(' ')}" width="100%" height="100%">${art.css ? `<style>${art.css}</style>` : ''}${art.body}</svg>`; draw(); };
+    const svgOf = (a) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[].concat(a.vb).join(' ')}" width="100%" height="100%">${a.css ? `<style>${a.css}</style>` : ''}${a.body}</svg>`;
+    const noFin = () => { if (!g.fx || !g.fx.art) return art; if (!artNo) { try { const g2 = JSON.parse(JSON.stringify(g)); delete g2.fx.art; delete g2.fx.artAmt; const a = ABD_geo.make(g2); artNo = { vb: a.vb, body: a.body, css: a.css || '' }; } catch (e) { artNo = art; } } return artNo; };
+    const paint = () => { holder.classList.toggle('cmp', cmp);
+      if (!cmp) { holder.innerHTML = svgOf(art); draw(); return; }
+      const L = before === 'plain' ? noFin() : art0, lc = before === 'plain' ? 'Before: without the finish' : 'Before: as saved';
+      holder.innerHTML = `<div><span class="cap">${lc}</span>${svgOf(L)}</div><div><span class="cap">After: now${dirty ? ' (not saved)' : ''}</span>${svgOf(art)}</div>`; draw(); };
     const zoomAt = (f, cx, cy) => { const r = stage.getBoundingClientRect(), ox = (cx ?? r.left + r.width / 2) - r.left - r.width / 2, oy = (cy ?? r.top + r.height / 2) - r.top - r.height / 2, nz = Math.max(0.2, Math.min(40, z * f)), q = nz / z; px = ox - (ox - px) * q; py = oy - (oy - py) * q; z = nz; draw(); };
     const fit = () => { z = 1; px = 0; py = 0; draw(); };
     stage.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX, e.clientY); }, { passive: false });
@@ -307,15 +331,26 @@
     stage.addEventListener('dblclick', fit);
     let busy = 0; const redo = async () => { const my = ++busy; dirty = JSON.stringify(g) !== JSON.stringify(g0);
       if (window.ABD_paintings && /^painting/.test(g.fam)) await ABD_paintings.ensureFor(g.fam, g.v, g.seed); if (my !== busy) return;
-      try { const a = ABD_geo.make(g); art = { vb: a.vb, body: a.body, css: a.css || '' }; } catch (e) { foot.textContent = 'Could not draw it with that setting: ' + e.message; return; } paint(); };
-    const close = () => { box.remove(); removeEventListener('keydown', key, true); }, key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === '+' || e.key === '=') zoomAt(1.25); else if (e.key === '-') zoomAt(0.8); else if (e.key === '0') fit(); };
+      try { const a = ABD_geo.make(g); art = { vb: a.vb, body: a.body, css: a.css || '' }; artNo = null; } catch (e) { foot.textContent = 'Could not draw it with that setting: ' + e.message; return; } paint(); };
+    const close = () => { box.remove(); removeEventListener('keydown', key, true); }, key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === '+' || e.key === '=') zoomAt(1.25); else if (e.key === '-') zoomAt(0.8); else if ((e.key === 'b' || e.key === 'B') && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '') && box._cmp) box._cmp.click(); else if ((e.key === 'e' || e.key === 'E') && !e.ctrlKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) toFull(); else if (e.key === '0') fit(); };
     addEventListener('keydown', key, true);
-    const save = async () => { if (!isDeco) return; k.gen = JSON.parse(JSON.stringify(g)); k.vb = art.vb; k.box = art.vb; k.body = art.body; k.css = art.css; k.sig = sig(k.gen); await saveKept(); Object.assign(g0, JSON.parse(JSON.stringify(g))); dirty = false; draw(); boxes.forEach((f) => f()); dispatchEvent(new CustomEvent('abd-kept-changed')); say('Saved over “' + k.n + '”', 1); };
+    const save = async () => { if (!isDeco) return; k.gen = JSON.parse(JSON.stringify(g)); k.vb = art.vb; k.box = art.vb; k.body = art.body; k.css = art.css; k.sig = sig(k.gen); await saveKept(); Object.assign(g0, JSON.parse(JSON.stringify(g))); dirty = false; art0 = { ...art }; draw(); boxes.forEach((f) => f()); dispatchEvent(new CustomEvent('abd-kept-changed')); say('Saved over “' + k.n + '”', 1); };
     const asNew = async () => { const n = { ...k, id: 'k' + Date.now().toString(36), n: k.n + ' (changed)', gen: JSON.parse(JSON.stringify(g)), vb: art.vb, box: art.vb, body: art.body, css: art.css, t: Date.now() }; n.sig = sig(n.gen); delete n.batch; kept.unshift(n); await saveKept(); boxes.forEach((f) => f()); dispatchEvent(new CustomEvent('abd-kept-changed')); say('Kept as new: “' + n.n + '”', 1); };
-    box.append(E('div', { class: 'bar' }, E('b', {}, '🔍 ' + k.n),
+        // the two ways of working, always in sight: 🔍 View & adjust (here) ⇄ ✎ Full editor (GeoCraft: every drawing and geometry tool, layers)
+    const toFull = () => { if (!window.ABDG_editor || !ABDG_editor.openGen) { foot.textContent = 'The full editor is not on this page.'; return; } const now = JSON.parse(JSON.stringify(g)), unsaved = dirty; close();
+      if (!isDeco) { ABDG_editor.open({ name: k.n, kind: 'design', art: { vb: [].concat(art.vb), body: art.body, css: art.css || '' } }, (a) => { const n = keepArt(ABDG_editor.trim ? ABDG_editor.trim(a) : a, k.n + ' (edited)', k.gen); say(n ? `✓ Kept as “${n.n}” (All kept)` : 'Saved'); }, { back: () => viewKept(k) }); return; }
+      ABDG_editor.openGen({ ...now, label: k.n }, { back: () => viewKept(k, unsaved ? { gen: now } : {}) }); };
+    const segB = (lab, tip, on, f) => E('button', { type: 'button', title: tip, 'aria-pressed': String(on), onclick: on ? null : f, style: `height:34px;padding:0 14px;border:0;border-radius:0;font:800 13.5px system-ui;cursor:${on ? 'default' : 'pointer'};background:${on ? '#f97316' : '#facc15'};color:${on ? '#fff' : '#1d2330'}` }, lab);
+    const modes = E('div', { role: 'group', 'aria-label': 'How to work on it', style: 'display:flex;border:2px solid #ea580c;border-radius:9px;overflow:hidden;flex:none;box-shadow:0 0 0 2px rgba(250,204,21,.35)' },
+      segB('🔍 View & adjust', 'You are here: settings, look, colours, finish, before | after, big view and zoom', true),
+      segB('✎ Full editor', 'Switch to the full editor: every drawing tool, the GEO tools (protractor, compass, ruler, spirograph…) and layers; your settings come along (E)', false, toFull));
+    box.append(E('div', { class: 'bar' }, modes, E('b', {}, '🔍 ' + k.n),
       E('button', { type: 'button', title: 'Zoom out (−)', onclick: () => zoomAt(0.8) }, '−'), zl, E('button', { type: 'button', title: 'Zoom in (+)', onclick: () => zoomAt(1.25) }, '+'),
       E('button', { type: 'button', title: 'Fit the window (0, or double-click the picture)', onclick: fit }, 'Fit'), E('button', { type: 'button', title: 'Four times bigger', onclick: () => { z = 4; px = py = 0; draw(); } }, '400 %'),
       E('button', { type: 'button', title: 'Light or dark checkerboard behind it (dark line art shows on light, white or glowing art on dark)', onclick: () => stage.classList.toggle('dark') }, '◐'),
+      (() => { const bsel = E('select', { title: 'What the left side shows: the piece as it was saved, or the same settings without the art finish', style: 'display:none', onchange: () => { before = bsel.value; paint(); } }, E('option', { value: 'saved' }, 'Before: as saved'), E('option', { value: 'plain' }, 'Before: without the finish'));
+        const b = E('button', { type: 'button', 'aria-pressed': 'false', title: 'Before | after: the picture twice side by side (left = before, right = now), one zoom and pan for both, so you can decide on a setting or a finish (B)', onclick: () => { cmp = !cmp; b.setAttribute('aria-pressed', String(cmp)); b.classList.toggle('go', cmp); bsel.style.display = cmp ? '' : 'none'; px = py = 0; paint(); } }, '⇔ Before | after');
+        box._cmp = b; return E('span', { style: 'display:inline-flex;gap:4px' }, b, bsel); })(),
       ...(isDeco ? [E('button', { type: 'button', title: 'The base: every setting back to 0 and no finish, in colour (a painting shown as painted, flat look); the picture itself is kept', onclick: () => {
           const keep = window.ABD_paintings && /^painting/.test(g.fam) ? { kind: g.v.kind } : {}; g.v = Object.fromEntries(Object.entries(keep).filter(([, v]) => v != null)); delete g.fx; g.mode = 'colour'; if (/^painting/.test(g.fam)) g.look = 'flat'; build(); redo(); } }, '↺ Original')] : []),
       ...(isDeco && opts.apply ? [E('button', { type: 'button', title: 'Put back what it was when you opened it', onclick: () => { Object.keys(g).forEach((q) => delete g[q]); Object.assign(g, JSON.parse(JSON.stringify(g0))); build(); redo(); } }, '↺ Undo changes'),
@@ -381,7 +416,7 @@
         const mean = (n) => { const val = ABD_geo.valOf(spec, n); const num = typeof val === 'number' ? (Number.isInteger(val) || Math.abs(val) >= 10 ? Math.round(val) : val.toFixed(1)) : val;
           const t = String(tip || ''), m = spec[6] ? t.match(new RegExp('(?:^|[;,]\\s*)' + num + ' ([^;,]+)')) : null; return '= ' + num + (m ? ' ' + m[1].trim() : ''); };
         ctl(lab, tip || lab, () => Math.round(+g.v[key] || 0), (n) => { if (n) g.v[key] = n; else delete g.v[key]; }, mean); }); };
-    build(); if (isDeco) box.append(side); box.append(foot); document.body.append(box); requestAnimationFrame(paint); }
+    build(); if (isDeco) box.append(side); box.append(foot); document.body.append(box); requestAnimationFrame(opts.gen ? redo : paint); }
   const reopen = (k) => (k.gen.kind === 'deco' || (!k.gen.kind && FAM()[k.gen.fam]) ? openOn(k.gen.fam, k.gen) : ABD_geo.open(k.gen.kind, k.gen));
   async function unkeep(id) { kept = kept.filter((x) => x.id !== id); return saveKept(); }   // no “are you sure”: removing it says you don’t want it
   ctl('@gen.kept', () => { const box = E('div', { class: 'abd-gen', role: 'list', 'aria-label': 'Kept' }); const fill = () => {
@@ -575,6 +610,53 @@
       try { await ABD_repo.send({ id: k.id, name: k.n, kind: k.cat, art: { vb: k.vb, box: k.box, css: k.css, body: k.body, u: k.unit, for: k.for, gen: k.gen }, category: deco ? 'Decorations' : 'Borders', form: deco ? 'clip art' : 'border', style: deco ? ({ flat: 'flat colour', inked: 'inked colour', shaded: 'shaded', real: 'realistic' }[k.gen && k.gen.look] || 'colour') : 'line art', tags: ['generated', k.gen && k.gen.fam].filter(Boolean) }); k.sent = new Date().toISOString(); done++; out(`Sending to ClipArtCraft: ${done} of ${todo.length}…`); }
       catch (e) { out(`Stopped after ${done}: ${e.message}`); await saveKept(); return; } }
     await saveKept(); out(todo.length ? `✓ ${done} sent to ClipArtCraft (${list.length - todo.length} were there already).` : 'All of these are on ClipArtCraft already.'); }
+  // try a finish on many: every piece twice (before | after), tick the ones it suits, apply to those or keep them as new pieces
+  function finishTry(list) {
+    document.querySelector('.abd-ft-bg')?.remove();
+    const can = (k) => k.gen && (k.gen.kind || 'deco') === 'deco' && FAM()[k.gen.fam], L = list.filter(can), skip = list.length - L.length, LIM = 240, items = L.slice(0, LIM);
+    const FX = (window.ABD_geo && ABD_geo.finishes) ? ABD_geo.finishes() : [['none', 'None']];
+    let fin = 'watercolour', amt = 0, before = 'kept', busy = 0; const use = new Set(items.map((k) => k.id)), after = new Map();
+    const bg = E('div', { class: 'abd-ft-bg', style: 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9100;display:flex;align-items:center;justify-content:center' });
+    const win = E('div', { role: 'dialog', 'aria-label': 'Try a finish', style: 'background:#fff;border-radius:10px;width:min(1200px,97vw);height:min(820px,95vh);display:flex;flex-direction:column;font:13px system-ui;box-shadow:0 18px 50px rgba(0,0,0,.35)' });
+    const grid = E('div', { style: 'flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;padding:12px;align-content:start;background:#f6f7fb' });
+    const info = E('span', { style: 'color:#555;font-size:12px;margin-left:auto' });
+    const svgA = (a) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[].concat(a.vb).join(' ')}" width="100%" height="100%">${a.css ? `<style>${a.css}</style>` : ''}${a.body}</svg>`;
+    const genOf = (k, f) => { const g = JSON.parse(JSON.stringify(k.gen)); g.fx = g.fx || {}; if (!f || f === 'none') { delete g.fx.art; delete g.fx.artAmt; } else { g.fx.art = f; if (amt) g.fx.artAmt = Math.round(50 + amt / 2); else delete g.fx.artAmt; } if (!Object.keys(g.fx).length) delete g.fx; return g; };
+    const make = async (g) => { if (window.ABD_paintings && /^painting/.test(g.fam)) await ABD_paintings.ensureFor(g.fam, g.v, g.seed); const a = ABD_geo.make(g); return { vb: a.vb, body: a.body, css: a.css || '' }; };
+    const count = () => { info.textContent = `${use.size} of ${items.length} ticked${L.length > LIM ? ` (first ${LIM} of ${L.length} shown)` : ''}${skip ? ` · ${skip} not made from settings (pictures, imports) left out` : ''}`; };
+    const cards = items.map((k) => { const tick = E('input', { type: 'checkbox', checked: true, title: 'Use the finish on this one', style: 'width:16px;height:16px;cursor:pointer' });
+      const b = E('div', { style: 'flex:1;aspect-ratio:1;background:#fff' }), a = E('div', { style: 'flex:1;aspect-ratio:1;background:#fff;border-left:2px dashed #7c3aed55' });
+      const c = E('div', { title: `${k.n}: tick it if the finish suits it · double-click: open it big (before | after, zoom)`, style: 'background:#fff;border:2px solid #7c3aed;border-radius:8px;padding:6px;cursor:pointer' },
+        E('div', { style: 'display:flex;gap:6px;align-items:center;margin-bottom:4px;font-size:12px' }, tick, E('span', { style: 'flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, k.n)),
+        E('div', { style: 'display:flex;gap:4px' }, b, a), E('div', { style: 'display:flex;font-size:10px;color:#777' }, E('span', { style: 'flex:1;text-align:center' }, 'before'), E('span', { style: 'flex:1;text-align:center' }, 'after')));
+      const set = (on) => { on ? use.add(k.id) : use.delete(k.id); tick.checked = on; c.style.borderColor = on ? '#7c3aed' : '#d9dde7'; c.style.opacity = on ? 1 : 0.6; count(); };
+      tick.onclick = (e) => e.stopPropagation(); tick.onchange = () => set(tick.checked); c.onclick = () => set(!use.has(k.id));
+      c.ondblclick = (e) => { e.preventDefault(); const kk = { ...k, gen: genOf(k, fin), ...(after.get(k.id) || {}) }; viewKept(kk); };
+      return { k, c, b, a, set }; });
+    const paint = async () => { const my = ++busy; count();
+      for (let i = 0; i < cards.length; i++) { if (my !== busy) return; const { k, b, a } = cards[i];
+        try { const B = before === 'plain' ? await make(genOf(k, 'none')) : { vb: k.vb, body: k.body, css: k.css || '' }; b.innerHTML = svgA(B); const A = await make(genOf(k, fin)); after.set(k.id, A); a.innerHTML = svgA(A); } catch (e) { a.textContent = 'could not draw: ' + e.message; }
+        if (i % 6 === 5) { info.textContent = `drawing ${i + 1} / ${cards.length}…`; await new Promise((r) => setTimeout(r, 0)); } }
+      if (my === busy) count(); };
+    const fsel = E('select', { title: 'The finish to try on all of them', onchange: () => { fin = fsel.value; paint(); } }, ...FX.map((f) => E('option', { value: f[0], selected: f[0] === fin || null }, f[1])));
+    const aIn = E('input', { type: 'range', min: -100, max: 100, value: 0, title: 'Finish strength: 0 = its normal strength, − weaker, + stronger', style: 'width:120px' }), aOut = E('span', { style: 'width:34px;font-size:12px' }, '0');
+    aIn.oninput = () => { aOut.textContent = aIn.value; }; aIn.onchange = () => { amt = +aIn.value; paint(); }; aIn.ondblclick = () => { aIn.value = 0; aOut.textContent = '0'; amt = 0; paint(); };
+    const bsel = E('select', { title: 'What the left of each pair shows: the piece as kept, or the same piece without any finish', onchange: () => { before = bsel.value; paint(); } }, E('option', { value: 'kept' }, 'Before: as kept'), E('option', { value: 'plain' }, 'Before: without a finish'));
+    const btn = (l, t, f, pri) => E('button', { class: 'btn' + (pri ? ' pri' : ''), type: 'button', title: t, onclick: f }, l);
+    const ticked = () => cards.filter((x) => use.has(x.k.id));
+    const apply = async () => { const T = ticked(); if (!T.length) return; for (const { k } of T) { const g = genOf(k, fin), A = after.get(k.id) || await make(g); k.gen = g; k.vb = A.vb; k.box = A.vb; k.body = A.body; k.css = A.css; k.sig = sig(g); k.t = Date.now(); }
+      await saveKept(); say(`✓ ${label2()} put on ${T.length} kept piece${T.length > 1 ? 's' : ''}`); close(); };
+    const asNew = async () => { const T = ticked(); if (!T.length) return; const add = []; for (const { k } of T) { const g = genOf(k, fin), A = after.get(k.id) || await make(g); const n = { ...k, id: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: `${k.n} (${label2()})`, gen: g, vb: A.vb, box: A.vb, body: A.body, css: A.css, t: Date.now() }; delete n.batch; delete n.sent; n.sig = sig(g); add.push(n); }
+      kept.unshift(...add); if (kept.length > MAXK) kept.length = MAXK; await saveKept(); say(`✓ ${add.length} new piece${add.length > 1 ? 's' : ''} kept with ${label2()} (the others stay as they were)`); close(); };
+    const label2 = () => (FX.find((f) => f[0] === fin) || [0, fin])[1];
+    const close = () => { busy++; bg.remove(); removeEventListener('keydown', key, true); }, key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    win.append(E('div', { style: 'display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #e3e6ee;flex-wrap:wrap' }, E('b', { title: 'One finish tried on many pieces at once: before on the left of each pair, after on the right' }, '⇔ Try a finish'), fsel,
+        E('label', { style: 'display:inline-flex;gap:4px;align-items:center', title: 'Finish strength (0 = normal; double-click the slider: back to 0)' }, 'Strength', aIn, aOut), bsel,
+        btn('Tick all', 'Tick every one', () => cards.forEach((x) => x.set(true))), btn('Tick none', 'Untick all', () => cards.forEach((x) => x.set(false))),
+        btn('✓ Put on the ticked', 'Change the ticked kept pieces to this finish (save over them)', apply, 1), btn('＋ Keep ticked as new', 'Keep the ticked ones with this finish as new pieces; the originals stay as they were', asNew),
+        btn('Close', 'Close without changing anything (Esc)', () => close()), info), grid);
+    grid.append(...cards.map((x) => x.c)); if (!cards.length) grid.append(E('div', { style: 'padding:20px;color:#666' }, 'None of these is made from settings, so a finish cannot be tried on them (pictures and imports keep their own look).'));
+    bg.append(win); bg.onclick = (e) => { if (e.target === bg) close(); }; addEventListener('keydown', key, true); document.body.append(bg); paint(); }
   function keptWin(only) {
     document.querySelector('.abd-kw-bg')?.remove(); let show = only && only.length ? 'batch' : 'all'; const bg = E('div', { class: 'abd-kw-bg', style: 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9000;display:flex;align-items:center;justify-content:center' });
     const win = E('div', { role: 'dialog', 'aria-label': 'Kept', style: 'background:#fff;border-radius:10px;width:min(1100px,96vw);height:min(760px,94vh);display:flex;flex-direction:column;font:13px system-ui;box-shadow:0 18px 50px rgba(0,0,0,.35)' });
@@ -598,6 +680,7 @@
         labSel, fmtBoxes(), btn('📄 Make sheet', 'Look at a sheet of the ticked ones (or all shown) first, then save it', () => makeSheet(sel(), 'Sheet of the Kept list')),
         btn('⬇ Save sheet', 'One sheet of the ticked ones (or all shown), labelled as chosen: SVG (with every recipe inside it) and the formats ticked', async () => { const L = sel(); if (!L.length) return; await saveKept(); const d = await saveSheet(L); say(`✓ Sheet saved: ${d.join(', ')}`); }),
         btn('📦 Make pack…', 'A ZIP for sale of the ticked ones (or all shown): SVG masters, transparent PNGs, JPGs, a details file for each, a preview sheet, the recipes', () => { if (window.ABD_pack) ABD_pack.open(sel()); }, 1),
+        btn('⇔ Try a finish…', 'Try one finish on the ticked ones (or all shown): each twice, before | after, tick the ones it suits, then put it on them or keep them as new', () => finishTry(sel())),
         btn('📋 Recipes…', 'How each of these was made (the ticked ones, or all shown): look, copy, save as a file; or load and enter recipes to get pieces back for a new sheet', () => recipesWin(sel(), `Recipes: ${picked.size ? 'the ticked ones' : show === 'batch' ? 'just made' : 'everything kept'}`)),
         btn('Make again…', 'Make a piece again exactly: paste its Recipe ID (from the recipe book) or its recipe code (ABD1:…, printed on Reference sheets)', async () => { const q = prompt('Recipe ID or recipe code (ABD1:…):', ''); if (q) { info.textContent = await again(q); show = 'all'; which.value = 'all'; paint(); } }),
         btn('Open a sheet…', 'Bring the items of a sheet made here back into Kept (drawn again from the recipes inside it)', () => { const f = E('input', { type: 'file', accept: '.svg,image/svg+xml' }); f.onchange = async () => { if (!f.files[0]) return; info.textContent = await fromSheet(f.files[0]); show = 'all'; which.value = 'all'; paint(); }; f.click(); }),
@@ -661,7 +744,7 @@
       E('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, E('b', {}, title || 'Sheet'), lab, fmtBoxes(), info, save, E('button', { class: 'btn', type: 'button', title: 'Close (Esc)', onclick: shut }, 'Close')),
       kitRow(L, info), view));
     bg.onclick = (e) => { if (e.target === bg) shut(); }; bg.tabIndex = -1; bg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } }); document.body.append(bg); paint(); save.focus(); }
-  window.ABD_gen = { preview, pvSig, picked, keepPiece: (k) => keep({ ...k.gen }, true), keepArt, viewKept, fmtBoxes, saveAll, saveSheet, savePiece, makeSheet, itemOf, canon, recipeOf, sha256, sections, famsOf, sheetPic, recipeItem, label, recipes: recipesWin, enterRecipes, recipesFile, recipesText, again, codeOf, fromCode, keepWin: keptWin, sheet, fromSheet, idsOf, makeMany, keep, keepDef, unkeep, menu: menuFor, keptMenu, zoomCtl, edit: (k) => reopen(k), get kept() { return kept.slice(); }, like: likeOf };
+  window.ABD_gen = { preview, pvSig, picked, keepPiece: (k) => keep({ ...k.gen }, true), keepArt, viewKept, finishTry, fmtBoxes, saveAll, saveSheet, savePiece, makeSheet, itemOf, canon, recipeOf, sha256, sections, famsOf, sheetPic, recipeItem, label, recipes: recipesWin, enterRecipes, recipesFile, recipesText, again, codeOf, fromCode, keepWin: keptWin, sheet, fromSheet, idsOf, makeMany, keep, keepDef, unkeep, menu: menuFor, keptMenu, zoomCtl, edit: (k) => reopen(k), get kept() { return kept.slice(); }, like: likeOf };
   keptLoad = loadKept();
 
   cmd('gen.originals', { l: 'Originals', i: 'image', tip: '🖼 Every picture and shape exactly as made (no options, no variation): a preview sheet first, then the files (SVG master, PNG and JPG made from it, manifest with SHA-256), in ZIPs by category or all', run: () => { if (window.ABD_originals) ABD_originals.open(); } });

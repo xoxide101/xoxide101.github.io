@@ -1,0 +1,60 @@
+/* ABD usable parts (2026-12-26): every kind of thing the apps can USE, as one list for the Art library (and any picker):
+   Decorations live in the art database (pictures, line art); this file adds the other kinds, drawn live by their own engines:
+   Brushes (pens, shaped brush strokes, My brushes), Stamps (brush shapes: stroke shapes and picture stamps),
+   Segments (border strips and line dividers), Corners (a matching corner for every strip).
+   ABD_usable.KINDS → [{id, l, tip}];  ABD_usable.items() → [{kind, grp, key, label, tip, vb, svg, info}]  (built once, cached; 'abd-brushlib' rebuilds) */
+(function () {
+  'use strict';
+  const KINDS = [
+    { id: 'brush', l: 'Brushes', tip: 'Pens and brushes: what draws a line (tip, pressure, texture, technique, ink, deposit)' },
+    { id: 'stamp', l: 'Stamps', tip: 'Brush shapes: the mark a brush lays down, stretched along a line or stamped again and again' },
+    { id: 'segment', l: 'Segments', tip: 'Border strips (the sides of a border) and line dividers (a decorative line across a page that fades out)' },
+    { id: 'corner', l: 'Corners', tip: 'Corners that turn a strip round a bend, made to match each strip' },
+  ];
+  const r2 = (v) => Math.round(v * 100) / 100, esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const S_CURVE = Array.from({ length: 70 }, (_, i) => [14 + i * 2.6, 60 - Math.sin(i / 11) * 30]);
+  const rng = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909)) >>> 0) / 4294967296 % 1;
+  let cache = null;
+  // the brush pack converted from a Procreate bundle (packs/procreate: server only): an index of sets, each set loaded when opened
+  const PACK = { index: null, sets: {} }, packBase = () => (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
+  const ROOT = packBase();
+  async function packIndex() { if (PACK.index) return PACK.index; try { const r = await fetch(ROOT + 'packs/procreate/index.json', { cache: 'no-store' }); PACK.index = r.ok ? await r.json() : { index: [] }; } catch (e) { PACK.index = { index: [] }; } return PACK.index; }
+  async function packSet(f) { if (PACK.sets[f]) return PACK.sets[f]; const j = await (await fetch(ROOT + 'packs/procreate/' + f)).json(); PACK.sets[f] = j; cache = null; return j; }
+  function packed(out) {
+    Object.entries(PACK.sets).forEach(([f, j]) => (j.brushes || []).forEach((b, i) => { const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) { delete sp.stamp; }
+      let svg = ''; try { svg = window.ABD_strokes ? ABD_strokes.render([S_CURVE], sp, { seed: 3, gid: 'pk' + f.length + '_' + i + '_' }) : ''; } catch (e) { svg = ''; }
+      const base = { grp: 'Procreate: ' + j.set, tip: 'From the Procreate bundle, set ' + j.set + (b.b ? ' (built-in tip ' + b.b.replace(/\.(jpg|png)$/i, '') + ')' : ''), info: { Set: j.set, Pressure: sp.pressure, Technique: sp.technique, Texture: sp.texture, Deposit: sp.deposit, Medium: sp.medium, Shape: b.d ? 'traced tip (vector)' : 'stroke shape ' + (sp.art || '') }, pack: { f, i, b, spec: sp, set: j.set } };
+      out.push(Object.assign({ kind: 'brush', key: 'brush:pc:' + f + ':' + i, label: b.n, vb: [0, 0, 200, 120], svg }, base));
+      if (b.d && sp.stamp) out.push(Object.assign({ kind: 'stamp', key: 'stamp:pc:' + f + ':' + i, label: b.n, vb: [-0.55, -0.55, 1.1, 1.1], svg: `<path d="${b.d}" fill="#2a1d14" fill-rule="evenodd"/>` }, base)); }));
+  }
+  function brushes(out) {
+    const S = window.ABD_strokes; if (!S) return;
+    Object.entries(S.TYPES || {}).forEach(([k, t]) => { let svg = ''; try { svg = S.render([S_CURVE], k, { seed: 3, gid: 'u' + k }); } catch (e) { return; }
+      out.push({ kind: 'brush', grp: /^art_/.test(k) ? 'Shaped brush strokes' : 'Pens and brushes', key: 'brush:' + k, label: t.l.replace(/^Brush stroke: (.)/, (m, c) => c.toUpperCase()), tip: t.tip, vb: [0, 0, 200, 120], svg, info: { Engine: 'abd-strokes.js', Name: k, Shape: t.art ? 'stroke shape ' + t.art : t.tip ? 'tip ' + (t.tipK || '') : '', Medium: t.medium || '' } }); });
+    Object.entries(S.OVER || {}).filter(([, v]) => v.mine).forEach(([k, v]) => { let svg = ''; try { svg = S.render([S_CURVE], v.spec, { seed: 3, gid: 'u' + k }); } catch (e) { return; }
+      out.push({ kind: 'brush', grp: 'My brushes', key: 'brush:' + k, label: v.l.replace(/^🖌 /, ''), tip: v.tip, vb: [0, 0, 200, 120], svg, info: { Kept: 'in this browser only', Pressure: v.spec.pressure, Deposit: v.spec.deposit, Texture: v.spec.texture } }); });
+  }
+  function stamps(out) {
+    const S = window.ABD_strokes; if (!S) return;
+    Object.entries(S.ARTS || {}).forEach(([k, a]) => { let P; try { P = a.make(rng(7), 0, 4); } catch (e) { return; }
+      const pt = (p) => (Array.isArray(p) ? p : [p.x, p.y]), d = (P || []).map((poly) => 'M' + poly.map((p) => { const q = pt(p); return r2(8 + q[0] * 184) + ' ' + r2(60 + q[1] * 70); }).join('L') + 'Z').join('');
+      const ops = new Set((P || []).map((poly) => poly.op || 1));
+      out.push({ kind: 'stamp', grp: a.mode === 'repeat' ? 'Repeating stamps' : 'Stroke shapes (stretched)', key: 'stamp:' + k, label: a.l, tip: a.tip, vb: [0, 0, 200, 120], svg: `<path d="${d}" fill="#2a1d14" fill-rule="nonzero"${ops.size > 1 ? ' fill-opacity=".8"' : ''}/>`, info: { Engine: 'abd-strokes.js', Name: k, Mode: a.mode === 'repeat' ? 'stamped again and again along the line' : 'stretched along the whole line', Parts: (P || []).length } }); });
+    if (window.ABD_brushlib) ABD_brushlib.list().filter((b) => b.tipD).forEach((b) => out.push({ kind: 'stamp', grp: 'My picture stamps', key: 'stamp:my_' + b.id, label: b.name, tip: 'From ' + b.set + ' (kept in this browser only)', vb: [-0.55, -0.55, 1.1, 1.1], svg: `<path d="${b.tipD}" fill="#2a1d14" fill-rule="evenodd"/>`, info: { Set: b.set, Spacing: b.spec.stamp ? r2(b.spec.stamp.spacing) : '', Turns: b.spec.stamp ? b.spec.stamp.rot : '' } }));
+  }
+  function segments(out) {
+    const G = window.ABD_geo;
+    if (G) G.fams('seg').forEach((f) => { let a; try { a = G.make({ kind: 'seg', fam: f }); } catch (e) { return; }
+      out.push({ kind: 'segment', grp: 'Border strips', key: 'segment:' + f, label: f.charAt(0).toUpperCase() + f.slice(1), tip: 'A border strip: repeats along each side of a border', vb: a.vb, svg: a.body, info: { Engine: 'abd-geo.js', Family: f, Size: 'one band; joins end to end' } });
+      try { const c = G.make({ kind: 'corner', fam: 'match', seg: { fam: f, v: {} } }), U = c.vb[2], sv = a.vb, L = U * 2.2;
+        // shown in place: the corner with a short run of its strip going off to the right and downwards
+        const run = `<svg width="${L}" height="${U}" viewBox="${sv.join(' ')}" preserveAspectRatio="xMinYMid slice" overflow="hidden">${a.body}</svg>`;
+        const svgL = `<g>${c.body}</g><g transform="translate(${U} 0)">${run}</g><g transform="translate(0 ${U}) rotate(90) scale(1 -1)">${run}</g>`;
+        out.push({ kind: 'corner', grp: 'Matching corners', key: 'corner:match-' + f, label: 'Corner for ' + f.charAt(0).toUpperCase() + f.slice(1), tip: 'The strip’s rails turned round the corner, with an ornament at the bend', vb: [0, 0, U + L, U + L], svg: svgL, info: { Engine: 'abd-geo.js', Strip: f } }); } catch (e) { /* skip */ } });
+    const D = window.ABD_divart; if (D) D.STYLES.forEach(([st, l]) => { let b = ''; try { b = D.render({ st, col: '#2a1d14', taper: 60, fade: 45, pic: 'star', fl: 1, seed: 3 }, 180, 16, 'ud' + st); } catch (e) { return; }
+      out.push({ kind: 'segment', grp: 'Line dividers', key: 'segment:div-' + st, label: l, tip: 'A decorative line across a page: does not join the corners, tapers and fades into the space', vb: [-92, -30, 184, 60], svg: b, info: { Engine: 'abd-shapes-dividers.js', Style: st, Sizes: 'any length; heavy, mid or light' } }); });
+  }
+  function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
+  window.addEventListener('abd-brushlib', () => { cache = null; });
+  window.ABD_usable = { KINDS, items, esc, packIndex, packSet, get pack() { return PACK; } };
+})();

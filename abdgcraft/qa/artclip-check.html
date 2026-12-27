@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Art library ⇄ ClipArtCraft: round-trip check</title>
+<style>body{font:13px system-ui;margin:16px;color:#1d2330}h1{font-size:18px}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #d5dae3;padding:3px 8px;text-align:left;vertical-align:top}
+.ok{color:#0f766e;font-weight:700}.bad{color:#b91c1c;font-weight:700}code{background:#f1f4f8;padding:0 3px;border-radius:3px}#log{white-space:pre-wrap;font:12px ui-monospace,monospace;background:#f8fafc;border:1px solid #e2e8f0;padding:8px;max-height:300px;overflow:auto}</style></head>
+<body><h1>Art library ⇄ ClipArtCraft: round-trip check</h1>
+<p>Works on copies in memory only (your browser’s art library and tags are not touched). Server test: <code>?srv=URL of a clip-art server</code> — use a <b>test</b> server, it adds items.</p>
+<table id="res"><tr><th>Check</th><th>Result</th><th>Details</th></tr></table><div id="log"></div>
+<script src="../abdcraft/vendor/sqljs/sql-wasm.js"></script><script src="../abdcraft/abd-artclip.js"></script>
+<script>
+(async () => {
+  const C = ABD_artclip, Q = new URLSearchParams(location.search), SRV = Q.get('srv'), res = document.getElementById('res'), logEl = document.getElementById('log'), R = window.__result = { checks: [] };
+  const log = (t) => { logEl.textContent += t + '\n'; };
+  const row = (name, ok, det) => { R.checks.push({ name, ok, det }); res.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td class="${ok ? 'ok' : 'bad'}">${ok ? 'PASS' : 'FAIL'}</td><td>${det}</td></tr>`); };
+  try {
+    const SQL = await initSqlJs({ locateFile: (f) => '../abdcraft/vendor/sqljs/' + f });
+    const bytes = new Uint8Array(await (await fetch('../data/abd-art-web.sqlite', { cache: 'no-store' })).arrayBuffer());
+    const A = new SQL.Database(bytes), keys = A.exec('SELECT key FROM drawing ORDER BY id')[0].values.map((r) => r[0]);
+    // test tags and stars on a spread of pictures (copy A only)
+    A.run(`CREATE TABLE mine_tagname (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE); CREATE TABLE mine_tag (tag_id INTEGER NOT NULL, key TEXT NOT NULL, PRIMARY KEY (tag_id, key)) WITHOUT ROWID; CREATE TABLE mine_fav (key TEXT PRIMARY KEY, at TEXT);`);
+    const tagged = keys.filter((_, i) => i % 97 === 0); tagged.forEach((k, i) => { ['etsy pack 1', i % 2 ? 'corners' : 'test tag ü “quoted”'].forEach((t) => { A.run('INSERT OR IGNORE INTO mine_tagname (name) VALUES (?)', [t]); A.run('INSERT OR IGNORE INTO mine_tag SELECT id, ? FROM mine_tagname WHERE name = ?', [k, t]); }); if (i % 3 === 0) A.run("INSERT INTO mine_fav VALUES (?, datetime('now'))", [k]); });
+    log(`${keys.length} pictures; ${tagged.length} given test tags (${Math.ceil(tagged.length / 3)} starred)`);
+
+    // 1. every picture through the item shape, as the server stores it (tags as text, meta as JSON)
+    let bad = [], svgSame = 0, svgValid = 0, rawBad = [], t0 = performance.now();
+    keys.forEach((k, i) => { const b = C.item(A, k), back = JSON.parse(JSON.stringify(b)); const it = { ...back, id: 't' + i, tags: back.tags.join(', ') }; delete it.svg;
+      const rec = C.recordOf(it, b.svg), d = C.diff(C.record(A, k), rec); if (d.length) bad.push(k + ': ' + d.join(', '));
+      if (C.into24(b.svg) === C.canon(rec.svg24)) svgSame++; if (!new DOMParser().parseFromString(b.svg, 'image/svg+xml').querySelector('parsererror')) svgValid++; else if (rawBad.length < 1e4) {} if (new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + rec.svg24 + '</svg>', 'image/svg+xml').querySelector('parsererror')) rawBad.push(k); });
+    row('1. Every picture → item → record (offline)', !bad.length, `${keys.length - bad.length} / ${keys.length} identical in every field (key, label, kind, set, group, subject, variant, family, original, source, licence, master hash, box, paths, points, near-copy hash, words, your tags, ★, drawing) · ${Math.round(performance.now() - t0)} ms${bad.length ? '<br>' + bad.slice(0, 8).join('<br>') : ''}`);
+    row('1b. The SVG file alone gives back the drawing', svgSame === keys.length, `${svgSame} / ${keys.length} drawings read back from the SVG file exactly (without the record)`);
+    row('1c. Every SVG file is valid (opens in other apps)', svgValid === keys.length, `${svgValid} / ${keys.length} valid SVG files · the library’s own drawings with a repeated attribute (fixed on the way out): ${rawBad.length}${rawBad.length ? ' (' + rawBad.slice(0, 12).join(', ') + (rawBad.length > 12 ? '…' : '') + ')' : ''}`);
+    const sampleItem = C.item(A, tagged[1]); log('item fields: ' + JSON.stringify({ ...sampleItem, svg: sampleItem.svg.slice(0, 60) + '…', meta: '{abdgart: …}' }));
+
+    if (!SRV) { row('2. Through a clip-art server', false, 'skipped: add ?srv=…'); return; }
+    // 2. a sample through the server: one line and one colour picture per group + every tagged one
+    const per = new Map(); A.exec('SELECT d.key, g.name, d.kind FROM drawing d JOIN grp g ON g.id = d.grp_id ORDER BY d.id')[0].values.forEach(([k, g, kd]) => { const kk = g + '|' + kd; if (!per.has(kk)) per.set(kk, k); });
+    const sample = [...new Set([...per.values(), ...tagged])], sentHash = {}, sentId = {};
+    const png = async (svg) => { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode(); const c = document.createElement('canvas'); c.width = c.height = 480; c.getContext('2d').drawImage(img, 0, 0, 480, 480); return c.toDataURL('image/png').split(',')[1]; };
+    const have = await C.known(SRV, {}); t0 = performance.now(); let sendErr = [];
+    for (const k of sample) { const b = C.item(A, k); b.png = await png(b.svg); b.pngExt = 'png'; try { const j = await C.put(SRV, {}, b, have); sentId[k] = j.id; sentHash[k] = await C.sha256(b.svg); } catch (e) { sendErr.push(k + ': ' + e.message); } }
+    row('2a. Sent to the server', !sendErr.length, `${sample.length - sendErr.length} / ${sample.length} items made (with SVG, PNG and the record) · ${Math.round(performance.now() - t0)} ms${sendErr.length ? '<br>' + sendErr.slice(0, 5).join('<br>') : ''}`);
+    const back = await C.list(SRV, {}), mine = back.filter((it) => it.meta && it.meta.abdgart && sentId[it.meta.abdgart.key] === it.id);
+    let recBad = [], svgBad = [], fieldBad = [], entries = [];
+    for (const it of mine) { const k = it.meta.abdgart.key, svg = await C.svgOf(it); entries.push({ item: it, svg });
+      const d = C.diff(C.record(A, k), C.recordOf(it, svg)); if (d.length) recBad.push(k + ': ' + d.join(', '));
+      if (!svg || (await C.sha256(svg)) !== sentHash[k]) svgBad.push(k);
+      const tg = Array.isArray(it.tags) ? it.tags : String(it.tags).split(',').map((s) => s.trim()), r = C.record(A, k);
+      const want = { name: r.label, category: r.grp, licence: r.licence || 'Own work', form: r.kind === 'line' ? 'line art' : 'colour' }; const miss = Object.entries(want).filter(([f, v]) => it[f] !== v).map(([f]) => f);
+      [r.subject, ...r.mine.tags].map(C.tagSafe).forEach((t) => { if (!tg.includes(t)) miss.push('tag ' + t); }); if (r.mine.fav && !tg.includes('★')) miss.push('★'); if (!it.links || !it.links.png) miss.push('png');
+      if (miss.length) fieldBad.push(k + ': ' + miss.join(', ')); }
+    row('2b. Read back from the server (meta=abdgart)', mine.length === sample.length, `${mine.length} / ${sample.length} found with their record`);
+    row('2c. Record unchanged after the server', !recBad.length, `${mine.length - recBad.length} / ${mine.length} identical in every field${recBad.length ? '<br>' + recBad.slice(0, 6).join('<br>') : ''}`);
+    row('2d. SVG file unchanged (SHA-256)', !svgBad.length, `${mine.length - svgBad.length} / ${mine.length} byte for byte${svgBad.length ? '<br>' + svgBad.slice(0, 6).join(', ') : ''}`);
+    row('2e. Clip-art fields for other apps', !fieldBad.length, `name, category, form, licence, subject + your tags as tags, ★, PNG: ${mine.length - fieldBad.length} / ${mine.length} right${fieldBad.length ? '<br>' + fieldBad.slice(0, 6).join('<br>') : ''}`);
+    // 2f. sending the same pictures again changes them in place: no copies, same ids, same names
+    { const before = (await C.list(SRV, {})).length, have2 = await C.known(SRV, {}); let made = 0, moved = 0; const tags2 = {};
+      for (const k of sample.slice(0, 20)) { const b = C.item(A, k); b.tags = [...b.tags, 'sent again']; const j = await C.put(SRV, {}, b, have2); if (j.made) made++; if (j.id !== sentId[k]) moved++; tags2[k] = j; }
+      const after = await C.list(SRV, {}), renamed = after.filter((it) => it.meta.abdgart && sample.includes(it.meta.abdgart.key) && it.name !== it.meta.abdgart.label).length, upd = Object.values(tags2).filter((j) => String(j.tags).includes('sent again')).length;
+      row('2f. Sending again updates, never copies', after.length === before && !made && !moved && !renamed && upd === 20, `20 sent again: ${made} new items, ${moved} changed id, ${after.length - before} more items on the server, ${renamed} renamed, ${upd} / 20 got the change`); }
+    // 2g. the clip-art library's look-ups find them: by app + part + kind of art, and the counts add up
+    { const want = { 'svg-bw': 0, 'svg-colour': 0, 'svg-picture': 0 }; sample.forEach((k) => { want[C.item(A, k).facets.art]++; });
+      const got = {}; for (const art of Object.keys(want)) { const r = await (await fetch(SRV.replace(/\/$/, '') + '/api/items?limit=1&app=abdgcraft&part=artwork&art=' + art)).json(); got[art] = r.total; }
+      const fc = await (await fetch(SRV.replace(/\/$/, '') + '/api/facets?app=abdgcraft')).json(), parts = (fc.facets || []).filter((f) => f.name === 'part').map((f) => f.value + ' ' + f.n).join(', ');
+      const ok = Object.keys(want).every((a) => got[a] === want[a]);
+      row('2g. Found by look-up (app, part, kind of art)', ok, Object.keys(want).map((a) => `${a}: ${got[a]} found / ${want[a]} sent`).join(' · ') + (parts ? ` · parts: ${parts}` : '')); }
+    // 3. into a fresh copy of the database (no tags yet): known pictures matched, tags and stars merged
+    const B = new SQL.Database(bytes), rep = await C.bringIn(B, entries);
+    const wantMine = sample.reduce((n, k) => { const r = C.record(A, k); return n + r.mine.tags.length + (r.mine.fav ? 1 : 0); }, 0);
+    const mineSame = sample.every((k) => JSON.stringify(C.record(B, k).mine) === JSON.stringify(C.record(A, k).mine));
+    row('3. Back into the database', rep.known === mine.length && !rep.differs.length && rep.mineAdded === wantMine && mineSame, `${rep.known} matched by key, ${rep.same} identical, ${rep.differs.length} different${rep.differs.length ? ' (' + rep.differs.slice(0, 4).map((x) => x.key + ': ' + x.fields.join(',')).join('; ') + ')' : ''} · your tags and ★ merged: ${rep.mineAdded} of ${wantMine} · every picture’s tags/★ the same as before: ${mineSame ? 'yes' : 'no'}`);
+    const again = await C.bringIn(B, entries); row('3b. Bringing in twice changes nothing', again.mineAdded === 0 && !again.added.length, `second time: ${again.mineAdded} tags added, ${again.added.length} new pictures`);
+    // 4. plain clip art (made elsewhere, no record) becomes new pictures, searchable, and goes out and back again
+    const run = Date.now().toString(36), plain = [
+      { name: 'Plaintest lantern ' + run, category: 'Lights', form: 'line art', tags: ['lantern', 'glow', 'my set'], licence: 'CC0', source: 'Sketchbook', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M30 20h40v60H30z" fill="none" stroke="#222" stroke-width="4"/></svg>' },
+      { name: 'Plaintest ribbon ' + run, category: 'Decorations', form: 'colour', tags: ['ribbon', '★'], licence: 'Own work', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><ellipse cx="100" cy="50" rx="90" ry="30" fill="#d33"/></svg>' } ];
+    for (const p of plain) await C.send(SRV, {}, p);
+    const found = []; for (const p of plain) { const r = await fetch(SRV.replace(/\/+$/, '') + '/api/items?q=' + encodeURIComponent(p.name)); const j = await r.json(); const it = j.items.find((x) => x.name === p.name); if (it) found.push({ item: it, svg: await C.svgOf(it) }); }
+    const rep4 = await C.bringIn(B, found), keys4 = rep4.added, rec4 = keys4.map((k) => C.record(B, k));
+    const srch = (w) => B.exec('SELECT d.key FROM drawing d WHERE d.id IN (SELECT docid FROM drawing_fts WHERE drawing_fts MATCH ?)', [w + '*'])[0]?.values.map((r) => r[0]) || [];
+    const ok4 = keys4.length === 2 && rec4[0].grp === 'Lights' && rec4[0].licence === 'CC0' && rec4[0].source.name === 'Sketchbook' && rec4[0].mine.tags.join() === 'glow,lantern,my set' && rec4[1].mine.fav === true && /scale\(0\.12\)/.test(rec4[1].svg24) && srch('plaintest').length === 2 && srch('lantern').includes(keys4[0]);
+    row('4. Plain clip art comes in as new pictures', ok4, `${keys4.length} added (${keys4.join(', ')}) · group, licence, source, tags, ★ kept · drawn into the 24 frame · found by search: ${srch('plaintest').length}<br>${rec4.map((r) => `${r.label}: ${r.grp}, ${r.licence}, tags ${r.mine.tags.join('/')}, ★ ${r.mine.fav}`).join('<br>')}`);
+    const d5 = keys4.map((k) => { const b = C.item(B, k), it = { ...JSON.parse(JSON.stringify(b)), id: 'x' }; return C.diff(C.record(B, k), C.recordOf(it, b.svg)); }).flat();
+    row('4b. …and go out and back again unchanged', !d5.length, d5.length ? d5.join(', ') : 'identical in every field');
+  } catch (e) { row('Error', false, String(e && e.stack || e)); }
+  finally { R.done = true; }
+})();
+</script></body></html>
