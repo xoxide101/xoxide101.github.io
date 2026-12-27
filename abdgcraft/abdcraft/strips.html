@@ -85,7 +85,8 @@ footer input{width:120px;vertical-align:middle}
 </div>
 <script src="abd-shapes-rows.js?v=20261227-r2"></script>
 <script src="abd-shapes-shelves.js?v=20261227-h4"></script>
-<script src="abd-strips.js?v=20261227-k1"></script>
+<script src="abd-shapes-masonry.js?v=20261227-m1"></script>
+<script src="abd-strips.js?v=20261227-k2"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -97,7 +98,8 @@ footer input{width:120px;vertical-align:middle}
     { id: 'street', l: 'Street', styles: ['row houses', 'village', 'old town', 'night skyline', 'western', 'snowy village', 'classic', 'modern city', 'cottages', 'Victorian row'] },
     { id: 'clouds', l: 'Clouds', styles: ['soft', 'rain', 'storm'] },
     { id: 'mountains', l: 'Mountains', styles: ['misty', 'snowy peaks', 'rolling hills', 'desert mesas'] },
-    { id: 'desert', l: 'Cactus garden', styles: ['cactus garden'] }];
+    { id: 'desert', l: 'Cactus garden', styles: ['cactus garden'] },
+    { id: 'masonry', l: 'Masonry wall', styles: ['modern brick', 'reclaimed brick', 'glazed brick', 'concrete block', 'sand-lime brick', 'ledgestone', 'polygonal masonry', 'river rock', 'broken rock', 'fieldstone', 'mud / adobe', 'cob with shards', 'gabion', 'glass blocks', 'bottle wall', 'can wall'] }];
   FAMS.forEach((f) => { f.styles = f.styles.map((s, i) => Array.isArray(s) ? s : [i + 1, (i + 1) + ' ' + s]); });
   const ROWS = ['wall', 'street', 'clouds', 'mountains', 'desert'];
   // [key, label, min, start, max, tip, families]
@@ -119,8 +121,18 @@ footer input{width:120px;vertical-align:middle}
     ['age', 'Age', -100, 0, 100, '0 in the middle = as drawn; left = old (worn, moss, ivy, timber frames); right = new (crisp, flat roofs, big glass)', ['wall', 'street']],
     ['amt', 'How many', 0, 60, 100, 'How many pieces (bricks, houses, clouds, plants)', ROWS],
     ['rough', 'Rough', 0, 50, 100, 'How worn and uneven', ROWS],
-    ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed (off in black and white)', ['shelf'].concat(ROWS)]];
-  const pick = {}; FAMS.forEach((f) => { pick[f.id] = new Set(f.id === 'shelf' ? [1, 4, 6] : [1]); });
+    ['bond', 'Bond', 0, 0, 12, '0 = the material’s own; 1 running, 2 stack, 3 English, 4 Flemish, 5 common, 6 monk, 7 English garden wall, 8 Flemish garden wall, 9 header, 10 herringbone, 11 basketweave, 12 random ashlar', ['masonry']],
+    ['grout', 'Grout', 0, 0, 7, '0 = the material’s own; 1 white, 2 light grey, 3 dark grey, 4 black, 5 sand, 6 none (dry laid), 7 recessed', ['masonry']],
+    ['cond', 'Condition', 1, 1, 5, '1 complete, 2 sparse, 3 broken top, 4 old and weathered, 5 discovered', ['masonry']],
+    ['col', 'Colour', 0, 0, 14, '0 = the material’s own; 1 white, 2 cream, 3 buff yellow, 4 orange, 5 classic red, 6 dark red, 7 brown, 8 plum blue, 9 charcoal, 10 grey, 11 painted blue, 12 painted green, 13 painted pink, 14 black (stones are tinted towards it)', ['masonry']],
+    ['mix', 'Mix', 0, 0, 100, 'Other bricks mixed in (reclaimed reds, browns, buff, charcoal); cans: coloured ends', ['masonry']],
+    ['base', 'Plinth', 0, 0, 16, '0 none; a second material along the bottom third: 1 modern brick, 2 reclaimed brick, 3 glazed brick, 4 concrete block, 5 sand-lime brick, 6 ledgestone, 7 polygonal masonry, 8 river rock, 9 broken rock, 10 fieldstone, 11 mud / adobe, 12 cob with shards, 13 gabion, 14 glass blocks, 15 bottle wall, 16 can wall', ['masonry']],
+    ['cap', 'Top', 0, 0, 3, '0 none; 1 coping stone, 2 soldier course, 3 capstones', ['masonry']],
+    ['ht', 'Wall height', 20, 80, 100, 'How tall the wall stands in the strip', ['masonry']],
+    ['sz', 'Piece size', 0, 50, 100, 'Small bricks and stones … big ones', ['masonry']],
+    ['joint', 'Joint width', 0, 40, 100, 'How wide the mortar joints are', ['masonry']],
+    ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed (off in black and white)', ['shelf', 'masonry'].concat(ROWS)]];
+  const pick = {}; FAMS.forEach((f) => { pick[f.id] = new Set(f.id === 'shelf' ? [1, 4, 6] : f.id === 'masonry' ? [1, 2, 8] : [1]); });
   const val = {}; SL.forEach((s) => { val[s[0]] = s[3]; });
   let mode = 'c', list = [], bigI = null, timer;
 
@@ -136,7 +148,7 @@ footer input{width:120px;vertical-align:middle}
       `<div class="row"><span title="${s[5]}">${s[1]}</span><input type="range" data-k="${s[0]}" min="${s[2]}" max="${s[4]}" value="${val[s[0]]}" title="${s[5]}"><output>${val[s[0]]}</output></div>`).join('') || '<div style="color:#8a93a3">Pick something above to get its settings.</div>';
   }
   // a recipe: the engine, the family, only the settings that family uses, and the seed
-  function recipe(f, st, seed) { const o = {}; SL.forEach((s) => { if (s[6].includes(f)) o[s[0]] = val[s[0]]; }); if (f === 'shelf') o.theme = st; else o.style = st; return f === 'shelf' ? { eng: 'shelf', o, seed } : { eng: 'rows', fam: f, o, seed }; }
+  function recipe(f, st, seed) { const o = {}; SL.forEach((s) => { if (s[6].includes(f)) o[s[0]] = val[s[0]]; }); if (f === 'shelf') o.theme = st; else if (f === 'masonry') o.mat = st; else o.style = st; return f === 'shelf' ? { eng: 'shelf', o, seed } : f === 'masonry' ? { eng: 'masonry', o, seed } : { eng: 'rows', fam: f, o, seed }; }
   const place = { role: 'sep', width: 'full', align: 'centre' };
   function svgFor(f, st, seed, bw, uid, pl) { return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 110">${ABD_strips.draw(recipe(f, st, seed), pl, uid, bw)}</svg>`; }
   function render() {
@@ -168,7 +180,7 @@ footer input{width:120px;vertical-align:middle}
       : '<div style="color:#8a93a3">Click a strip, set where it goes, then ✓ Keep.</div>'; KEPT = L; }
   let KEPT = [];
   // open a recipe (✎ on a kept strip, or ✨ Make more like this in the library)
-  function loadRecipe(r) { const rc = r.rc, f = rc.eng === 'shelf' ? 'shelf' : rc.fam, st = rc.eng === 'shelf' ? rc.o.theme || 1 : rc.o.style || 1;
+  function loadRecipe(r) { const rc = r.rc, f = rc.eng === 'shelf' ? 'shelf' : rc.eng === 'masonry' ? 'masonry' : rc.fam, st = rc.eng === 'shelf' ? rc.o.theme || 1 : rc.eng === 'masonry' ? rc.o.mat || 1 : rc.o.style || 1;
     SL.forEach((s) => { val[s[0]] = s[3]; }); Object.keys(rc.o).forEach((k) => { if (k in val) val[k] = rc.o[k]; });
     FAMS.forEach((q) => { pick[q.id] = new Set(q.id === f ? [st] : []); }); Object.assign(place, { role: 'sep', width: 'full', align: 'centre' }, r.place || {}); setSeg();
     $('seed').value = rc.seed; $('seedO').textContent = rc.seed; $('vars').value = 4; $('varsO').textContent = 4; if (r.bw != null) { mode = r.bw ? 'bw' : 'c'; $('modes').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.m === mode)); }

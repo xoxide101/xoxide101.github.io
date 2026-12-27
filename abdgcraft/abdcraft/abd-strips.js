@@ -18,7 +18,7 @@
   const ALIGN = { left: 'left', centre: 'centre', right: 'right' };
   // draw a recipe placed in the 400 × 110 strip box
   function draw(rc, place, uid, bw) { const p = place || {}, f = WID[p.width] || 1, W = Math.round(400 * f), al = p.align || 'centre', dx = al === 'left' ? 0 : al === 'right' ? 400 - W : (400 - W) / 2;
-    const inner = rc.eng === 'shelf' ? window.ABD_shelf.render(Object.assign({}, rc.o, bw ? { wood: '#111' } : {}), rc.seed, W, 110, uid, bw) : window.ABD_rows.render(rc.fam, Object.assign({}, rc.o), rc.seed, W, 110, uid, bw);
+    const inner = rc.eng === 'masonry' ? window.ABD_masonry.render(Object.assign({}, rc.o), rc.seed, W, 110, uid, bw) : rc.eng === 'shelf' ? window.ABD_shelf.render(Object.assign({}, rc.o, bw ? { wood: '#111' } : {}), rc.seed, W, 110, uid, bw) : window.ABD_rows.render(rc.fam, Object.assign({}, rc.o), rc.seed, W, 110, uid, bw);
     return dx ? `<g transform="translate(${dx} 0)">${inner}</g>` : inner; }
   const placeText = (p) => `${ROLES[(p || {}).role] || ROLES.sep} · ${WIDL[(p || {}).width] || WIDL.full} · ${ALIGN[(p || {}).align] || ALIGN.centre}`;
   window.ABD_strips = { all, put, del, draw, placeText, WID, WIDL, ROLES, ALIGN };
