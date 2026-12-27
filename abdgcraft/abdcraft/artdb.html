@@ -152,7 +152,7 @@
   function groups() {
     if (tab === 'tests') { const PI = packIdx();
       $('groups').innerHTML = `<div class="kind on" title="What the tests show"><span>🧪 Tests & sheets</span></div>`
-        + [['mix', '🎲 Random mix from the pack', 'A random mix from across the whole pack (faint ones left out)'], ['my', '⭐ My brushes', 'The brushes and stamps kept in this browser']].map(([v, l, t]) => `<div data-ts="${v}" class="${tset === v ? 'on' : ''}" title="${t}"><span>${l}</span></div>`).join('')
+        + [['strips', '✨ Generation: strips (make, test, keep)', 'Make new strips of every kind (shelves, walls and masonry, sky, mountains and dunes, homes and towns, streets), test them side by side, keep the ones you like'], ['mix', '🎲 Random mix from the pack', 'A random mix from across the whole pack (faint ones left out)'], ['my', '⭐ My brushes', 'The brushes and stamps kept in this browser']].map(([v, l, t]) => `<div data-ts="${v}" class="${tset === v ? 'on' : ''}" title="${t}"><span>${l}</span></div>`).join('')
         + `<div class="head">Procreate bundle (${PI.length} sets)</div>` + PI.map((x) => `<div data-ts="set:${esc(x.f)}" class="${tset === 'set:' + x.f ? 'on' : ''}" title="${esc(x.name)}: ${x.n} brushes, ${x.stamps} stamps"><span>${esc(x.name)}</span><small>${x.n}</small></div>`).join('');
       return; }
     const all = db.groups(); let last = '';
@@ -168,6 +168,7 @@
   }
   function tags() { const cur = $('tagsel').value; $('tagsel').innerHTML = '<option value="">Any tag</option>' + db.tags().map(t => `<option ${t.name === cur ? 'selected' : ''}>${esc(t.name)}</option>`).join(''); }
   function show() {
+    if (tab === 'tests' && tset === 'strips') { testView('strips', true, 'strips.html?embed=1', '✨ Generation: strips'); $('cnt').textContent = ''; return; }
     if (tab === 'tests') { const q = tset === 'mix' ? 'src=mix' : tset === 'my' ? 'src=my' : 'set=' + encodeURIComponent(tset.slice(4)); testView(q, true); $('cnt').textContent = ''; return; }
     if ($('testview') && $('testview').dataset.tab) $('testview').remove();
     const t0 = performance.now(), kv = $('kind').value, isU = ukind || UK.has(kv);
@@ -317,10 +318,10 @@
     ABDG_tile.view({ svg: out, vb: [0, 0, cols * W + 40, top + rows * H + 30], label: 'Sheet: ' + title }); }
   $('grid').addEventListener('click', (e) => { const b = e.target.closest('[data-sheet]'); if (!b) return; e.stopPropagation(); const c = +$('shcols').value; try { localStorage.setItem('abd-lib-shcols', c); } catch (er) {} sheet(c); }, true);
   // —— the brush and stamp tests inside the library (the test page in the grid area; ✕ comes back)
-  function testView(q, asTab) { let f = $('testview'); if (f && !!f.dataset.tab !== !!asTab) { f.remove(); f = null; }
+  function testView(q, asTab, url, title) { const src = url || `../qa/pack-showcase.html?${q}&embed=1`, own = url ? url.replace(/[?&]embed=1/, '') : `../qa/pack-showcase.html?${q}`; let f = $('testview'); if (f && !!f.dataset.tab !== !!asTab) { f.remove(); f = null; }
     if (!f) { f = document.createElement('div'); f.id = 'testview'; if (asTab) { f.dataset.tab = 1; $('grid').innerHTML = ''; $('grid').append(f); } else document.querySelector('main').append(f); }
     if (asTab && f.dataset.q === q) return; f.dataset.q = q;
-    f.innerHTML = `<div class="tvbar"><b>🧪 Brush and stamp tests</b><a href="../qa/pack-showcase.html?${q}" target="_blank" title="Open the tests in their own tab">↗ Own tab</a><button title="Back to the library grid (Esc)">✕ Back to the library</button></div><iframe src="../qa/pack-showcase.html?${q}&embed=1" title="Brush and stamp tests"></iframe>`;
+    f.innerHTML = `<div class="tvbar"><b>${title || '🧪 Brush and stamp tests'}</b><a href="${own}" target="_blank" title="Open the tests in their own tab">↗ Own tab</a><button title="Back to the library grid (Esc)">✕ Back to the library</button></div><iframe src="${src}" title="${title || 'Brush and stamp tests'}"></iframe>`;
     const fr = f.querySelector('iframe'); fr.onload = () => { try { const cw = fr.contentDocument.getElementById('cw'); if (cw) { cw.value = Math.round(110 + (+$('tz').value - 40) * 210 / 220); cw.dispatchEvent(new Event('input')); } } catch (e) {} };
     if (asTab) { f.querySelector('button').textContent = '◂ Back to Everything'; f.querySelector('button').onclick = () => setTab('all'); } else f.querySelector('button').onclick = () => f.remove(); }
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('testview') && !document.querySelector('#abdg-viewer.on')) $('testview').remove(); });
@@ -334,6 +335,6 @@
   window.ARTDB = db;   // for the console and for Claude: ARTDB.sql('select …')
 })();
 </script>
-<script src="../shared/abdg-suite.js"></script>
+<script src="../shared/abdg-suite.js?v=20261227b"></script>
 </body>
 </html>

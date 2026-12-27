@@ -54,15 +54,18 @@ footer .sp{flex:1}
 footer input{width:120px;vertical-align:middle}
 .empty{padding:40px;text-align:center;color:#6a7486;font-size:15px}
 @media (max-width:700px){#app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}aside{max-height:42vh;border-right:0;border-bottom:1px solid #cfd6e2}header,footer{grid-column:1}}
-</style></head>
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.chips button{font-size:12px;padding:3px 7px;border-radius:12px}.chips button.on{background:#ffb347;border-color:#c86a00;font-weight:600}.embed .abdg-suite{display:none}.abdg-suite a.abdg-part:not(.on){color:#1d2330;background:#fff4dc;border-color:#d8b070}
+</style><link rel="stylesheet" href="../shared/abdg-theme.css?v=20261227b">
+</head>
 <body><div id="app">
-<header><h1 title="Make new versions of strips (shelves, walls, streets, clouds, mountains, cactus gardens), play with them, keep the ones you like">✨ Strip composer</h1><span class="sp"></span>
+<header><h1 title="Make new versions of strips (shelves, walls, streets, clouds, mountains, cactus gardens), play with them, keep the ones you like">✨ Generation · strips</h1><span class="sp"></span>
 <a href="artdb.html" title="The Art library: the baseline strips and My strips (kept) are under Segments">📚 Art library</a>
 <button id="reseed" title="New seed: every picked strip is drawn again from a new random start">🎲 New seed</button>
 <button id="reset" title="Put every slider back to its starting value">↺ Reset sliders</button></header>
 <aside>
 <h2>1 · Pick what to test</h2>
 <div class="btns"><button id="all" title="Tick every family and every style">Select all</button><button id="none" title="Untick everything">Clear selected</button></div>
+<div class="chips" id="famchips" title="One click shows one kind of strip: every style of it, nothing else"></div>
 <div id="fams"></div>
 <h2>2 · Settings</h2>
 <div class="btns" id="modes" title="Colour, black and white, or both side by side"><button data-m="c" class="on">Colour</button><button data-m="bw" title="Black and white">B&amp;W</button><button data-m="both">Both</button></div>
@@ -152,7 +155,10 @@ footer input{width:120px;vertical-align:middle}
   const val = {}; SL.forEach((s) => { val[s[0]] = s[3]; });
   let mode = 'c', list = [], bigI = null, timer;
 
-  function drawFams() {
+  // one-click family buttons at the top (the long list below holds every style)
+  const CHIP = { shelf: '📚 Shelves', wall: '🧱 Walls', street: '🏘 Streets', clouds: '☁ Clouds', mountains: '⛰ Mountains', desert: '🌵 Cactus', masonry: '🧱 Masonry', sky: '🌤 Sky', peaks: '🏔 Mountains and hills', dunes: '🏜 Dunes', town: '🏡 Homes and towns' };
+  function drawChips() { $('famchips').innerHTML = FAMS.map((f) => { const on = pick[f.id].size > 0 && FAMS.every((g) => g === f || !pick[g.id].size); return `<button data-chip="${f.id}" class="${on ? 'on' : ''}" title="Show every style of ${f.l} (${f.styles.length}), nothing else">${CHIP[f.id] || f.l}</button>`; }).join(''); }
+  function drawFams() { if ($('famchips')) drawChips();
     $('fams').innerHTML = FAMS.map((f) => { const n = pick[f.id].size;
       return `<div class="fam"><label title="Tick or untick every style of ${f.l}"><input type="checkbox" data-f="${f.id}" ${n === f.styles.length ? 'checked' : ''}>${f.l} <small style="color:#8a93a3;font-weight:400">${n}/${f.styles.length}</small></label>
       <div class="st">${f.styles.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-f="${f.id}" data-s="${k}" ${pick[f.id].has(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>`; }).join('');
@@ -208,6 +214,8 @@ footer input{width:120px;vertical-align:middle}
   function closeBig() { bigI = null; $('big').style.display = 'none'; }
   const soon = () => { clearTimeout(timer); timer = setTimeout(render, 60); };
 
+  $('famchips').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (!b) return; const f = FAMS.find((q) => q.id === b.dataset.chip);
+    FAMS.forEach((g) => pick[g.id].clear()); f.styles.forEach(([k]) => pick[f.id].add(k)); drawFams(); render(); const el = $('fams').querySelector(`input[data-f="${f.id}"]:not([data-s])`); if (el) el.closest('.fam').scrollIntoView({ block: 'nearest' }); });
   $('fams').addEventListener('change', (e) => { const el = e.target, f = FAMS.find((q) => q.id === el.dataset.f); if (!f) return;
     if (el.dataset.s) { const k = +el.dataset.s; el.checked ? pick[f.id].add(k) : pick[f.id].delete(k); }
     else pick[f.id] = new Set(el.checked ? f.styles.map((s) => s[0]) : []);
@@ -228,4 +236,6 @@ footer input{width:120px;vertical-align:middle}
   try { const q = new URLSearchParams(location.search).get('r'); if (q) loadRecipe(JSON.parse(q)); } catch (e) { console.warn('recipe', e); }
 })();
 </script>
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
+<script src="../shared/abdg-suite.js?v=20261227b"></script>
 </body></html>

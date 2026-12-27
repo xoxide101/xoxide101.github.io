@@ -10,11 +10,12 @@
     { id: 'artgen', l: 'Components', tip: 'Art generator: every section as components (decorations, plants, office, geometry & maths…): keep, sheets, packs, clip art' },
     { id: 'compose', l: 'Compose', tip: 'Compose: clip art × geometry in layers: shaped Spirograph on any outline, stamps that follow lines, fractals, booleans, text and special characters; ideas and variations' },
     { id: 'geocraft', l: 'Drafting', tip: 'GeoCraft: compass, protractor, spirograph gears, curves from formulas, brushes and symmetry' },
+    { id: 'strips', l: 'Generation', href: 'abdcraft/strips.html', tip: 'Generation (the strip composer): make new strips (shelves, walls and masonry, sky, mountains and dunes, homes and towns, streets), play with them, keep the ones you like as separators or top and bottom sections' },
     { id: 'library', l: 'Library', href: 'abdcraft/artdb.html', tip: 'Art library: everything usable in the apps by kind: decorations (pictures, line art), brushes, stamps (brush shapes), segments and corners; search, stars, tags' },
   ];
-  const here = /\/artdb\.html$/.test(location.pathname) ? 'library' : (PARTS.find((p) => !p.href && location.pathname.indexOf('/' + p.id + '/') >= 0) || {}).id;
+  const here = /\/artdb\.html$/.test(location.pathname) ? 'library' : /\/strips\.html$/.test(location.pathname) ? 'strips' : (PARTS.find((p) => !p.href && location.pathname.indexOf('/' + p.id + '/') >= 0) || {}).id;
   // where each part's own top bar is (the switcher goes at its start, after the part's mark if it has one)
-  const SPOT = { abdcraft: ['.atb', '.atb .mark'], artgen: ['header', null], geocraft: ['#gc-menubar', null], compose: ['header', null], library: ['header', null], qa: ['header', null] };
+  const SPOT = { abdcraft: ['.atb', '.atb .mark'], artgen: ['header', null], geocraft: ['#gc-menubar', null], compose: ['header', null], library: ['header', null], strips: ['header', null], qa: ['header', null] };
 
   function build() {
     const s = document.createElement('span');
