@@ -7,13 +7,16 @@ header{background:#2b313b;color:#fff;padding:6px 10px;display:flex;gap:12px;alig
 main{padding:12px 16px} h2{font-size:15px;margin:16px 0 6px}
 .row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .cell{background:#fffdf8;border:1px solid #ddd5c6;border-radius:8px;padding:6px;text-align:center}
-.cell svg{width:100%;height:auto;display:block}.cell b{display:block;font-size:12px}.cell i{font-size:11px;color:#7a6f60}
+.cell svg{width:100%;height:auto;display:block}.cell{position:relative}.cell .x{position:absolute;top:3px;right:3px;border:0;background:#0000;cursor:pointer;color:#a33;font-size:13px;opacity:.5}.cell .x:hover{opacity:1}
+.cell b{display:block;font-size:12px}
+table.cmp{border-collapse:collapse;background:#fffdf8}table.cmp td,table.cmp th{border:1px solid #e3dccf;padding:2px;text-align:center;font-size:11px;font-weight:normal}
+table.cmp th{background:#efe9dd;max-width:90px}table.cmp svg{width:84px;height:84px;display:block}#cmpwrap{overflow:auto;max-height:80vh}.cell i{font-size:11px;color:#7a6f60}
 #bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 </style></head><body>
 <header><span id="suite"></span><b>🎨 Brush pack showcase</b><span>one shape, drawn by 10 brushes and 10 stamps from the Procreate pack</span></header>
 <main>
 <div id="bar">
-  <label title="The one shape every brush draws">Shape <select id="shape"><option value="heart">Heart</option><option value="circle">Circle</option><option value="star">Star</option><option value="leaf">Leaf</option><option value="wave">Wave line</option></select></label>
+  <label title="The one shape every brush draws">Shape <select id="shape"><option value="heart">Heart</option><option value="circle">Circle</option><option value="star">Star</option><option value="leaf">Leaf</option><option value="wave">Wave line</option><optgroup label="Objects"></optgroup></select></label>
   <label title="Ink colour">Ink <input type="color" id="ink" value="#1d1a17"></label>
   <label title="Size: 0 = normal, left smaller, right bigger">Size <input type="range" id="size" min="-100" max="100" value="0"></label>
   <button id="again" title="Pick another 10 brushes and 10 stamps">🎲 Pick others</button>
@@ -21,6 +24,9 @@ main{padding:12px 16px} h2{font-size:15px;margin:16px 0 6px}
 </div>
 <h2>10 brushes</h2><div class="row" id="brushes"></div>
 <h2>10 stamps</h2><div class="row" id="stamps"></div>
+<h2>Compare: 10 objects × every brush and stamp above <label style="font-weight:normal;font-size:12px" title="Turn the table: objects across the top, or brushes across the top"><input type="checkbox" id="turn"> brushes across the top</label>
+  <span id="hidn" style="font-weight:normal;font-size:12px"></span></h2>
+<div id="cmpwrap"><table class="cmp" id="cmp"></table></div>
 </main>
 <script src="../abdcraft/abd-strokes.js?v=20261226-ab8"></script>
 <script src="../shared/abdg-suite.js"></script>
@@ -33,6 +39,24 @@ const SHAPES = {
   leaf: 'M30 170 C40 90 90 30 172 26 C168 108 118 160 30 170 Z M30 170 L120 80',
   wave: 'M14 100 C44 40 74 40 100 100 S156 160 186 100'
 };
+// 10 objects for the comparison (simple outlines, made here)
+const OBJ = {
+  cup: ['Cup', 'M50 70 L150 70 L140 160 C138 172 128 178 116 178 L84 178 C72 178 62 172 60 160 Z M150 92 C178 92 178 136 146 136 M70 52 C62 40 78 34 70 22 M100 52 C92 40 108 34 100 22 M130 52 C122 40 138 34 130 22'],
+  house: ['House', 'M30 96 L100 30 L170 96 M46 82 L46 176 L154 176 L154 82 M84 176 L84 126 L116 126 L116 176 M60 104 L80 104 L80 122 L60 122 Z M120 104 L140 104 L140 122 L120 122 Z'],
+  moon: ['Moon', 'M128 24 C84 30 54 64 54 104 C54 146 88 178 132 178 C100 160 84 132 84 100 C84 68 100 40 128 24 Z'],
+  bell: ['Bell', 'M100 26 C66 26 54 56 54 92 L54 126 L36 152 L164 152 L146 126 L146 92 C146 56 134 26 100 26 Z M86 152 C86 168 114 168 114 152 M100 14 L100 26'],
+  cloud: ['Cloud', 'M50 140 C24 140 20 104 46 100 C42 70 82 62 92 82 C100 54 148 54 150 90 C178 88 186 128 160 140 Z'],
+  drop: ['Drop', 'M100 20 C100 20 46 92 46 128 C46 158 70 180 100 180 C130 180 154 158 154 128 C154 92 100 20 100 20 Z'],
+  tree: ['Tree', 'M100 20 L150 90 L126 90 L164 140 L36 140 L74 90 L50 90 Z M90 140 L90 180 L110 180 L110 140'],
+  fish: ['Fish', 'M30 100 C60 52 130 52 156 100 C130 148 60 148 30 100 Z M156 100 L186 70 L180 100 L186 130 Z M60 92 A5 5 0 1 0 60.1 92'],
+  flower: ['Flower', 'M100 76 C86 40 114 40 100 76 C130 52 146 76 112 90 C150 96 140 126 108 110 C120 146 90 146 96 112 C72 140 52 118 86 104 C52 96 62 66 92 84 M100 116 L100 182 M100 150 C120 136 136 140 140 150 C128 160 112 160 100 150'],
+  key: ['Key', 'M60 70 A30 30 0 1 0 60.1 70 M60 82 A12 12 0 1 0 60.1 82 M88 100 L176 100 L176 122 M150 100 L150 116 M126 100 L126 112']
+};
+Object.entries(OBJ).forEach(([k, v]) => { SHAPES[k] = v[1]; });
+// left off the list: fuzzy (spray or air paint), tiny speck stamps, and pictures too detailed to read small; ✕ on a box hides more (kept in this browser)
+const HIDE = new Set(JSON.parse(localStorage.getItem('abd-pack-hide') || '[]').concat(['Tattoo|Heavy Stipple #4', 'Berries|Cowberry']));
+const okBrush = (J, b) => !HIDE.has(J.set + '|' + b.n) && !/cowberr|stencil/i.test(b.n + ' ' + J.set);
+const okStamp = (J, b) => okBrush(J, b) && b.d.length >= 2500 && b.d.length <= 20000;
 // the sets to draw from: brushes = pens, inks, paints; stamps = picture sets
 const BR = /pen|ink|charcoal|pencil|water|marker|paint|gouache|oil|sketch|chalk|calligra|brush/i, ST = /stamp|botanical|butterfl|berr|flower|floral|leaf|leaves|christmas|tattoo|star|heart|feather|cloud|snow/i;
 let IX = null, sets = {}, pick = { b: [], s: [] }, seed = 1;
@@ -42,19 +66,35 @@ async function choose() {
   $('st').textContent = 'picking…'; const shuf = (a) => a.map((x) => [rnd(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
   const bs = shuf(IX.index.filter((x) => BR.test(x.name) && !ST.test(x.name))), ss = shuf(IX.index.filter((x) => ST.test(x.name) && x.stamps > 0));
   pick = { b: [], s: [] };
-  for (const x of bs) { if (pick.b.length >= 10) break; const J = await set(x.f), L = J.brushes.filter((b) => !(b.d && b.s.stamp)); if (L.length) pick.b.push({ set: J.set, b: L[Math.floor(rnd() * L.length)] }); }
-  for (const x of ss) { if (pick.s.length >= 10) break; const J = await set(x.f), L = J.brushes.filter((b) => b.d && b.s.stamp); if (L.length) pick.s.push({ set: J.set, b: L[Math.floor(rnd() * L.length)] }); }
+  for (const x of bs) { if (pick.b.length >= 10) break; const J = await set(x.f), L = J.brushes.filter((b) => !(b.d && b.s.stamp) && okBrush(J, b)); if (L.length) pick.b.push({ set: J.set, b: L[Math.floor(rnd() * L.length)] }); }
+  for (const x of ss) { if (pick.s.length >= 10) break; const J = await set(x.f), L = J.brushes.filter((b) => b.d && b.s.stamp && okStamp(J, b)); if (L.length) pick.s.push({ set: J.set, b: L[Math.floor(rnd() * L.length)] }); }
   draw();
 }
-function spec(b) { const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp; return sp; }
-function cell(p) {
+// Procreate's soft spray settings read as blur here: draw them crisper (dry skip if textured, else solid), airbrush as ink
+function spec(b) { const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp;
+  if (sp.deposit === 'spray') sp.deposit = sp.texture && sp.texture !== 'none' ? 'dryskip' : 'solid'; if (sp.medium === 'air') sp.medium = 'ink'; if (sp.art === 'softink') sp.art = 'inktaper'; return sp; }
+function art(p, shp, px) {
+  const body = `<path d="${SHAPES[shp]}" fill="none" stroke="#000"/>`;
+  try { return S.over(body, [0, 0, 200, 200], spec(p.b), { bare: true, ink: $('ink').value, size: Math.pow(2, +$('size').value / 50) }); } catch (e) { return ''; } }
+function cell(p, i) {
   const body = `<path d="${SHAPES[$('shape').value]}" fill="none" stroke="#000"/>`; let art;
   try { art = S.over(body, [0, 0, 200, 200], spec(p.b), { bare: true, ink: $('ink').value, size: Math.pow(2, +$('size').value / 50) }); } catch (e) { art = `<text x="100" y="100" text-anchor="middle" font-size="10">${e.message}</text>`; }
-  return `<div class="cell" title="${p.set} › ${p.b.n}"><svg viewBox="0 0 200 200">${art}</svg><b>${p.b.n}</b><i>${p.set}</i></div>`;
+  return `<div class="cell" title="${p.set} › ${p.b.n}"><button class="x" data-k="${p.set}|${p.b.n}" title="Take this one off the list (kept in this browser) and pick another">✕</button><svg viewBox="0 0 200 200">${art}</svg><b>${p.b.n}</b><i>${p.set}</i></div>`;
 }
-function draw() { $('brushes').innerHTML = pick.b.map(cell).join(''); $('stamps').innerHTML = pick.s.map(cell).join(''); $('st').textContent = `${pick.b.length} brushes, ${pick.s.length} stamps`; }
+function compare() {
+  const all = pick.b.concat(pick.s), ob = Object.keys(OBJ), nm = (p) => `<th title="${p.set}">${p.b.n}<br><i>${p.set}</i></th>`, sv = (p, o) => `<td><svg viewBox="0 0 200 200">${art(p, o)}</svg></td>`;
+  $('cmp').innerHTML = $('turn').checked
+    ? `<tr><th></th>${all.map(nm).join('')}</tr>` + ob.map((o) => `<tr><th>${OBJ[o][0]}</th>${all.map((p) => sv(p, o)).join('')}</tr>`).join('')
+    : `<tr><th></th>${ob.map((o) => `<th>${OBJ[o][0]}</th>`).join('')}</tr>` + all.map((p) => `<tr>${nm(p)}${ob.map((o) => sv(p, o)).join('')}</tr>`).join('');
+  $('hidn').innerHTML = HIDE.size ? ` · ${HIDE.size} taken off <button id="unhide" title="Put every brush you took off back on the list">show them again</button>` : '';
+  const u = $('unhide'); if (u) u.onclick = () => { localStorage.removeItem('abd-pack-hide'); location.reload(); };
+}
+document.addEventListener('click', async (e) => { const x = e.target.closest('.x'); if (!x) return; HIDE.add(x.dataset.k); localStorage.setItem('abd-pack-hide', JSON.stringify([...HIDE])); await choose(); });
+$('turn').addEventListener('change', compare);
+function draw() { $('brushes').innerHTML = pick.b.map(cell).join(''); $('stamps').innerHTML = pick.s.map(cell).join(''); compare(); $('st').textContent = `${pick.b.length} brushes, ${pick.s.length} stamps`; }
 ['shape', 'ink', 'size'].forEach((id) => $(id).addEventListener('input', draw));
 $('again').onclick = () => { seed = (Date.now() % 100000) + 1; choose(); };
+document.querySelector('#shape optgroup').innerHTML = Object.entries(OBJ).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
 fetch(PB + 'index.json').then((r) => r.ok ? r.json() : Promise.reject(new Error('the brush pack is on the servers only'))).then((ix) => { IX = ix; choose(); }).catch((e) => { $('st').textContent = e.message; });
 </script>
 </body></html>

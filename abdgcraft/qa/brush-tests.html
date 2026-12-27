@@ -74,7 +74,7 @@ function spec() {
   const v = $('brush').value;
   if (v === '@mix') return S.mix(Object.fromEntries(['shape', 'pressure', 'texture', 'technique', 'medium', 'deposit'].map((k) => [k, $('m_' + k).value])));
   if (v.startsWith('my_')) return (S.OVER[v] || {}).spec;
-  if (v === '@pack') { const J = PACK.sets[$('p_set').value], b = J && J.brushes[+$('p_brush').value]; if (!b) return S.TYPES.brushpen; const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp; return sp; }
+  if (v === '@pack') { const J = PACK.sets[$('p_set').value], b = J && J.brushes[+$('p_brush').value]; if (!b) return S.TYPES.brushpen; const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp; if (sp.deposit === 'spray') sp.deposit = sp.texture && sp.texture !== 'none' ? 'dryskip' : 'solid'; if (sp.medium === 'air') sp.medium = 'ink'; if (sp.art === 'softink') sp.art = 'inktaper'; return sp; }
   return S.TYPES[v];
 }
 const sizeK = () => Math.pow(2, +$('size').value / 50);   // 0 → × 1, −100 → × 0.25, +100 → × 4
