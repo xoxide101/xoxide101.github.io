@@ -59,7 +59,7 @@ footer input{width:120px;vertical-align:middle}
 <footer><span id="count">0 strips</span><span id="time"></span><span class="sp"></span><label title="Picture size in the grid">Size <input id="size" type="range" min="240" max="900" value="380"></label><span>Click a strip to see it big</span></footer>
 </div>
 <script src="../abdcraft/abd-shapes-rows.js?v=20261227-r2"></script>
-<script src="../abdcraft/abd-shapes-shelves.js?v=20261227-h2"></script>
+<script src="../abdcraft/abd-shapes-shelves.js?v=20261227-h3"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -83,6 +83,9 @@ footer input{width:120px;vertical-align:middle}
     ['lean', 'Leaning', 0, 40, 100, 'Books leaning and lying in stacks', ['shelf']],
     ['ends', 'Ends', 0, 1, 3, 'At the two ends: 0 books right to the ends, 1 plants, 2 lamps, 3 bookends', ['shelf']],
     ['plants', 'Plants', 0, 6, 6, '0 no plants at all; 1 snake plant, 2 pothos, 3 succulents, 4 fern, 5 monstera; 6 a mix', ['shelf']],
+    ['sh', 'Shelf style', 0, 0, 8, '0 = by the seed; 1 wood, 2 light oak, 3 dark walnut, 4 white painted, 5 black metal frame, 6 grey library steel, 7 rustic crate, 8 white cubbies', ['shelf']],
+    ['bk', 'Kind of books', 0, 0, 11, '0 = by the seed; 1 home mix, 2 matching sets, 3 leather collection, 4 library bound, 5 special editions, 6 children’s books, 7 paperbacks and spiral, 8 binders, 9 magazines and folders, 10 office organiser, 11 old book recycler', ['shelf']],
+    ['arr', 'Arrangement', 0, 0, 4, '0 = by the seed; 1 spines out, 2 some pages out, 3 lying in piles, 4 mixed', ['shelf']],
     ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter', ['shelf']],
     ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather, raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, stripes)', ['shelf']],
     ['veg', 'Kitchen', 0, 0, 1, '1 = a kitchen shelf (vegetables, bottles, herbs)', ['shelf']],

@@ -19,7 +19,10 @@
 
   function render(o, seed, W, H, uid, bw) {
     const rs = rng(seed), R = (a, b) => a + (b - a) * rs(), pick = (A) => A[Math.floor(rs() * A.length)];
-    const T = THEMES[Math.max(1, Math.min(6, Math.round(o.theme || 1)))], wood = o.wood || '#8a5a34', ink = bw ? '#111' : null;
+    const T = THEMES[Math.max(1, Math.min(6, Math.round(o.theme || 1)))], woodIn = o.wood || '#8a5a34', ink = bw ? '#111' : null;
+    // shelf styles (the boards themselves differ too): 1 wood in the colour you pick, 2 light oak, 3 dark walnut, 4 white painted, 5 black metal frame, 6 grey library steel, 7 rustic crate, 8 white cubbies
+    const SHS = [null, { n: 'wood' }, { n: 'light oak', c: '#c9a26a' }, { n: 'dark walnut', c: '#4a3022' }, { n: 'white painted', c: '#f1eee8', paint: true }, { n: 'black metal frame', c: '#2a2a2c', metal: true, up: true }, { n: 'library steel', c: '#a4aab0', metal: true, up: true }, { n: 'rustic crate', c: '#a07a4a', rough: true }, { n: 'white cubbies', c: '#f3f1ec', paint: true, cub: true }];
+    const shR = rng(seed * 13 + 5), sh0 = o.sh == null ? 1 : Math.round(o.sh), sh = sh0 > 0 ? Math.min(8, sh0) : 1 + Math.floor(shR() * 8), SH = SHS[sh], wood = bw ? woodIn : SH.c || woodIn;
     const tiers = Math.round(o.tiers || 1), cab = Math.round(o.cab || 0), dens = (o.dens == null ? 70 : o.dens) / 100, props = (o.props == null ? 50 : o.props) / 100, lean = (o.lean == null ? 40 : o.lean) / 100, ends = Math.round(o.ends == null ? 1 : o.ends), plantsK = Math.round(o.plants == null ? 6 : o.plants), pvar = Math.round(o.pvar || 0), era = o.era == null ? 0 : Math.max(-100, Math.min(100, +o.era));
     // slow hand drift (a few long sine waves with seeded phases): planks bow a little, never skew
     const ph = [R(0, 6.3), R(0, 6.3), R(0, 6.3)], drift = (x, a) => a * (Math.sin(x / W * 3.1 + ph[0]) * 0.6 + Math.sin(x / W * 7.3 + ph[1]) * 0.3 + Math.sin(x / W * 13 + ph[2]) * 0.1);
@@ -28,8 +31,10 @@
     let back = '', out = '';
     const fill = (c) => (bw ? '#fff' : c), line = (c, w) => (bw ? ` stroke="#111" stroke-width="${r(w || 0.6)}"` : c ? ` stroke="${c}" stroke-width="${r(w || 0.5)}"` : '');
     const plankH = H * 0.055;
-    function plank(x0, x1, y, h) { let d = `M${r(x0)} ${r(y + drift(x0, h * 0.25))}`; for (let x = x0; x <= x1; x += (x1 - x0) / 12) d += `L${r(x)} ${r(y + drift(x, h * 0.25))}`; d += `L${r(x1)} ${r(y + h)}L${r(x0)} ${r(y + h)}Z`;
-      let g = ''; if (!bw) for (let i = 0; i < 2; i++) { const yy = y + h * (0.35 + i * 0.3); g += `<path d="M${r(x0 + 2)} ${r(yy)}Q${r((x0 + x1) / 2)} ${r(yy + R(-0.6, 0.6))} ${r(x1 - 2)} ${r(yy + R(-0.4, 0.4))}" fill="none" stroke="${mix(wood, '#fff', 0.25)}" stroke-width=".4" opacity=".7"/>`; }
+    function plank(x0, x1, y, h) { let d = `M${r(x0)} ${r(y + drift(x0, h * 0.25))}`; for (let i = 1; i <= 12; i++) { const x = x0 + (x1 - x0) * i / 12; d += `L${r(x)} ${r(y + drift(x, h * 0.25))}`; } d += `L${r(x1)} ${r(y + h)}L${r(x0)} ${r(y + h)}Z`;
+      let g = ''; if (!bw && !SH.paint && !SH.metal) for (let i = 0; i < (SH.rough ? 4 : 2); i++) { const yy = y + h * (0.35 + i * 0.3); g += `<path d="M${r(x0 + 2)} ${r(yy)}Q${r((x0 + x1) / 2)} ${r(yy + R(-0.6, 0.6))} ${r(x1 - 2)} ${r(yy + R(-0.4, 0.4))}" fill="none" stroke="${mix(wood, '#fff', 0.25)}" stroke-width=".4" opacity=".7"/>`; }
+      if (!bw && SH.rough) for (let k = 0; k < Math.round((x1 - x0) / 40); k++) { const kx = x0 + (x1 - x0) * shR(); g += `<ellipse cx="${r(kx)}" cy="${r(y + h * 0.5)}" rx="${r(h * 0.35)}" ry="${r(h * 0.18)}" fill="none" stroke="${mix(wood, '#000', 0.35)}" stroke-width=".35"/>`; }
+      if (!bw && SH.metal) g += `<line x1="${r(x0)}" y1="${r(y + h * 0.18)}" x2="${r(x1)}" y2="${r(y + h * 0.18)}" stroke="${mix(wood, '#fff', 0.35)}" stroke-width=".4"/>`;
       return `<path d="${d}" fill="${fill(wood)}"${line(bw ? null : mix(wood, '#000', 0.3), 0.5)}/>${g}<rect x="${r(x0)}" y="${r(y + h * 0.78)}" width="${r(x1 - x0)}" height="${r(h * 0.22)}" fill="${bw ? '#111' : mix(wood, '#000', 0.25)}" opacity="${bw ? 0.15 : 0.6}"/>`; }
     function book(x, floor, w, h, ang) { let s;
       if (era != null) { const t = (era + 100) / 200, pn = 0.4 * (1 - Math.abs(era) / 100); if (rs() >= pn) { s = rs() < 1 - t ? bookOld(x, floor, w, h) : bookNew(x, floor, w, h); return ang ? `<g transform="rotate(${r(ang)} ${r(ang > 0 ? x : x + w)} ${r(floor)})">${s}</g>` : s; } }
@@ -102,7 +107,7 @@
       else { for (let i = 0; i < 3; i++) { const y = top + h * (0.2 + i * 0.05); s += `<path d="M${r(x + w * 0.2)} ${r(y)}q${r(w * 0.15)} -.5 ${r(w * 0.3)} 0t${r(w * 0.3)} 0" fill="none" stroke="#3a2a1a" stroke-width=".3"/>`; }
         s += `<line x1="${r(x)}" y1="${r(top + h * 0.6)}" x2="${r(x + w)}" y2="${r(top + h * 0.6)}" stroke="${bw ? '#111' : '#b8a888'}" stroke-width=".3"/>`; }
       return s; }
-    function bookNew(x, floor, w, h) { const top = floor - h, u = rs(), sub = u < 0.45 ? 'paper' : u < 0.75 ? 'jacket' : 'stripes', c = pick(T.b), c2 = pick(T.b);
+    function bookNew(x, floor, w, h, sub0) { const top = floor - h, u = rs(), sub = sub0 || (u < 0.45 ? 'paper' : u < 0.75 ? 'jacket' : 'stripes'), c = pick(T.b), c2 = pick(T.b);
       const base = sub === 'paper' && rs() < 0.4 ? '#f4f1ea' : c, txt = (b) => (bw ? '#111' : lum(b) > 0.6 ? '#222' : '#fff');
       let s = `<rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h)}" fill="${fill(base)}"${line(bw ? null : mix(base, '#000', 0.3), 0.3)}/>`;
       if (sub === 'paper') { if (base === '#f4f1ea' && !bw) s += `<rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h * 0.18)}" fill="${c2}"/>`;
@@ -111,6 +116,121 @@
       else { const n = 3 + Math.floor(rs() * 3); for (let i = 0; i < n; i++) { if (i % 2 === 0) continue; s += `<rect x="${r(x)}" y="${r(top + h * i / n)}" width="${r(w)}" height="${r(h / n)}" fill="${bw ? '#111' : pick(T.b)}"/>`; }
         s += `<rect x="${r(x + w * 0.4)}" y="${r(top + h * 0.15)}" width="${r(Math.max(0.4, w * 0.2))}" height="${r(h * 0.35)}" fill="${bw ? '#fff' : '#fff'}"${bw ? line(null, 0.3) : ''} opacity=".92"/>`; }
       return s; }
+    // ── kinds of books (2026-12-27): sets, leather collections, library bound, special editions, children's, paperbacks and spiral,
+    //    binders (lever arch and ring), magazine files, magazines, folders, worn old books; each can stand spine out, pages out or lie in a pile
+    const gold = bw ? '#111' : '#d9b75a', paper = bw ? '#fff' : '#f3ecdc', dk = (c, t) => mix(c, '#000', t), lt = (c, t) => mix(c, '#fff', t);
+    const ROM = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'][n] || String(n);
+    const txt = (x, y, sz, t, c) => `<text x="${r(x)}" y="${r(y)}" font-size="${r(sz)}" font-family="Georgia,serif" text-anchor="middle" fill="${c}">${t}</text>`;
+    const box = (x, top, w, h, c, rx, lw) => `<rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h)}"${rx ? ` rx="${r(rx)}"` : ''} fill="${fill(c)}"${line(bw ? null : dk(c, 0.35), lw || 0.35)}/>`;
+    const shine = (x, top, w, h) => (bw ? '' : `<rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h)}" fill="url(#${uid}hl)"/>`);
+    const fili = (cx, cy, d, c) => `<path d="M${r(cx)} ${r(cy - d)}Q${r(cx + d * 0.9)} ${r(cy)} ${r(cx)} ${r(cy + d)}Q${r(cx - d * 0.9)} ${r(cy)} ${r(cx)} ${r(cy - d)}Z" fill="${c}"/><path d="M${r(cx - d * 1.7)} ${r(cy)}q${r(d * 0.4)} ${r(-d * 0.8)} ${r(d * 1)} 0M${r(cx + d * 1.7)} ${r(cy)}q${r(-d * 0.4)} ${r(-d * 0.8)} ${r(-d * 1)} 0M${r(cx)} ${r(cy - d * 1.8)}v${r(d * 0.5)}M${r(cx)} ${r(cy + d * 1.8)}v${r(-d * 0.5)}" fill="none" stroke="${c}" stroke-width="${r(Math.max(0.2, d * 0.25))}"/>`;
+    const LEATH = ['#6b2a1e', '#3a2418', '#1e2a3a', '#26382a', '#5a1e2a', '#8a4a2a', '#2a2420'];
+    function setSpine(x, floor, w, h, c, st, i) { const top = floor - h; let s;
+      if (st === 2) { // modern matching set: bright solid, cream title block near the top, a little mark at the foot
+        s = box(x, top, w, h, c, 0.3) + shine(x, top, w, h) + `<rect x="${r(x + w * 0.1)}" y="${r(top + h * 0.08)}" width="${r(w * 0.8)}" height="${r(h * 0.32)}" fill="${bw ? '#fff' : '#f4efe2'}"${bw ? line(null, 0.3) : ''}/>`;
+        for (let k = 0; k < 3; k++) s += `<line x1="${r(x + w * 0.3)}" y1="${r(top + h * (0.14 + k * 0.08))}" x2="${r(x + w * 0.7)}" y2="${r(top + h * (0.14 + k * 0.08))}" stroke="${bw ? '#111' : '#555'}" stroke-width="${r(Math.max(0.25, w * 0.05))}"/>`;
+        return s + `<path d="M${r(x + w * 0.35)} ${r(floor - h * 0.06)}q${r(w * 0.15)} ${r(-w * 0.25)} ${r(w * 0.3)} 0" fill="none" stroke="${bw ? '#111' : lt(c, 0.6)}" stroke-width=".35"/>`; }
+      const cap = Math.min(w * 0.25, 1.6); s = `<path d="M${r(x)} ${r(floor)}L${r(x)} ${r(top + cap)}Q${r(x + w / 2)} ${r(top - cap * 0.5)} ${r(x + w)} ${r(top + cap)}L${r(x + w)} ${r(floor)}Z" fill="${fill(c)}"${line(bw ? null : dk(c, 0.45), 0.4)}/>` + shine(x, top, w, h);
+      if (st === 3 && !bw) for (let k = 0; k < 7; k++) { const y = top + h * R(0.05, 0.95); s += `<path d="M${r(x)} ${r(y)}q${r(w * 0.3)} ${r(R(-2, 2))} ${r(w * 0.55)} ${r(R(-1, 1))}t${r(w * 0.45)} ${r(R(-1.5, 1.5))}" fill="none" stroke="${lt(c, 0.25)}" stroke-width=".3" opacity=".6"/>`; }
+      const nb = 5, y0 = top + h * 0.07, y1 = floor - h * 0.05, bh = Math.max(0.5, h * 0.018), seg = (y1 - y0) / (nb - 1);
+      for (let k = 0; k < nb; k++) { const y = y0 + seg * k; s += `<rect x="${r(x)}" y="${r(y - bh / 2)}" width="${r(w)}" height="${r(bh)}" fill="${bw ? '#111' : st === 1 ? dk(c, 0.3) : gold}"/>`; }
+      const lc = bw ? '#111' : (st === 1 ? '#1a1a1a' : i % 2 ? '#7a1e1e' : '#1a1a1a'), tc = bw ? '#fff' : gold;
+      for (let k = 0; k < nb - 1; k++) { const yA = y0 + seg * k + bh, yB = y0 + seg * (k + 1) - bh, cy = (yA + yB) / 2;
+        if (k === 0) s += `<rect x="${r(x + w * 0.1)}" y="${r(yA + seg * 0.12)}" width="${r(w * 0.8)}" height="${r(seg * 0.6)}" fill="${lc}"/><line x1="${r(x + w * 0.25)}" y1="${r(cy - seg * 0.08)}" x2="${r(x + w * 0.75)}" y2="${r(cy - seg * 0.08)}" stroke="${tc}" stroke-width="${r(Math.max(0.3, seg * 0.07))}"/><line x1="${r(x + w * 0.3)}" y1="${r(cy + seg * 0.1)}" x2="${r(x + w * 0.7)}" y2="${r(cy + seg * 0.1)}" stroke="${tc}" stroke-width="${r(Math.max(0.25, seg * 0.05))}"/>`;
+        else if (k === 1 && i != null) s += `<rect x="${r(x + w * 0.1)}" y="${r(yA + seg * 0.2)}" width="${r(w * 0.8)}" height="${r(seg * 0.45)}" fill="${lc}"/>` + txt(x + w / 2, yA + seg * 0.52, Math.min(w * 0.24, seg * 0.26), 'VOL. ' + ROM(i + 1), tc);
+        else if (st !== 1) { s += `<rect x="${r(x + w * 0.12)}" y="${r(yA + seg * 0.08)}" width="${r(w * 0.76)}" height="${r(seg * 0.84)}" fill="none" stroke="${gold}" stroke-width=".25"/>` + fili(x + w / 2, cy, Math.min(w * 0.14, seg * 0.16), gold); } }
+      return s; }
+    function library(x, floor, w, h, c) { const top = floor - h; return box(x, top, w, h, c, 0.25) + shine(x, top, w, h)
+      + `<line x1="${r(x + w * 0.15)}" y1="${r(top + h * 0.08)}" x2="${r(x + w * 0.85)}" y2="${r(top + h * 0.08)}" stroke="${gold}" stroke-width=".3"/><rect x="${r(x + w * 0.3)}" y="${r(top + h * 0.12)}" width="${r(w * 0.4)}" height="${r(h * 0.12)}" fill="${gold}" opacity=".85"/>`
+      + `<rect x="${r(x + w * 0.12)}" y="${r(floor - h * 0.2)}" width="${r(w * 0.76)}" height="${r(h * 0.08)}" fill="#fff"${bw ? line(null, 0.3) : ''}/><line x1="${r(x + w * 0.25)}" y1="${r(floor - h * 0.16)}" x2="${r(x + w * 0.75)}" y2="${r(floor - h * 0.16)}" stroke="#333" stroke-width=".3"/>`; }
+    function special(x, floor, w, h, c, v) { const top = floor - h; let s = box(x, top, w, h, c, 0.3) + shine(x, top, w, h), g = gold;
+      if (v === 0) { // gilt arch with leaves climbing it
+        s += `<path d="M${r(x + w * 0.2)} ${r(floor - h * 0.14)}V${r(top + h * 0.32)}Q${r(x + w / 2)} ${r(top + h * 0.12)} ${r(x + w * 0.8)} ${r(top + h * 0.32)}V${r(floor - h * 0.14)}" fill="none" stroke="${g}" stroke-width="${r(Math.max(0.3, w * 0.05))}"/>`;
+        for (let k = 0; k < 5; k++) { const y = floor - h * (0.2 + k * 0.1), d = w * 0.18; s += `<path d="M${r(x + w / 2 - d)} ${r(y - d * 0.6)}L${r(x + w / 2)} ${r(y)}L${r(x + w / 2 + d)} ${r(y - d * 0.6)}" fill="none" stroke="${g}" stroke-width=".35"/>`; }
+        s += `<path d="M${r(x + w / 2)} ${r(top + h * 0.04)}l${r(w * 0.12)} ${r(h * 0.03)}l${r(-w * 0.12)} ${r(h * 0.03)}l${r(-w * 0.12)} ${r(-h * 0.03)}Z" fill="${g}"/>`; }
+      else if (v === 1) { // bright patterned: zigzag teeth across the spine
+        const n = 4; for (let k = 0; k < n; k++) { const y = top + h * (0.2 + k * 0.17); let d = `M${r(x)} ${r(y)}`; for (let j = 0; j <= 4; j++) d += `L${r(x + w * j / 4)} ${r(y + (j % 2 ? h * 0.05 : 0))}`; s += `<path d="${d}" fill="none" stroke="${bw ? '#111' : k % 2 ? '#111' : g}" stroke-width="${r(Math.max(0.35, w * 0.07))}"/>`; }
+        s += `<rect x="${r(x + w * 0.2)}" y="${r(top + h * 0.05)}" width="${r(w * 0.6)}" height="${r(h * 0.1)}" fill="${bw ? '#111' : '#111'}"/>`; }
+      else { // a slim figure standing in a gilt frame
+        const fc = bw ? '#111' : pick(['#d8a060', '#9ac0c8', '#c86a6a', '#a8c888']); s += `<rect x="${r(x + w * 0.14)}" y="${r(top + h * 0.24)}" width="${r(w * 0.72)}" height="${r(h * 0.6)}" fill="none" stroke="${g}" stroke-width=".35"/>`
+          + `<circle cx="${r(x + w / 2)}" cy="${r(top + h * 0.34)}" r="${r(w * 0.1)}" fill="${fc}"/><path d="M${r(x + w / 2)} ${r(top + h * 0.39)}Q${r(x + w * 0.72)} ${r(top + h * 0.6)} ${r(x + w * 0.62)} ${r(floor - h * 0.18)}L${r(x + w * 0.38)} ${r(floor - h * 0.18)}Q${r(x + w * 0.28)} ${r(top + h * 0.6)} ${r(x + w / 2)} ${r(top + h * 0.39)}Z" fill="${fc}"/>`
+          + `<line x1="${r(x + w * 0.3)}" y1="${r(top + h * 0.1)}" x2="${r(x + w * 0.7)}" y2="${r(top + h * 0.1)}" stroke="${g}" stroke-width="${r(Math.max(0.35, w * 0.08))}"/>`; }
+      return s + `<circle cx="${r(x + w / 2)}" cy="${r(floor - h * 0.07)}" r="${r(Math.min(w * 0.16, 1.4))}" fill="none" stroke="${g}" stroke-width=".3"/>`; }
+    function kid(x, floor, w, h, c) { const top = floor - h, p = bw ? '#fff' : lt(c, 0.3), j = () => R(-0.35, 0.35);   // watercolour picture book: soft wobbly edges, a simple motif
+      let s = `<path d="M${r(x + j())} ${r(floor)}L${r(x + j())} ${r(top + 1)}Q${r(x + 0.3)} ${r(top + j())} ${r(x + 1)} ${r(top + j())}L${r(x + w - 1)} ${r(top + j())}Q${r(x + w - 0.3)} ${r(top)} ${r(x + w + j())} ${r(top + 1)}L${r(x + w + j())} ${r(floor)}Z" fill="${p}"${line(bw ? null : dk(c, 0.15), 0.3)}/>`;
+      if (!bw) s += `<path d="M${r(x + w * 0.15)} ${r(top + h * 0.1)}Q${r(x + w * 0.3)} ${r(top + h * 0.5)} ${r(x + w * 0.2)} ${r(floor - h * 0.1)}" fill="none" stroke="#fff" stroke-width="${r(w * 0.12)}" opacity=".25"/>`;
+      const m = rs(), cx = x + w / 2, cy = top + h * R(0.35, 0.6), d = Math.min(w * 0.28, h * 0.1), mc = bw ? '#111' : pick(['#e8b040', '#d0605a', '#5a8ac0', '#6aa060', '#fff']);
+      if (m < 0.2) s += `<circle cx="${r(cx)}" cy="${r(cy)}" r="${r(d)}" fill="${mc}"/>`;
+      else if (m < 0.4) s += `<path d="M${r(cx)} ${r(cy + d)}C${r(cx - d * 1.6)} ${r(cy - d * 0.2)} ${r(cx - d * 0.5)} ${r(cy - d * 1.3)} ${r(cx)} ${r(cy - d * 0.4)}C${r(cx + d * 0.5)} ${r(cy - d * 1.3)} ${r(cx + d * 1.6)} ${r(cy - d * 0.2)} ${r(cx)} ${r(cy + d)}Z" fill="${mc}"/>`;
+      else if (m < 0.55) { let d2 = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? d * 0.45 : d; d2 += (k ? 'L' : 'M') + r(cx + Math.cos(a) * rr) + ' ' + r(cy + Math.sin(a) * rr); } s += `<path d="${d2}Z" fill="${mc}"/>`; }
+      else if (m < 0.7) { for (let k = 0; k < 5; k++) { const a = k * 1.2566; s += `<circle cx="${r(cx + Math.cos(a) * d * 0.55)}" cy="${r(cy + Math.sin(a) * d * 0.55)}" r="${r(d * 0.42)}" fill="${mc}"/>`; } s += `<circle cx="${r(cx)}" cy="${r(cy)}" r="${r(d * 0.3)}" fill="${bw ? '#fff' : '#f4e0a0'}"/>`; }
+      else if (m < 0.85) { [0.18, 0.24, 0.82].forEach((t) => { s += `<line x1="${r(x + w * 0.12)}" y1="${r(top + h * t)}" x2="${r(x + w * 0.88)}" y2="${r(top + h * t)}" stroke="${mc}" stroke-width="${r(Math.max(0.35, h * 0.02))}"/>`; }); }
+      else s += `<rect x="${r(x + w * 0.2)}" y="${r(cy - d)}" width="${r(w * 0.6)}" height="${r(d * 2)}" rx="${r(d * 0.3)}" fill="${mc}" opacity=".85"/>`;
+      return s + (rs() < 0.5 ? `<path d="M${r(x + w * 0.3)} ${r(top + h * 0.12)}q${r(w * 0.1)} -.6 ${r(w * 0.2)} 0t${r(w * 0.2)} 0" fill="none" stroke="${bw ? '#111' : dk(c, 0.3)}" stroke-width=".3"/>` : ''); }
+    function spiral(x, floor, w, h, c) { const top = floor - h; let s = box(x, top, w, h, bw ? '#fff' : c, 0.3);
+      if (rs() < 0.6) { const n = Math.max(4, Math.floor(h / 2.2)); for (let k = 0; k < n; k++) { const y = top + h * (k + 0.5) / n; s += `<ellipse cx="${r(x + w / 2)}" cy="${r(y)}" rx="${r(w * 0.46)}" ry="${r(h / n * 0.32)}" fill="none" stroke="${bw ? '#111' : '#8a8e94'}" stroke-width=".35"/>`; } }
+      else s += `<rect x="${r(x + w * 0.2)}" y="${r(top + h * 0.1)}" width="${r(w * 0.6)}" height="${r(h * 0.16)}" fill="#fff"${bw ? line(null, 0.3) : ''}/>`;
+      return s; }
+    function lever(x, floor, w, h, c) { const top = floor - h, hd = rs() < 0.5 ? pick(T.b) : null;   // lever-arch file: label window, finger ring
+      let s = box(x, top, w, h, c, 0.6) + shine(x, top, w, h) + `<rect x="${r(x + w * 0.14)}" y="${r(top + h * 0.06)}" width="${r(w * 0.72)}" height="${r(h * 0.5)}" rx=".4" fill="${bw ? '#fff' : '#f6f4ee'}"${line(bw ? null : '#bbb', 0.3)}/>`;
+      if (hd && !bw) s += `<rect x="${r(x + w * 0.14)}" y="${r(top + h * 0.06)}" width="${r(w * 0.72)}" height="${r(h * 0.06)}" fill="${hd}"/>`;
+      for (let k = 0; k < 4; k++) s += `<line x1="${r(x + w * 0.22)}" y1="${r(top + h * (0.18 + k * 0.08))}" x2="${r(x + w * 0.78)}" y2="${r(top + h * (0.18 + k * 0.08))}" stroke="${bw ? '#111' : '#c8c8c8'}" stroke-width=".3"/>`;
+      const hy = floor - h * 0.15, hr = w * 0.17; return s + `<circle cx="${r(x + w / 2)}" cy="${r(hy)}" r="${r(hr)}" fill="${bw ? '#111' : '#222'}" stroke="${bw ? '#111' : '#9aa0a6'}" stroke-width="${r(hr * 0.35)}"/>`; }
+    function ring(x, floor, w, h, c) { const top = floor - h; return box(x, top, w, h, c, w * 0.25) + shine(x, top, w, h)
+      + `<rect x="${r(x + w * 0.14)}" y="${r(top + h * 0.05)}" width="${r(w * 0.72)}" height="${r(h * 0.9)}" rx=".4" fill="${bw ? '#fff' : lt(c, 0.75)}"${line(bw ? null : lt(c, 0.4), 0.3)}/><rect x="${r(x + w * 0.22)}" y="${r(top + h * 0.12)}" width="${r(w * 0.56)}" height="${r(h * 0.18)}" fill="#fff"${bw ? line(null, 0.3) : ''}/>`; }
+    function magfile(x, floor, w, h, c) { const top = floor - h; let s = '';   // magazine file box: papers peek over the top, label, finger hole
+      for (let k = 0; k < 3; k++) { const pc = bw ? '#fff' : pick(['#f4f1ea', '#e8d8b8', lt(pick(T.b), 0.4)]), px = x + w * R(0.05, 0.5); s += `<rect x="${r(px)}" y="${r(top - h * R(0.02, 0.06))}" width="${r(w * R(0.3, 0.45))}" height="${r(h * 0.2)}" fill="${pc}"${line(bw ? null : '#bbb', 0.25)}/>`; }
+      return s + box(x, top, w, h, c, 0.5) + shine(x, top, w, h) + `<rect x="${r(x + w * 0.2)}" y="${r(top + h * 0.12)}" width="${r(w * 0.6)}" height="${r(h * 0.22)}" fill="#fff"${line(bw ? null : '#bbb', 0.3)}/><rect x="${r(x + w * 0.3)}" y="${r(floor - h * 0.3)}" width="${r(w * 0.4)}" height="${r(h * 0.08)}" rx="${r(h * 0.04)}" fill="${bw ? '#111' : dk(c, 0.5)}"/>`; }
+    function mag(x, floor, w, h, c) { const top = floor - h, c2 = pick(T.b); return box(x, top, w, h, c, 0, 0.25) + `<rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h * R(0.08, 0.2))}" fill="${bw ? '#111' : c2}"/><rect x="${r(x + w * 0.35)}" y="${r(top + h * 0.3)}" width="${r(Math.max(0.25, w * 0.3))}" height="${r(h * 0.35)}" fill="${bw ? '#111' : lum(c) > 0.6 ? '#333' : '#fff'}" opacity=".8"/>`; }
+    function folder(x, floor, w, h, c) { const top = floor - h, f = lt(c, 0.5); return box(x, top, w, h, f, 0.4) + `<rect x="${r(x + w * 0.15)}" y="${r(top + h * 0.1)}" width="${r(w * 0.7)}" height="${r(h * 0.14)}" fill="#fff"${line(bw ? null : dk(f, 0.2), 0.3)}/><line x1="${r(x + w * 0.3)}" y1="${r(top + h * 0.17)}" x2="${r(x + w * 0.7)}" y2="${r(top + h * 0.17)}" stroke="#777" stroke-width=".3"/>`; }
+    function worn(x, floor, w, h, c) { const top = floor - h, f = mix(c, '#c8b89a', 0.45); let d = `M${r(x)} ${r(floor)}L${r(x)} ${r(top + R(0.3, 1.5))}`;   // frayed top, cracked spine, peeling label
+      for (let k = 1; k <= 4; k++) d += `L${r(x + w * k / 4)} ${r(top + R(0, 1.4))}`; d += `L${r(x + w)} ${r(floor)}Z`;
+      let s = `<path d="${d}" fill="${fill(f)}"${line(bw ? null : dk(f, 0.4), 0.35)}/>`;
+      for (let k = 0; k < 3; k++) { const y = top + h * R(0.15, 0.9); s += `<path d="M${r(x + w * 0.1)} ${r(y)}l${r(w * 0.3)} ${r(R(-1, 1))}l${r(w * 0.3)} ${r(R(-1, 1))}" fill="none" stroke="${bw ? '#111' : dk(f, 0.3)}" stroke-width=".25" opacity=".7"/>`; }
+      if (rs() < 0.6) s += `<rect x="${r(x + w * 0.15)}" y="${r(top + h * R(0.15, 0.3))}" width="${r(w * 0.7)}" height="${r(h * 0.12)}" fill="${bw ? '#fff' : '#e8dcc0'}"${bw ? line(null, 0.3) : ''} opacity=".85" transform="rotate(${r(R(-4, 4))} ${r(x + w / 2)} ${r(top + h * 0.25)})"/>`;
+      if (!bw && rs() < 0.5) s += `<path d="M${r(x)} ${r(floor - h * 0.04)}h${r(w)}" stroke="${dk(f, 0.35)}" stroke-width=".5"/>`;
+      return s; }
+    // pages out: the fore-edge faces you (two cover boards, the page block; binders show sheets and index tabs)
+    function pagesOut(ik, x, floor, w, h, c) { const top = floor - h, bin = ik === 'lever' || ik === 'ring', cw = Math.max(0.5, w * (bin ? 0.12 : 0.08)), pc = bw ? '#fff' : bin ? '#fbfaf6' : '#efe4c8';
+      let s = box(x, top, cw, h, c, 0.2) + box(x + w - cw, top, cw, h, c, 0.2) + `<path d="M${r(x + cw)} ${r(top + h * 0.03)}Q${r(x + w / 2)} ${r(top + h * 0.03 + Math.min(1.2, w * 0.05))} ${r(x + w - cw)} ${r(top + h * 0.03)}L${r(x + w - cw)} ${r(floor)}L${r(x + cw)} ${r(floor)}Z" fill="${pc}"${line(bw ? null : '#c8bca0', 0.25)}/>`;
+      const n = Math.floor((w - 2 * cw) / 0.8); for (let k = 1; k < n; k++) { const xx = x + cw + (w - 2 * cw) * k / n; s += `<line x1="${r(xx)}" y1="${r(top + h * 0.05)}" x2="${r(xx)}" y2="${r(floor - 0.3)}" stroke="${bw ? '#111' : '#d8cbae'}" stroke-width=".18" opacity=".7"/>`; }
+      if (bin) for (let k = 0; k < 3; k++) { const ty = top + h * (0.2 + k * 0.22), tc = bw ? '#111' : pick(['#e05a4a', '#e8c040', '#5aa0d0', '#6ac06a']); s += `<rect x="${r(x + cw + (w - 2 * cw) * R(0.1, 0.6))}" y="${r(ty)}" width="${r((w - 2 * cw) * 0.3)}" height="${r(h * 0.07)}" fill="${tc}"/>`; }
+      return s; }
+    // the kinds a "Kind of books" choice brings, and how each kind is sized (n items, height and width as parts of the room s)
+    const BKN = ['', 'home mix', 'matching sets', 'leather collection', 'library bound', 'special editions', "children's books", 'paperbacks and spiral', 'binders', 'magazines and folders', 'office organiser', 'old book recycler'];
+    const RUNK = [null, ['home', 'home', 'home', 'home', 'set', 'paper', 'kid'], ['set'], ['leather'], ['library'], ['special'], ['kid'], ['paper', 'paper', 'spiral'], ['lever', 'lever', 'ring'], ['magfile', 'mag', 'folder'], ['lever', 'ring', 'magfile', 'folder', 'mag'], ['worn']];
+    const bkR = rng(seed * 7 + 3), bk0 = o.bk == null ? 1 : Math.round(o.bk), bk = bk0 > 0 ? Math.min(11, bk0) : 1 + Math.floor(bkR() * 11);
+    const arr0 = o.arr == null ? 1 : Math.round(o.arr), arr = arr0 > 0 ? Math.min(4, arr0) : 1 + Math.floor(bkR() * 4);
+    const pastel = ['#e8b4b8', '#a8d5ba', '#f6d6a8', '#a7c7e7', '#d4b8e0', '#f2c6a0', '#b8e0d2', '#e6e2a8'];
+    function runSpec(ik, s) { const c1 = pick(T.b), c2 = pick(T.b), two = rs() < 0.4, same = rs() < 0.6, J = (a) => a * R(0.985, 1.015);
+      const U = (hA, hB, wA, wB, nA, nB, col, extra) => { const h = s * R(hA, hB), w = s * R(wA, wB); return Object.assign({ n: nA + Math.floor(R(0, nB - nA + 1)), h: () => J(h), w: () => w, col }, extra || {}); };
+      const V = (hA, hB, wA, wB, nA, nB, col) => ({ n: nA + Math.floor(R(0, nB - nA + 1)), h: () => s * R(hA, hB), w: () => s * R(wA, wB), col });
+      switch (ik) {
+        case 'set': return U(0.72, 0.9, 0.11, 0.15, 4, 10, (i) => (two && i % 2 ? c2 : c1), { st: pick([0, 1, 2, 2, 3]), vol: true });
+        case 'leather': { const lc = pick(LEATH), lc2 = pick(LEATH); return U(0.75, 0.95, 0.11, 0.16, 3, 8, (i) => (two && i % 2 ? lc2 : lc), { st: pick([0, 0, 1, 3]), vol: rs() < 0.7 }); }
+        case 'library': { const lc = rs() < 0.7 ? pick(['#23479a', '#1e3a7a', '#2a5aa8']) : c1; return U(0.7, 0.9, 0.08, 0.13, 5, 14, (i) => (rs() < 0.08 ? pick(T.b) : lc)); }
+        case 'special': { const v = Math.floor(rs() * 3), base = v === 1 ? pick(['#a8242a', '#24489a', '#1c6a5a', '#7a2a6a']) : pick(['#1c1c22', '#14213d', '#2a1a2e', '#0f2a24']); return U(0.78, 0.92, 0.1, 0.14, 3, 8, () => base, { v }); }
+        case 'kid': return V(0.45, 0.95, 0.07, 0.2, 3, 9, () => pick(rs() < 0.5 ? pastel : T.b));
+        case 'paper': return V(0.6, 0.78, 0.05, 0.1, 4, 12, () => pick(T.b));
+        case 'spiral': return V(0.6, 0.85, 0.04, 0.08, 2, 6, () => pick(T.b));
+        case 'lever': return U(0.84, 0.88, 0.19, 0.22, 2, 6, () => (same ? c1 : pick(T.b)));
+        case 'ring': return U(0.76, 0.82, 0.1, 0.14, 2, 7, () => (same ? c1 : pick(T.b)));
+        case 'magfile': return U(0.74, 0.8, 0.2, 0.24, 2, 5, () => (same ? c1 : pick(T.b)));
+        case 'mag': return V(0.68, 0.8, 0.02, 0.035, 6, 16, () => pick(T.b));
+        case 'folder': return U(0.78, 0.82, 0.04, 0.07, 3, 8, () => (same ? c1 : pick(T.b)));
+        case 'worn': return V(0.55, 0.95, 0.07, 0.17, 3, 9, () => pick(T.b));
+        default: return V(0.55, 0.88, 0.08, 0.17, 3, 3 + Math.floor(9 * dens), () => pick(T.b)); } }
+    function item(ik, sp, i, x, floor, w, h, c) {
+      switch (ik) { case 'set': case 'leather': return setSpine(x, floor, w, h, c, sp.st, sp.vol ? i : null); case 'library': return library(x, floor, w, h, c); case 'special': return special(x, floor, w, h, c, sp.v);
+        case 'kid': return kid(x, floor, w, h, c); case 'paper': return bookNew(x, floor, w, h, 'paper'); case 'spiral': return spiral(x, floor, w, h, c); case 'lever': return lever(x, floor, w, h, c); case 'ring': return ring(x, floor, w, h, c);
+        case 'magfile': return magfile(x, floor, w, h, c); case 'mag': return mag(x, floor, w, h, c); case 'folder': return folder(x, floor, w, h, c); case 'worn': return worn(x, floor, w, h, c); default: return book(x, floor, w, h, 0); } }
+    // lying flat: the same spine turned a quarter (top to the left), length L, thickness t, its left end at xl, resting on yb
+    const lying = (svg) => (xl, yb, L) => `<g transform="translate(${r(xl + L)} ${r(yb)}) rotate(-90)">${svg}</g>`;
+    function pile(ik, x, floor, L, s, maxH) { const sp = runSpec(ik === 'magfile' ? 'mag' : ik, s), k2 = ik === 'magfile' ? 'mag' : ik; let g = '', y = floor, i = 0;
+      const lim = maxH * R(0.5, 1), n = 40;   // build up to a random height, at least two
+      for (; i < n; i++) { let t = Math.min(sp.w(i), s * 0.16); if (k2 === 'lever') t = s * 0.14; if (i >= 2 && floor - (y - t) > lim) break; const Li = Math.min(L, sp.h(i) * 0.9) * R(0.88, 1), xi = x + (L - Li) * R(0, 1);
+        g += lying(item(k2, sp, i, 0, 0, t, Li, sp.col(i)))(xi, y, Li); y -= t; }
+      return { s: g, top: y }; }
     // things between the books (s = the room's height)
     const LEAF = ['#5f8a4a', '#7fa65a', '#4e7a44', '#8fb46a'];
     function pot(cx, floor, s, col) { const w = s * 0.3, h = s * 0.26; return `<path d="M${r(cx - w / 2)} ${r(floor - h)}L${r(cx + w / 2)} ${r(floor - h)}L${r(cx + w * 0.38)} ${r(floor)}L${r(cx - w * 0.38)} ${r(floor)}Z" fill="${fill(col)}"${line(bw ? null : mix(col, '#000', 0.3), 0.4)}/><rect x="${r(cx - w * 0.54)}" y="${r(floor - h - s * 0.04)}" width="${r(w * 1.08)}" height="${r(s * 0.05)}" rx=".5" fill="${fill(mix(col, '#000', 0.12))}"${line(null)}/>`; }
@@ -144,41 +264,64 @@
         if (k < 0.65) { let g = ''; for (let i = 0; i < 7; i++) { const a = i * 2.4, d = Math.sqrt(i) * s * 0.035; g += `<circle cx="${r(cx + Math.cos(a) * d)}" cy="${r(floor - s * 0.07 - Math.sin(a) * d * 0.8 - i * s * 0.008)}" r="${r(s * 0.04)}" fill="${fill(pick(['#5a3a6a', '#6a4a7a', '#4a2a5a']))}"${line(null, 0.3)}/>`; } return g; }
         const c = pick(['#5a9a3a', '#e8c030', '#c83a2a']), w = s * 0.2; return `<ellipse cx="${r(cx)}" cy="${r(floor - w * 0.42)}" rx="${r(w * 0.5)}" ry="${r(w * 0.42)}" fill="${fill(c)}"${line(bw ? null : mix(c, '#000', 0.3), 0.4)}/><line x1="${r(cx)}" y1="${r(floor - w * 0.84)}" x2="${r(cx + 0.6)}" y2="${r(floor - w * 1.05)}" stroke="${bw ? '#111' : '#5a4a2a'}" stroke-width=".7"/>`; },
       frame(cx, floor, s) { const w = s * 0.32, h = s * 0.4, c = pick(['#d8b878', '#c8a070', '#e8e0d0']); return `<rect x="${r(cx - w / 2)}" y="${r(floor - h)}" width="${r(w)}" height="${r(h)}" fill="${fill(c)}"${line(bw ? null : mix(c, '#000', 0.3), 0.5)}/><rect x="${r(cx - w * 0.36)}" y="${r(floor - h * 0.88)}" width="${r(w * 0.72)}" height="${r(h * 0.72)}" fill="${fill('#dde6ee')}"${line(bw ? null : '#a8b8c8', 0.3)}/><path d="M${r(cx - w * 0.36)} ${r(floor - h * 0.3)}l${r(w * 0.25)} ${r(-h * 0.25)}l${r(w * 0.2)} ${r(h * 0.15)}l${r(w * 0.27)} ${r(-h * 0.2)}V${r(floor - h * 0.16)}H${r(cx - w * 0.36)}Z" fill="${fill('#a8bccb')}" opacity=".8"/>`; },
+      basket(cx, floor, s, hw) { const w = (hw || s * 0.25) * 1.85, h = s * 0.42, top = floor - h, c = pick(['#c8a46a', '#b8905a', '#d8b880']); let g = `<path d="M${r(cx - w / 2)} ${r(top)}L${r(cx + w / 2)} ${r(top)}L${r(cx + w * 0.44)} ${r(floor)}L${r(cx - w * 0.44)} ${r(floor)}Z" fill="${fill(c)}"${line(bw ? null : dk(c, 0.3), 0.45)}/>`;
+        for (let k = 1; k < 6; k++) { const y = top + h * k / 6, e = w / 2 - (w * 0.06) * k / 6; let d = `M${r(cx - e)} ${r(y)}`; for (let j = 1; j <= 8; j++) d += `Q${r(cx - e + 2 * e * (j - 0.5) / 8)} ${r(y + (j % 2 ? 0.5 : -0.5))} ${r(cx - e + 2 * e * j / 8)} ${r(y)}`; g += `<path d="${d}" fill="none" stroke="${bw ? '#111' : dk(c, 0.25)}" stroke-width=".3"/>`; }
+        for (let j = 1; j < 8; j++) { const t = j / 8 - 0.5; g += `<line x1="${r(cx + t * w)}" y1="${r(top)}" x2="${r(cx + t * w * 0.88)}" y2="${r(floor)}" stroke="${bw ? '#111' : dk(c, 0.18)}" stroke-width=".25" opacity=".7"/>`; }
+        return g + `<rect x="${r(cx - w * 0.52)}" y="${r(top - h * 0.05)}" width="${r(w * 1.04)}" height="${r(h * 0.1)}" rx="${r(h * 0.05)}" fill="${fill(dk(c, 0.1))}"${line(bw ? null : dk(c, 0.35), 0.4)}/><ellipse cx="${r(cx)}" cy="${r(top + h * 0.22)}" rx="${r(w * 0.12)}" ry="${r(h * 0.06)}" fill="${bw ? '#111' : dk(c, 0.5)}"/>`; },
+      bin(cx, floor, s, hw) { const w = (hw || s * 0.25) * 1.8, h = s * 0.4, top = floor - h, c = pick(['#f2efe8', '#e8e0d0', lt(pick(T.b), 0.6)]), pc = bw ? '#111' : pick(['#2a2a2a', '#4a5a6a', dk(pick(T.b), 0.3)]); let g = box(cx - w / 2, top, w, h, c, 0.6, 0.45);
+        for (let yy = top + h * 0.14; yy < floor - 1; yy += h * 0.16) for (let xx = cx - w / 2 + w * 0.1; xx < cx + w / 2 - 0.5; xx += w * 0.16) g += `<path d="M${r(xx - 0.6)} ${r(yy - 0.6)}l1.2 1.2M${r(xx + 0.6)} ${r(yy - 0.6)}l-1.2 1.2" stroke="${pc}" stroke-width=".35"/>`;
+        return g + `<rect x="${r(cx - w * 0.12)}" y="${r(top + h * 0.12)}" width="${r(w * 0.24)}" height="${r(h * 0.1)}" rx="${r(h * 0.05)}" fill="${bw ? '#111' : dk(c, 0.5)}"/>`; },
+      box(cx, floor, s, hw) { const w = (hw || s * 0.25) * 1.8, h = s * 0.36, top = floor - h, c = rs() < 0.5 ? '#c8a678' : lt(pick(T.b), 0.2); return box(cx - w / 2, top, w, h, c, 0.3, 0.45) + box(cx - w / 2 - 0.4, top - 0.4, w + 0.8, h * 0.2, dk(c, 0.08), 0.3, 0.4)
+        + `<rect x="${r(cx - w * 0.2)}" y="${r(top + h * 0.38)}" width="${r(w * 0.4)}" height="${r(h * 0.22)}" fill="#fff"${line(bw ? null : '#bbb', 0.3)}/><rect x="${r(cx - w * 0.12)}" y="${r(floor - h * 0.24)}" width="${r(w * 0.24)}" height="${r(h * 0.1)}" rx="${r(h * 0.05)}" fill="${bw ? '#111' : dk(c, 0.5)}"/>`; },
       bottle(cx, floor, s) { const c = pick(['#5aa0a0', '#7ab0c0', '#9ab88a']), w = s * 0.16, h = s * 0.36; return `<path d="M${r(cx - w * 0.2)} ${r(floor - h)}L${r(cx + w * 0.2)} ${r(floor - h)}L${r(cx + w * 0.2)} ${r(floor - h * 0.7)}Q${r(cx + w / 2)} ${r(floor - h * 0.62)} ${r(cx + w / 2)} ${r(floor - h * 0.45)}L${r(cx + w / 2)} ${r(floor)}L${r(cx - w / 2)} ${r(floor)}L${r(cx - w / 2)} ${r(floor - h * 0.45)}Q${r(cx - w / 2)} ${r(floor - h * 0.62)} ${r(cx - w * 0.2)} ${r(floor - h * 0.7)}Z" fill="${fill(c)}" fill-opacity="${bw ? 1 : 0.75}"${line(bw ? null : mix(c, '#000', 0.3), 0.4)}/>`; } };
     const GREEN = new Set(['plant', 'trailing', 'lavender', 'flowers']), kinds0 = T.lav ? ['lavender', 'lavender', 'plant', 'mug'] : o.veg ? ['veg', 'veg', 'plant', 'bottle', 'veg', 'flowers'] : ['plant', 'trailing', 'mug', 'flowers', 'bottle', 'plant', 'frame', 'veg'],
-      kinds = plantsK === 0 ? (kinds0.filter((k) => !GREEN.has(k)).length ? kinds0.filter((k) => !GREEN.has(k)) : ['mug', 'bottle', 'frame']) : kinds0;
+      kindsB = bk >= 8 && bk <= 10 ? ['box', 'basket', 'box', 'mug', 'plant'] : bk === 6 ? ['bin', 'basket', 'plant', 'frame'] : bk === 1 && !T.lav && !o.veg ? kinds0.concat(['basket']) : null,
+      kindsC = kindsB || kinds0,
+      kinds = plantsK === 0 ? (kindsC.filter((k) => !GREEN.has(k)).length ? kindsC.filter((k) => !GREEN.has(k)) : ['mug', 'bottle', 'frame']) : kindsC;
+    const runK = () => pick(bk === 1 && Math.abs(era) > 50 ? ['home', 'home', 'home', 'set'] : RUNK[bk]);
     // one row of books and things between x0 and x1, standing on floor, with room s above it
-    function row(x0, x1, floor, s, sparse) { let x = x0, g = '';
+    function row(x0, x1, floor, s, sparse, noEnds) { let x = x0, g = '';
       const endKind = ends === 2 && !sparse ? 'lamp' : ends === 3 || (ends === 1 && plantsK === 0) || (ends === 2 && sparse) ? 'bookend' : T.lav ? 'lavender' : 'plant';
-      if (endKind === 'bookend') { g += bookend(x0, floor, s, 1) + bookend(x1, floor, s, -1); const bw2 = s * (beSt === 1 ? 0.04 : 0.14); x += bw2; x1 -= bw2; }
+      if (noEnds) { /* inside a cubby: books to the walls */ }
+      else if (endKind === 'bookend') { g += bookend(x0, floor, s, 1) + bookend(x1, floor, s, -1); const bw2 = s * (beSt === 1 ? 0.04 : 0.14); x += bw2; x1 -= bw2; }
       else if (ends && props > 0) { const hw = s * (endKind === 'lamp' ? 0.24 : 0.2), m = s * 0.03; g += things[endKind](x0 + hw, floor, s, hw) + things[endKind](x1 - hw, floor, s, hw); x += hw * 2 + m; x1 -= hw * 2 + m; }
       while (x < x1 - s * 0.1) { const room = x1 - x, roll = rs();
         if (roll < props * (sparse ? 0.35 : 0.18) && room > s * 0.4) { const k = pick(kinds), w = s * 0.38; g += things[k](x + w / 2, floor, s * (sparse ? 0.9 : 0.75), w / 2 / (sparse ? 0.9 : 0.75) * (sparse ? 0.9 : 0.75)); x += w + s * 0.04; continue; }
-        if (roll < props * 0.18 + lean * 0.12 && room > s * 0.5) { const w = s * R(0.35, 0.5), n = 2 + Math.floor(R(0, 3)), st = stack(x, floor, w, n, s * R(0.07, 0.11)); g += st.s;
+        if (roll < props * 0.18 + lean * 0.12 + (arr === 3 ? 0.5 : arr === 4 ? 0.14 : 0) && room > s * 0.5) { const w = Math.min(room - s * 0.04, s * R(0.38, 0.6)), st = pile(runK(), x, floor, w, s, s * (arr === 3 ? 0.8 : 0.45)); g += st.s;
           if (rs() < props && !sparse) { const k = pick(plantsK === 0 ? ['mug', 'bottle'] : ['mug', 'plant', 'bottle']); g += things[k](x + w / 2, st.top, s * 0.55, w / 2); } x += w + s * 0.04; continue; }
         if (roll > 1 - (1 - dens) * 0.35 || (sparse && roll > 0.55)) { x += s * R(0.1, 0.4); continue; }   // a gap
-        const n = 3 + Math.floor(R(0, 9 * dens)), base = s * R(0.62, 0.9);
-        for (let i = 0; i < n && x < x1 - s * 0.08; i++) { const w = Math.min(x1 - x, s * R(0.08, 0.17)), h = Math.min(s * 0.98, base * R(0.85, 1.12));
-          const leanIt = i === n - 1 && rs() < lean * 0.5 && x1 - x > s * 0.35; if (leanIt) { const a = R(8, 16); g += book(x + h * Math.sin(a * Math.PI / 180) * 0.9, floor, w, h, -a); x += w + h * Math.sin(a * Math.PI / 180); }
-          else { g += book(x, floor, w, h, 0); x += w + R(0, s * 0.006); } } }
+        const rk = runK(), sp = runSpec(rk, s), home = rk === 'home', n = home ? 3 + Math.floor(R(0, 9 * dens)) : Math.max(2, Math.round(sp.n * (0.5 + dens * 0.6))), base = s * R(0.62, 0.9), pm = arr === 2 ? 0.3 : arr === 4 ? 0.15 : 0, stiff = /lever|magfile|folder/.test(rk);
+        for (let i = 0; i < n && x < x1 - s * 0.08; i++) { const w0 = home ? s * R(0.08, 0.17) : sp.w(i); if (!home && x1 - x < w0 * 0.7) break; const w = Math.min(x1 - x, w0), h = Math.min(s * 0.98, home ? base * R(0.85, 1.12) : sp.h(i)), c = sp.col(i);
+          const leanIt = i === n - 1 && !stiff && rs() < lean * 0.5 && x1 - x > s * 0.35, a = leanIt ? R(8, 16) : 0, dx = leanIt ? h * Math.sin(a * Math.PI / 180) : 0, xs = x + dx * 0.9;
+          const sv = pm && rk !== 'magfile' && rs() < pm ? pagesOut(rk, xs, floor, w, h, c) : item(rk, sp, i, xs, floor, w, h, c);
+          if (leanIt) { g += `<g transform="rotate(${r(-a)} ${r(xs + w)} ${r(floor)})">${sv}</g>`; x += w + dx; }
+          else { g += sv; x += w + R(0, s * 0.006) + (stiff ? s * 0.006 : 0); } } }
       return g; }
     const pad = W * 0.01;
-    if (tiers === 1) { const y = H * 0.86, s = H * 0.62; out += row(pad + W * 0.01, W - pad - W * 0.01, y + drift(W / 2, plankH * 0.25), s, false) + plank(pad, W - pad, y, plankH); }
+    const board = (x, top, w, h) => `<rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h)}" fill="${fill(wood)}"${line(bw ? null : mix(wood, '#000', 0.28), 0.45)}/>`;
+    function cells(x0, x1, floor, s, sparse) { if (!SH.cub) return row(x0, x1, floor, s, sparse); const n = 2 + Math.floor(shR() * 2), bt = plankH * 0.8, cw = (x1 - x0) / n; let g = '', dv = '';
+      for (let i = 0; i < n; i++) { const a = x0 + cw * i; g += row(a + bt * 0.9, a + cw - bt * 0.9, floor, s, sparse, true); }
+      for (let i = 0; i <= n; i++) dv += board(x0 + cw * i - bt / 2, floor - s * 1.02, bt, s * 1.02);
+      return g + dv; }
+    const upright = (x, y0, y1) => (SH.up ? `<rect x="${r(x)}" y="${r(y0)}" width="${r(plankH * 0.55)}" height="${r(y1 - y0)}" fill="${fill(wood)}"${line(bw ? null : mix(wood, '#000', 0.3), 0.4)}/>` : '');
+    if (tiers === 1) { const y = H * 0.86, s = H * 0.62; out += cells(pad + W * 0.01 + (SH.up ? plankH : 0), W - pad - W * 0.01 - (SH.up ? plankH : 0), y + drift(W / 2, plankH * 0.25), s, false) + plank(pad, W - pad, y, plankH)
+      + (SH.cub ? plank(pad, W - pad, y - s * 1.02 - plankH * 0.6, plankH * 0.6) : '') + upright(pad, H * 0.08, H) + upright(W - pad - plankH * 0.55, H * 0.08, H); }
     else { const yT = H * 0.46, yB = H * 0.92, s2 = (yB - yT - plankH) * 0.92, s1 = yT * 0.95;
       if (cab) { const wall = bw ? '#fff' : T.wall; back = `<path d="M${r(pad + 2)} ${r(yT + plankH)}L${r(W - pad - 2)} ${r(yT + plankH)}L${r(W - pad - 2)} ${r(yB)}L${r(pad + 2)} ${r(yB)}Z" fill="${wall}" opacity="${bw ? 1 : 0.85}"${bw ? line(null) : ''}/>`;
         const nd = Math.round(o.div == null ? R(0, 2.6) : o.div); for (let i = 1; i <= nd; i++) { const xx = pad + (W - 2 * pad) * i / (nd + 1); back += `<rect x="${r(xx - plankH * 0.4)}" y="${r(yT + plankH)}" width="${r(plankH * 0.8)}" height="${r(yB - yT - plankH)}" fill="${fill(wood)}"${line(bw ? null : mix(wood, '#000', 0.3), 0.4)}/>`; }
         back += `<rect x="${r(pad)}" y="${r(yT)}" width="${r(plankH * 0.9)}" height="${r(yB - yT + plankH)}" fill="${fill(wood)}"${line(null)}/><rect x="${r(W - pad - plankH * 0.9)}" y="${r(yT)}" width="${r(plankH * 0.9)}" height="${r(yB - yT + plankH)}" fill="${fill(wood)}"${line(null)}/>`; }
-      out += row(pad + plankH * 1.2, W - pad - plankH * 1.2, yB, s2, false) + row(pad + W * 0.02, W - pad - W * 0.02, yT + drift(W / 2, plankH * 0.25), s1, true) + plank(pad - 1, W - pad + 1, yT, plankH) + plank(pad - 1, W - pad + 1, yB, plankH); }
+      out += cells(pad + plankH * 1.2, W - pad - plankH * 1.2, yB, s2, false) + cells(pad + W * 0.02 + (SH.up ? plankH : 0), W - pad - W * 0.02 - (SH.up ? plankH : 0), yT + drift(W / 2, plankH * 0.25), s1, true) + plank(pad - 1, W - pad + 1, yT, plankH) + plank(pad - 1, W - pad + 1, yB, plankH)
+      + upright(pad, 0, H) + upright(W - pad - plankH * 0.55, 0, H); }
     const tx = Math.round(o.tex == null ? 50 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed) : '';
     return `<defs>${defs}${T2}</defs>${T2 ? `<g filter="url(#${uid}tx)">${back}${out}</g>` : back + out}`; }
 
-  window.ABD_shelf = { render, THEMES, PLANTS: ['', 'snake plant', 'pothos', 'succulents', 'fern', 'monstera'], POTS: ['', 'terracotta', 'white ceramic', 'glazed bowl', 'basket', 'tall planter'] };
+  window.ABD_shelf = { render, THEMES, PLANTS: ['', 'snake plant', 'pothos', 'succulents', 'fern', 'monstera'], POTS: ['', 'terracotta', 'white ceramic', 'glazed bowl', 'basket', 'tall planter'], KINDS: ['', 'home mix', 'matching sets', 'leather collection', 'library bound', 'special editions', 'children’s books', 'paperbacks and spiral', 'binders', 'magazines and folders', 'office organiser', 'old book recycler'], ARR: ['', 'spines out', 'some pages out', 'lying in piles', 'mixed'], SHELF: ['', 'wood', 'light oak', 'dark walnut', 'white painted', 'black metal frame', 'library steel', 'rustic crate', 'white cubbies'] };
   if (!window.ABD_geo || !ABD_geo.addShape) return;
   ABD_geo.addShape('shelf', { l: 'Shelf (books and things)', grp: 'Shelves & mantels', tip: 'A shelf of books and things as a line or segment: open shelf or a cabinet with a back wall, one row or a top with a row below; books, leaning books, stacks, plants, lamps, mugs, lavender, flowers',
     mainPart: 'shelf', noLight: () => true, pal: { shelf: '#8a5a34' },
     s: [['theme', 'Colours', 0, 0, 6, '0 = by the seed; 1 rainbow, 2 blues, 3 lavender, 4 earthy, 5 pastel, 6 antique leather', 1], ['tiers', 'Tiers', 1, 1, 2, '1 an open shelf; 2 a top with a row below', 1],
       ['cab', 'Cabinet', 0, 0, 1, 'With two tiers: 0 open, 1 a box with a back wall and dividers', 1], ['dens', 'Books', 20, 70, 100, 'How full the shelf is'], ['props', 'Things', 0, 50, 100, 'Plants, lamps, mugs, vases between the books'],
-      ['lean', 'Leaning', 0, 40, 100, 'Books leaning and lying in stacks'], ['ends', 'Ends', 0, 1, 3, 'At the two ends: 0 books right to the ends, 1 plants, 2 lamps, 3 bookends', 1], ['plants', 'Plants', 0, 6, 6, '0 no plants at all; 1 snake plant, 2 pothos (trailing), 3 succulents, 4 fern, 5 monstera; 6 a mix', 1], ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; five looks (pot and size): 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter', 1], ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather with raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, bold stripes)'], ['veg', 'Kitchen', 0, 0, 1, '1 = a kitchen shelf (vegetables, bottles, herbs)', 1], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed']],
+      ['lean', 'Leaning', 0, 40, 100, 'Books leaning and lying in stacks'], ['ends', 'Ends', 0, 1, 3, 'At the two ends: 0 books right to the ends, 1 plants, 2 lamps, 3 bookends', 1], ['plants', 'Plants', 0, 6, 6, '0 no plants at all; 1 snake plant, 2 pothos (trailing), 3 succulents, 4 fern, 5 monstera; 6 a mix', 1], ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; five looks (pot and size): 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter', 1], ['sh', 'Shelf style', 0, 0, 8, '0 = by the seed; 1 wood (the colour you pick), 2 light oak, 3 dark walnut, 4 white painted, 5 black metal frame, 6 grey library steel, 7 rustic crate wood, 8 white cubbies', 1], ['bk', 'Kind of books', 0, 0, 11, '0 = by the seed; 1 home mix, 2 matching sets, 3 leather collection, 4 library bound, 5 special editions, 6 children’s books, 7 paperbacks and spiral bound, 8 binders, 9 magazines and folders, 10 office organiser, 11 old book recycler', 1], ['arr', 'Arrangement', 0, 0, 4, '0 = by the seed; 1 spines out, 2 some pages out (fore-edge, binder sheets and tabs), 3 lying in piles, 4 mixed', 1], ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather with raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, bold stripes)'], ['veg', 'Kitchen', 0, 0, 1, '1 = a kitchen shelf (vegetables, bottles, herbs)', 1], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed']],
     base(o, x) { const th = o.theme || 1 + Math.floor(x.rs() * 6); x.note('theme', `${th} (${THEMES[th].n})`, o.theme ? 'slider' : 'by the seed'); return { th, sd: Math.floor(x.rs() * 1e6) }; },
     parts: [{ id: 'shelf', l: 'Shelf', tip: 'The shelf, its books and things (the colour is the wood)', draw: (x, c) => {
       const o = Object.assign({}, x.o, { theme: x.geo.th, wood: x.mode === 'bw' ? '#111' : c });

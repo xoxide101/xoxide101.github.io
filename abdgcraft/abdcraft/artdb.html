@@ -96,7 +96,7 @@
 <script src="packs/floral-borders.js"></script>
 <script src="abd-shapes-dividers.js?v=20261226-sc2"></script>
 <script src="abd-shapes-rows.js?v=20261227-r2"></script>
-<script src="abd-shapes-shelves.js?v=20261227-h2"></script>
+<script src="abd-shapes-shelves.js?v=20261227-h3"></script>
 <script src="abd-shapes-paws.js?v=20261226-h4"></script>
 <script src="abd-shapes-compass.js"></script>
 <script src="abd-artspots.js"></script>
@@ -106,7 +106,7 @@
 <script src="abd-marks.js?v=20261227-mk2"></script>
 <script src="../shared/abdg-tile.js?v=20261227-t3"></script>
 <script src="abd-brushtest.js?v=20261227-bt2"></script>
-<script src="abd-usable.js?v=20261227-u10"></script>
+<script src="abd-usable.js?v=20261227-u11"></script>
 <script src="abd-repo.js?v=20261226-r3"></script>
 <script src="abd-artclip.js?v=20261227-c3"></script>
 <script>
@@ -116,7 +116,7 @@
   let db, grp = '', pick = '', ukind = '', ugrp = '', tab = 'all';
   const UK = new Set(ABD_usable.KINDS.map((k) => k.id)), uItems = () => ABD_usable.items(), packIdx = () => ((ABD_usable.pack.index || {}).index || []);
   // live settings for the scene segment groups only (shelves, scenes as lines): the tiles redraw as the sliders move; other groups are untouched
-  const SEGSL = { 'Shelves (books and things)': [['plants', 'Plants', 0, 6, 6, '0 no plants; 1 snake plant, 2 pothos, 3 succulents, 4 fern, 5 monstera; 6 a mix'], ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter'],
+  const SEGSL = { 'Shelves (books and things)': [['sh', 'Shelf style', 0, 0, 8, '0 = as made; 1 wood, 2 light oak, 3 dark walnut, 4 white painted, 5 black metal frame, 6 grey library steel, 7 rustic crate, 8 white cubbies'], ['bk', 'Kind of books', 0, 0, 11, '0 = as made; 1 home mix, 2 matching sets, 3 leather collection, 4 library bound, 5 special editions, 6 children’s books, 7 paperbacks and spiral, 8 binders, 9 magazines and folders, 10 office organiser, 11 old book recycler'], ['arr', 'Arrangement', 0, 0, 4, '0 = as made; 1 spines out, 2 some pages out, 3 lying in piles, 4 mixed'], ['plants', 'Plants', 0, 6, 6, '0 no plants; 1 snake plant, 2 pothos, 3 succulents, 4 fern, 5 monstera; 6 a mix'], ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter'],
       ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather, raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, stripes)'], ['ends', 'Ends', 0, 1, 3, '0 books right to the ends, 1 plants, 2 lamps, 3 bookends'],
       ['dens', 'Books', 20, 70, 100, 'How full the shelf is'], ['props', 'Things', 0, 50, 100, 'Plants, lamps, mugs, frames between the books'], ['lean', 'Leaning', 0, 40, 100, 'Books leaning and lying in stacks'], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = bump map and watercolour bleed']],
     'Scenes as lines': [['look', 'Look', 0, 0, 5, '0 = the style’s own colours; walls: 1 red brick / granite, 2 yellow stock / sandstone, 3 whitewashed / blue-grey, 4 dark clinker / mossy, 5 sand / river stones; streets: 1 bright, 2 pastel, 3 brick and stone, 4 earthy, 5 coastal'],
@@ -256,7 +256,7 @@
     if (q && q.trim()) { const r = await fetch(S.url + '/api/items?q=' + encodeURIComponent(q.trim()) + '&limit=200', { headers: S.h }); const j = await r.json(); const plain = (j.items || []).filter((it) => !(it.meta && it.meta.abdgart));
       if (plain.length && confirm(`Add ${plain.length} clip-art pictures as new pictures of the set “From ClipArtCraft”?`)) { const E2 = []; for (const it of plain) E2.push({ item: it, svg: await ABD_artclip.svgOf(it, S.h) }); const r2 = await ABD_artclip.bringIn(db.db, E2.filter((e) => e.svg)); msg += ` ${r2.added.length} added.`; } else if (!plain.length) msg += ' Nothing new found for those words.'; }
     db.save(); tags(); groups(); show(); $('st').textContent = msg; };
-  $('grid').addEventListener('input', (e) => { const el = e.target; if (!el.dataset || !el.dataset.sk || !SEGSL[ugrp]) return; const ov = ABD_usable.segOv[ugrp] || (ABD_usable.segOv[ugrp] = {}); ov[el.dataset.sk] = +el.value; el.nextElementSibling.textContent = el.value; segRedraw(); });
+  $('grid').addEventListener('input', (e) => { const el = e.target; if (!el.dataset || !el.dataset.sk || !SEGSL[ugrp]) return; const ov = ABD_usable.segOv[ugrp] || (ABD_usable.segOv[ugrp] = {}); if (+el.value === 0 && /^(sh|bk|arr)$/.test(el.dataset.sk)) delete ov[el.dataset.sk]; else ov[el.dataset.sk] = +el.value; el.nextElementSibling.textContent = el.value; segRedraw(); });
   $('grid').addEventListener('click', (e) => { if (!e.target.closest('[data-segreset]') || !SEGSL[ugrp]) return; delete ABD_usable.segOv[ugrp]; show(); });
   $('groups').onclick = async e => { const u = e.target.closest('[data-uk]'); if (u) { ukind = u.dataset.uk; ugrp = u.dataset.ug || ''; grp = ''; $('kind').value = '';
       if (u.dataset.pf && !ABD_usable.pack.sets[u.dataset.pf]) { $('grid').innerHTML = '<div class="empty">Opening the set…</div>'; try { await ABD_usable.packSet(u.dataset.pf); } catch (err) { $('grid').innerHTML = `<div class="empty">⚠ ${esc(err.message)}</div>`; return; } }
