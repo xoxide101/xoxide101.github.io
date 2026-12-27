@@ -30,7 +30,7 @@ footer{padding:3px 10px;font-size:12px;background:#f5f7fb;border-top:1px solid #
 small.hint{color:#8a93a3;display:block;margin:2px 0}
 </style></head><body>
 <header><h1 title="One recipe per item: the math (sizes in millimetres) and four layers: body, material, art, gilding, plus colour and hardware">📚 Book skins: books, magazines, binders, notebooks, notes</h1>
-<button id="roll" title="New designs: every card from a new random start">🎲 New designs</button><button id="more" title="More designs, added below">➕ More</button><button id="reset" title="Put every setting back">↺ Reset</button><button id="auto100" title="Automatic: 100 designs at once with small cards, nothing to touch (then 🧾 Sheet to print or keep them)">⚡ Auto 100</button><button id="auto200" title="Automatic: 200 designs at once with small cards">⚡ Auto 200</button><button id="sheet" title="Open every design shown on one printable sheet (a new window; print or save it as PDF from there)">🧾 Sheet</button><a href="potskins.html" style="font-size:12px;color:#2a1600" title="Pot skins: pots, vases, bowls and planters, the same idea">🏺 Pot skins</a></header>
+<button id="roll" title="New designs: every card from a new random start">🎲 New designs</button><button id="more" title="More designs, added below">➕ More</button><button id="reset" title="Put every setting back">↺ Reset</button><button id="auto100" title="Automatic: 100 designs at once with small cards, nothing to touch (then 🧾 Sheet to print or keep them)">⚡ Auto 100</button><button id="auto200" title="Automatic: 200 designs at once with small cards">⚡ Auto 200</button><button id="sheet" title="Open every design shown on one printable sheet (a new window; print or save it as PDF from there)">🧾 Sheet</button><a href="potskins.html" style="font-size:12px;color:#2a1600" title="Pot skins: pots, vases, bowls and planters, the same idea">🏺 Pot skins</a><button id="saveAll" title="Save every design shown as our master SVG (one file each: millimetres, named layers, the recipe and seed inside) plus recipes.json and an index sheet. Into a folder you pick (pick the same folder to keep adding); Shift+click for one ZIP">💾 Save all as SVG</button></header>
 <div class="wrap"><aside>
 <h2 title="What it is and how it is shown">1 · What</h2>
 <div class="seg" id="kind" title="What it is: one model (math + layers) for everything on a shelf"><button data-v="book" class="on" title="A case-bound book (hardcover)">Book</button><button data-v="mini" title="A mini book (70 × 100 mm)">Mini</button><button data-v="mag" title="A magazine: photo cover, masthead, cover lines; perfect bound (flat spine) or saddle stitched (64 pages or fewer)">Magazine</button><button data-v="binder" title="A ring binder: vinyl with a clear cover pocket, a spine label holder and a finger ring">Binder</button><button data-v="spiral" title="A spiral notebook: coil, wire-o (double loops) or comb">Spiral</button><button data-v="note" title="A folded note card: card stock, fold, optional deckle edge">Folded note</button></div>
@@ -72,6 +72,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <footer><span id="st">—</span><span id="ms"></span></footer>
 <script src="abd-marks.js?v=20261227-mk2"></script>
 <script src="../shared/abdg-tile.js?v=20261227-t3"></script>
+<script src="../shared/abdg-savesvg.js?v=20261227-s1"></script>
 <script src="abd-bookskin.js?v=20261227-b5"></script>
 <script src="abd-mybooks.js?v=20261227-m1"></script>
 <script>
@@ -173,6 +174,9 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
     for (let i = 0; i < xs.length - 1; i++) { const w = xs[i + 1] - xs[i]; if (w < 4) continue; await MB.add(part(xs[i], s1.y, w, s1.h), { kind }); n++; }
     $('ms').textContent = `${n} ${kind === 'spine' ? 'spine' : 'cover'}${n === 1 ? '' : 's'} saved to My books`; next(); }
   $('cSpine').onclick = () => save('spine'); $('cCover').onclick = () => save('cover'); $('cCancel').onclick = () => { C.q = []; next(); };
+  // 💾 Save all as SVG (shared/abdg-savesvg.js); the same for scripts and agents: ABDG_batch.items(), ABDG_batch.save({to:'zip'})
+  window.ABDG_batch = { name: 'book-skins', items: () => list.map((it) => ({ name: `${it.res.kind} ${it.res.mat} ${it.res.art} ${S.view} ${it.seed}`, svg: it.res.svg, recipe: { engine: 'abd-bookskin.js', seed: it.seed, view: S.view, o: Object.assign({}, it.o, { piece: it.o.piece ? { fam: it.o.piece.fam } : undefined }) } })), save: (o) => ABDG_savesvg.save(window.ABDG_batch.items(), Object.assign({ name: 'book-skins' }, o || {})), more: (n) => { if (n) { $('n').value = n; } draw(true); return list.length; } };
+  if (window.ABDG_savesvg) ABDG_savesvg.button($('saveAll'), (t) => { $('ms').textContent = t; });
   draw();
 })();
 </script>
