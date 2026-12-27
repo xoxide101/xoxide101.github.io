@@ -275,7 +275,14 @@ addEventListener('contextmenu', (e) => {
   else if (t.closest('#paper')) { const p = toPage(e), i = stickerAt(p); if (i >= 0) { cur = i; foot(); draw(); items = stkItems(i); } else { const j = pointPicAt(p); items = j >= 0 ? spotItems(j) : pageItems(); } }
   if (items && t.closest('#paper') && window.ABD_piecesMenu) { const pm = ABD_piecesMenu(toPage(e)); if (pm.length) items = [...pm.slice(1), { sep: 1 }, ...items]; }   // every border piece under the pointer, first
   if (items && t.closest('#paper') && window.ABD_picEdit && ABD_picEdit.sel) { const s = ABD_picEdit.sel(); if (s) items = [{ label: '✎ Edit selected (' + s.n + ')…   Ctrl+E', act: () => ABD_picEdit.editSel() }, { sep: 1 }, ...items]; }   // never greyed while something is picked
-  if (!items) return; e.preventDefault(); menu(e.clientX, e.clientY, items);
+  if (!items) return; e.preventDefault();
+  // a picture square: the standard tree (shared/abdg-tile.js) — View · Put it ▸ · Edit ▸ · Save ▸ — with every action the flat menu had
+  if (tl && !sp && window.ABDG_tile) { const id = tl.dataset.id, L = items.filter((x) => !x.head && !x.sep), I = ABDG_tile.ICON, conv = (x) => ({ icon: '', label: x.label, run: x.dis ? () => {} : x.act });
+    const put = L.filter((x) => /^(Put it|Add it|Take it out|Place it)/.test(x.label)), ed = L.filter((x) => put.indexOf(x) < 0), item = () => ({ svg: S.bw ? lineArt(ICONS[id][1]) : ICONS[id][1], vb: [0, 0, 24, 24], label: ICONS[id][0] });
+    const tree = [{ icon: I.view, label: 'View large', run: () => ABDG_tile.view(item()) }, { icon: '📌', label: 'Put it', kids: put.map(conv) }, { icon: I.edit, label: 'Edit', kids: ed.map(conv) }, { icon: I.save, label: 'Save', kids: ABDG_tile.saveKids(item) }, '-',
+      { icon: I.copy, label: 'Copy its id', run: () => navigator.clipboard && navigator.clipboard.writeText(id) }];
+    ABDG_tile.menu(e.clientX, e.clientY, tree, ICONS[id][0]); return; }
+  menu(e.clientX, e.clientY, items);
 });
 
 // ---------------- the picture picker ----------------

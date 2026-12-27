@@ -32,7 +32,8 @@
     return sort(ks); }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const html = (ks) => `<span class="mk">${sort(ks).map((k) => `<i class="${MK[k][1]}" title="${esc(MK[k][2])}">${MK[k][0]}</i>`).join('')}</span>`;
-  const legend = () => `<div id="legend"><b>Marks:</b>${ORDER.map((k) => `<span title="${esc(MK[k][2])}"><i class="${MK[k][1]}">${MK[k][0]}</i>${esc(MK[k][2].split(':')[0].replace(/ \(.*/, ''))}</span>`).join('')}</div>`;
+  // the legend line; the right end holds the sheet button (📄 a sample sheet of what is shown, columns kept)
+  const legend = () => `<div id="legend"><b>Marks:</b>${ORDER.map((k) => `<span title="${esc(MK[k][2])}"><i class="${MK[k][1]}">${MK[k][0]}</i>${esc(MK[k][2].split(':')[0].replace(/ \(.*/, ''))}</span>`).join('')}<span style="margin-left:auto" title="A sample sheet of what is shown (up to 200), with names: then save it as SVG, PNG or JPG"><select id="shcols" title="Columns on the sheet">${[4, 5, 6, 8, 10].map((n) => `<option${n === +(localStorage.getItem('abd-lib-shcols') || 6) ? ' selected' : ''}>${n}</option>`).join('')}</select><button data-sheet="1">📄 Sheet of what’s shown</button></span></div>`;
   const CSS = `.mk{position:absolute;top:3px;left:3px;display:flex;gap:2px;flex-wrap:wrap;max-width:72%}
 .mk i,#legend i{font-style:normal;font-size:10px;line-height:14px;min-width:14px;padding:0 2px;border-radius:4px;text-align:center;color:#fff;font-weight:600}
 .mk i.f,#legend i.f{background:#efe9dd;color:#5b5146;font-weight:normal}

@@ -16,7 +16,7 @@
   #ag-info{padding:8px 14px;color:#4b5563}
   #ag-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;padding:0 14px 20px}
   .ag-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid #e3e6ee;border-radius:8px;background:#fff;cursor:pointer;height:150px}
-  .ag-tile svg{flex:1;min-height:0;width:100%}.ag-tile span{font-size:11px;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .ag-tile svg{flex:1;min-height:0;width:100%}.ag-tile{position:relative;padding-bottom:24px!important}.ag-tile .mk{top:4px;left:4px}.ag-tile .acts{bottom:4px}.ag-tile>span:not(.mk):not(.acts){font-size:11px;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   #ag-rib{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;padding:5px 10px;background:var(--abdg-rib,#f7f8fa);border-bottom:1px solid var(--abdg-rib-line,#d9dde4);box-shadow:0 2px 6px rgba(0,0,0,.06)}
   #ag-rib .rg{display:flex;flex-direction:column;border:1px solid #e3e6ee;border-radius:7px;padding:3px 6px 1px;background:#fff}#ag-rib .ri{display:flex;gap:4px;align-items:center;flex:1}
   #ag-rib .rl{font-size:10.5px;color:#6b7280;text-align:center}#ag-rib button{height:26px;padding:0 9px;border:1px solid #c9cedb;border-radius:5px;background:#fff;cursor:pointer;font:12.5px system-ui}#ag-rib button:disabled{opacity:.45;cursor:default}
@@ -126,7 +126,9 @@
 <script src="../abdcraft/abd-shapes-geometry.js"></script>
 <script src="../abdcraft/abd-presets.js"></script>
 <script src="../abdcraft/abd-picvary.js?v=20261226-pv3"></script>
-<script src="../abdcraft/abd-generate.js?v=20261226-g10"></script>
+<script src="../abdcraft/abd-marks.js?v=20261227-mk2"></script>
+<script src="../shared/abdg-tile.js?v=20261227-t3"></script>
+<script src="../abdcraft/abd-generate.js?v=20261227-g11"></script>
 <script src="../abdcraft/abd-pack.js"></script>
 <script src="../abdcraft/abd-listing.js"></script>
 <script src="../abdcraft/abd-originals.js"></script>

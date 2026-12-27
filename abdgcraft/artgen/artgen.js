@@ -101,7 +101,14 @@
       const b = E('button', { class: 'ag-tile', type: 'button', title: k.n, onclick: (e) => { if (PICK) { window.parent.postMessage({ type: 'artgen-pick', name: k.n, code: k.rid || k.id || '', svg: sized(k) }, location.origin); return; } SEL = k.id; gal.querySelectorAll('.ag-tile.on').forEach((t) => t.classList.remove('on')); b.classList.add('on'); status(); },
         ondblclick: () => { if (!PICK) ABD_gen.edit(k); },
         oncontextmenu: (e) => { if (PICK || !ABD_gen.keptMenu) return; e.preventDefault(); ABD_gen.keptMenu(k, e.clientX, e.clientY); } });   // right-click (or click): ✎ Edit, recipe, maths, more like it, remove
-      b.innerHTML = svg; b.append(E('span', {}, k.n)); b.style.height = PX + 22 + 'px'; if (k.id === SEL) b.classList.add('on'); return b; })); status(); }
+      b.innerHTML = svg; b.append(E('span', {}, k.n)); b.style.height = PX + 22 + 'px'; if (k.id === SEL) b.classList.add('on');
+      // the standard square: marks upper left (what it is), icons lower right (what you can do)
+      if (!PICK && window.ABDG_tile && ABD_gen.keptTree) { b.dataset.tile = k.id; b.insertAdjacentHTML('afterbegin', ABD_gen.keptMarks(k)); b.insertAdjacentHTML('beforeend', ABDG_tile.acts(['view', 'edit', 'save', 'del'], '', 'span')); }
+      return b; })); status(); }
+  // icons on the squares: the same actions as the right-click tree
+  if (window.ABDG_tile) { ABD_marks && ABD_marks.css(); ABDG_tile.css();
+    ABDG_tile.bind(gal, (t) => { if (!t || !t.dataset.tile || !ABD_gen.keptTree) return null; const k = ((ABD_gen.kept) || []).find((x) => x.id === t.dataset.tile); if (!k) return null; const tree = ABD_gen.keptTree(k);
+      return { title: k.n, tree, run: (a) => { const n = tree.find((x) => x.act === a); if (n && n.run) n.run(); } }; }); }
   setInterval(() => { if (PREV) { pvMake(); return; } const K = (window.ABD_gen && ABD_gen.kept) || []; if (K.length !== seen) paint(); }, 800);
   setZoom(+(localStorage.getItem('abd-zoom-gallery') || 128)); paint();
 

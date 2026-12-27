@@ -8,12 +8,12 @@
 'use strict';
 (function () {
   const ICON = { view: '👁', edit: '✎', save: '💾', keep: '＋', test: '🧪', send: '⇪', star: '☆', copy: '⧉', full: '⛶', parts: '🎛', brush: '🖌', png: '🖼', jpg: '📷', svg: '◇', del: '✕' };
-  const TIP = { view: 'View: large and scalable', edit: 'Edit: change it, or try a brush on it', save: 'Save: SVG (vector), PNG or JPG', keep: 'Keep: add to My brushes', test: 'Test: every shape, sizes and sheets on the test page', send: 'Send to ClipArtCraft', star: 'Star it' };
+  const TIP = { view: 'View: large and scalable', edit: 'Edit: change it, or try a brush on it', save: 'Save: SVG (vector), PNG or JPG', keep: 'Keep: add to My brushes', test: 'Test: every shape, sizes and sheets on the test page', send: 'Send to ClipArtCraft', star: 'Star it', del: 'Take it off the list' };
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const CSS = `.acts{position:absolute;right:3px;bottom:18px;display:flex;gap:2px;opacity:.55;z-index:2}
 .tile:hover .acts,.tile.on .acts,[data-tile]:hover .acts{opacity:1}
-.acts button{font-size:11px;line-height:16px;padding:0 3px;min-width:18px;border:1px solid #d9cfbd;border-radius:4px;background:#fff;cursor:pointer;color:#2a1d14}
-.acts button:hover{background:#ffe9b8}
+.acts button,.acts .b{font-size:11px;line-height:16px;padding:0 3px;min-width:18px;border:1px solid #d9cfbd;border-radius:4px;background:#fff;cursor:pointer;color:#2a1d14}
+.acts button:hover,.acts .b:hover{background:#ffe9b8}
 .abdg-menu{position:fixed;z-index:9999;min-width:190px;background:#fff;border:1px solid #c9bda8;border-radius:8px;box-shadow:0 6px 22px #0003;padding:4px;font:13px system-ui,sans-serif;color:#2a1d14}
 .abdg-menu div.it{display:flex;gap:8px;align-items:center;padding:5px 10px 5px 8px;border-radius:5px;cursor:pointer;white-space:nowrap;position:relative}
 .abdg-menu div.it:hover{background:#ffe9b8}.abdg-menu div.it i{font-style:normal;width:18px;text-align:center}
@@ -24,7 +24,8 @@
 #abdg-viewer.on{display:flex}#abdg-viewer svg{width:min(88vw,84vh);height:min(88vw,84vh);background:#fff;border-radius:8px}
 #abdg-viewer .bar{color:#fff;display:flex;gap:8px;align-items:center;font:13px system-ui,sans-serif}`;
   function css() { if (!document.getElementById('abdg-tile-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'abdg-tile-css', textContent: CSS })); }
-  const acts = (list, data = '') => { css(); return `<span class="acts">${list.map((a) => `<button type="button" data-act="${a}" ${data} title="${esc(TIP[a] || a)}">${ICON[a] || '•'}</button>`).join('')}</span>`; };
+  // tag 'span': for squares that are buttons themselves (a button cannot hold a button)
+  const acts = (list, data = '', tag = 'button') => { css(); return `<span class="acts">${list.map((a) => `<${tag} ${tag === 'button' ? 'type="button"' : 'role="button" tabindex="0" class="b"'} data-act="${a}" ${data} title="${esc(TIP[a] || a)}">${ICON[a] || '•'}</${tag}>`).join('')}</span>`; };
 
   // —— right-click tree
   let open = [];

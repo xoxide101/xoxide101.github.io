@@ -291,7 +291,19 @@
       else { const r = E('div', { role: 'menuitem', tabindex: '-1', style: 'padding:5px 12px;cursor:pointer', onclick: () => { m.remove(); it.act(); } }, it.label); r.onmouseenter = () => { r.style.background = '#efe9fb'; }; r.onmouseleave = () => { r.style.background = ''; }; m.append(r); } });
     document.body.append(m); const b = m.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(x, innerWidth - b.width - 6)) + 'px'; m.style.top = Math.max(4, Math.min(y, innerHeight - b.height - 6)) + 'px';
     const shut = (e) => { if (!m.contains(e.target)) { m.remove(); removeEventListener('pointerdown', shut, true); } }; setTimeout(() => addEventListener('pointerdown', shut, true)); addEventListener('scroll', () => m.remove(), { once: true, capture: true }); }
+  // the standard tree (shared/abdg-tile.js): View · Edit ▸ · Save ▸ · Remove; the same actions as the icons on each square
+  function keptTree(k) { const I = ABDG_tile.ICON, item = () => ({ svg: (k.css ? `<style>${k.css}</style>` : '') + k.body, vb: [].concat(k.vb), label: k.n }), deco = (k.gen.kind || 'deco') === 'deco';
+    const edit = [{ icon: '✎', label: 'In the Shape maker (every layer still changeable)', run: () => reopen(k) }];
+    if (k.gen && k.gen.fam && window.ABDG_source) edit.push({ icon: I.full, label: 'Full edit (Drafting: every geo tool)', run: () => ABDG_source.handOff({ ...JSON.parse(JSON.stringify(k.gen)), label: k.n }) });
+    if (deco && window.ABD_maths) edit.push({ icon: '🔬', label: 'The maths…', run: () => ABD_maths.open(k.gen) });
+    if (deco) edit.push({ icon: '✦', label: 'Make more like it…', run: () => openOn(k.gen.fam, { ...k.gen, v: { ...(k.gen.v || {}), seed: Math.round(Math.random() * 200 - 100) } }) });
+    edit.push({ icon: 'ℹ', label: 'How it was made (its recipe)…', run: () => recipesWin([k], `Recipe: ${k.n}`) });
+    return [{ act: 'view', icon: I.view, label: 'View it (full size, its settings and look)', run: () => viewKept(k) }, { act: 'edit', icon: I.edit, label: 'Edit', kids: edit },
+      { act: 'save', icon: I.save, label: 'Save', kids: ABDG_tile.saveKids(item) }, '-', { act: 'del', icon: I.del, label: 'Remove it', run: () => unkeep(k.id) },
+      { icon: I.copy, label: 'Copy its recipe id', run: () => navigator.clipboard && navigator.clipboard.writeText(String(k.rid || k.id || '')) }]; }
+  function keptMarks(k) { const kd = (k.gen && k.gen.kind) || 'deco', ks = [kd === 'seg' ? 'seg' : kd === 'corner' ? 'corner' : 'deco', 'math', 'master']; return window.ABD_marks ? ABD_marks.html(ks) : ''; }
   function keptMenu(k, x, y) {
+    if (window.ABDG_tile) { ABDG_tile.menu(x, y, keptTree(k), k.n); return; }
     popMenu(x, y, [{ head: k.n }, { label: '🔍 View it (full size: zoom in, change its settings and look)', act: () => viewKept(k) }, { label: '✎ Edit it (Shape maker: every layer still changeable)', act: () => reopen(k) }, ...(k.gen && k.gen.fam && window.ABDG_source ? [{ label: '◧ Open in the full editor (Drafting: every geo tool, its form ⇄ drawing, overlay test; Keep it adds the result to All kept)', act: () => ABDG_source.handOff({ ...JSON.parse(JSON.stringify(k.gen)), label: k.n }) }] : []), { label: 'ℹ How it was made (its recipe)…', act: () => recipesWin([k], `Recipe: ${k.n}`) },
       ...((k.gen.kind || 'deco') === 'deco' && window.ABD_maths ? [{ label: '🔬 The maths…', act: () => ABD_maths.open(k.gen) }] : []),
       ...(k.gen.kind === 'deco' ? [{ label: 'Make more like it…', act: () => openOn(k.gen.fam, { ...k.gen, v: { ...(k.gen.v || {}), seed: Math.round(Math.random() * 200 - 100) } }) }] : []),
@@ -424,6 +436,7 @@
       box.replaceChildren(...kept.slice(0, kept.length > 24 ? 23 : 24).map((k) => { const b = E('button', { type: 'button', role: 'listitem', title: `${k.n}: open it in the Shape maker (right-click or × to remove; kept in your set “Generated”)`, 'aria-label': k.n, onclick: (e) => { if (e.target.closest('.x')) return; reopen(k); },
           oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); keptMenu(k, e.clientX, e.clientY); } });
         b.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${k.vb.join(' ')}" width="100%" height="100%">${k.body}</svg>`;
+        // tiny ribbon tiles (34 px): no marks or icons over the picture; right click gives the standard tree (keptMenu)
         b.append(E('span', { class: 'x', title: 'Remove it (no asking: it is gone from “Generated”)', onclick: (e) => { e.stopPropagation(); unkeep(k.id); } }, '×')); return b; }), ...(kept.length > 24 ? [E('button', { type: 'button', title: `All ${kept.length} kept: open, remove, save as one SVG sheet, send to ClipArtCraft`, style: 'font:600 11px system-ui;color:#5b21b6;align-items:center;justify-content:center', onclick: () => keptWin() }, `+${kept.length - 23}`)] : [])); };
     fill(); boxes.push(fill); return box; });
 
@@ -744,7 +757,7 @@
       E('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, E('b', {}, title || 'Sheet'), lab, fmtBoxes(), info, save, E('button', { class: 'btn', type: 'button', title: 'Close (Esc)', onclick: shut }, 'Close')),
       kitRow(L, info), view));
     bg.onclick = (e) => { if (e.target === bg) shut(); }; bg.tabIndex = -1; bg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } }); document.body.append(bg); paint(); save.focus(); }
-  window.ABD_gen = { preview, pvSig, picked, keepPiece: (k) => keep({ ...k.gen }, true), keepArt, viewKept, finishTry, fmtBoxes, saveAll, saveSheet, savePiece, makeSheet, itemOf, canon, recipeOf, sha256, sections, famsOf, sheetPic, recipeItem, label, recipes: recipesWin, enterRecipes, recipesFile, recipesText, again, codeOf, fromCode, keepWin: keptWin, sheet, fromSheet, idsOf, makeMany, keep, keepDef, unkeep, menu: menuFor, keptMenu, zoomCtl, edit: (k) => reopen(k), get kept() { return kept.slice(); }, like: likeOf };
+  window.ABD_gen = { keptTree, keptMarks, preview, pvSig, picked, keepPiece: (k) => keep({ ...k.gen }, true), keepArt, viewKept, finishTry, fmtBoxes, saveAll, saveSheet, savePiece, makeSheet, itemOf, canon, recipeOf, sha256, sections, famsOf, sheetPic, recipeItem, label, recipes: recipesWin, enterRecipes, recipesFile, recipesText, again, codeOf, fromCode, keepWin: keptWin, sheet, fromSheet, idsOf, makeMany, keep, keepDef, unkeep, menu: menuFor, keptMenu, zoomCtl, edit: (k) => reopen(k), get kept() { return kept.slice(); }, like: likeOf };
   keptLoad = loadKept();
 
   cmd('gen.originals', { l: 'Originals', i: 'image', tip: '🖼 Every picture and shape exactly as made (no options, no variation): a preview sheet first, then the files (SVG master, PNG and JPG made from it, manifest with SHA-256), in ZIPs by category or all', run: () => { if (window.ABD_originals) ABD_originals.open(); } });

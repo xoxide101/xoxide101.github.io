@@ -44,6 +44,7 @@
   .tile .acts { bottom: 3px !important; }
   .tile svg { width: var(--tz, 56px); height: var(--tz, 56px); display: block; margin: 0 auto 3px; }
   .tile span { display: block; font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #testview[data-tab] { position: static; grid-column: 1 / -1; height: calc(100vh - 230px); min-height: 420px; }
   #testview { position: absolute; inset: 0; z-index: 20; background: #fff; display: flex; flex-direction: column; }
   #testview .tvbar { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); background: #faf7f0; }
   #testview .tvbar a { margin-left: auto; } #testview iframe { flex: 1; border: 0; width: 100%; }
@@ -99,8 +100,8 @@
 <script src="abd-strokes.js?v=20261227-ab9"></script>
 <script src="abd-procreate.js?v=20261227-pc9"></script>
 <script src="abd-brushlib.js?v=20261226-bl1"></script>
-<script src="abd-marks.js?v=20261227-mk1"></script>
-<script src="../shared/abdg-tile.js?v=20261227-t1"></script>
+<script src="abd-marks.js?v=20261227-mk2"></script>
+<script src="../shared/abdg-tile.js?v=20261227-t3"></script>
 <script src="abd-brushtest.js?v=20261227-bt2"></script>
 <script src="abd-usable.js?v=20261227-u8"></script>
 <script src="abd-repo.js?v=20261226-r3"></script>
@@ -120,9 +121,16 @@
     const PT = packIdx().reduce((a, x) => a + x.n + x.stamps, 0) - U.filter((x) => x.grp.startsWith('Procreate: ')).length;
     const T = [['all', 'Everything', 'Every decoration and every part', db.info.drawings + U.length + PT, null], ['deco', 'Decorations', 'Pictures in colour and line art: anything placed as art', db.info.drawings, deco ? { vb: [0, 0, 24, 24], svg: deco.svg24 } : null]]
       .concat(ABD_usable.KINDS.map((K) => [K.id, K.l, K.tip, U.filter((x) => x.kind === K.id && !x.grp.startsWith('Procreate: ')).length + packIdx().reduce((a, x) => a + (K.id === 'brush' ? x.n : K.id === 'stamp' ? x.stamps : 0), 0), first(K.id)]));
+    T.push(['tests', '🧪 Tests & sheets', 'Brushes and stamps on shapes and objects, side by side, page by page, the comparison table, sheets to save (SVG, PNG, JPG)', PT + U.filter((x) => x.grp === 'My brushes' || x.grp === 'My picture stamps').length, { vb: [0, 0, 24, 24], svg: '<path d="M4 18c3-8 6 2 9-6s5 2 7-4" fill="none" stroke="#2a1d14" stroke-width="2" stroke-linecap="round"/><circle cx="6" cy="6" r="2" fill="#7d4fb3"/><circle cx="12" cy="5" r="1.5" fill="#7d4fb3"/>' }]);
     $('tabs').innerHTML = T.map(([id, l, tip, n, smp]) => `<button role="tab" data-tab="${id}" class="${tab === id ? 'on' : ''}" aria-selected="${tab === id}" title="${esc(tip)}">${smp ? `<svg viewBox="${smp.vb.join(' ')}">${smp.svg}</svg>` : ''}<span>${l}<small>${n.toLocaleString()}</small></span></button>`).join(''); }
   function setTab(t) { tab = t; grp = ''; ugrp = ''; ukind = UK.has(t) ? t : ''; $('kind').value = ''; pick = ''; tabsBar(); groups(); show(); }
+  let tset = 'mix';
   function groups() {
+    if (tab === 'tests') { const PI = packIdx();
+      $('groups').innerHTML = `<div class="kind on" title="What the tests show"><span>🧪 Tests & sheets</span></div>`
+        + [['mix', '🎲 Random mix from the pack', 'A random mix from across the whole pack (faint ones left out)'], ['my', '⭐ My brushes', 'The brushes and stamps kept in this browser']].map(([v, l, t]) => `<div data-ts="${v}" class="${tset === v ? 'on' : ''}" title="${t}"><span>${l}</span></div>`).join('')
+        + `<div class="head">Procreate bundle (${PI.length} sets)</div>` + PI.map((x) => `<div data-ts="set:${esc(x.f)}" class="${tset === 'set:' + x.f ? 'on' : ''}" title="${esc(x.name)}: ${x.n} brushes, ${x.stamps} stamps"><span>${esc(x.name)}</span><small>${x.n}</small></div>`).join('');
+      return; }
     const all = db.groups(); let last = '';
     const U = uItems(), uk = (k) => U.filter((x) => x.kind === k);
     const showDeco = tab === 'all' || tab === 'deco';
@@ -136,6 +144,8 @@
   }
   function tags() { const cur = $('tagsel').value; $('tagsel').innerHTML = '<option value="">Any tag</option>' + db.tags().map(t => `<option ${t.name === cur ? 'selected' : ''}>${esc(t.name)}</option>`).join(''); }
   function show() {
+    if (tab === 'tests') { const q = tset === 'mix' ? 'src=mix' : tset === 'my' ? 'src=my' : 'set=' + encodeURIComponent(tset.slice(4)); testView(q, true); $('cnt').textContent = ''; return; }
+    if ($('testview') && $('testview').dataset.tab) $('testview').remove();
     const t0 = performance.now(), kv = $('kind').value, isU = ukind || UK.has(kv);
     const stem = (w) => w.length > 4 ? w.replace(/(ies|ves|es|s|y|f)$/, '') : w, words = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean).map(stem), uHit = (x) => words.every((w) => (x.label + ' ' + x.grp + ' ' + x.key + ' ' + (x.tip || '')).toLowerCase().includes(w));   // stems: butterfly ↔ butterflies, leaf ↔ leaves
     // corner marks + legend (abd-marks.js): the same identifier is sent to ClipArtCraft
@@ -261,17 +271,30 @@
       if (act === 'keep' || act === 'test') { const m = tree.find((t) => t.label && t.label.startsWith(act === 'keep' ? 'Keep' : 'Test')); if (m && m.run) m.run(); else if (m) { const q = document.activeElement.getBoundingClientRect(); T().menu(q.left, q.bottom + 2, m.kids, 'Test'); } }
       if (act === 'star') { side(key); $('star') && $('star').click(); } } }; }
   // status bar: picture size (− slider ＋ 1:1, kept), picked item
-  const TZ = $('tz'), setTz = (v) => { v = Math.max(40, Math.min(260, +v || 56)); TZ.value = v; $('tzv').textContent = v + ' px'; $('grid').style.setProperty('--tz', v + 'px'); try { localStorage.setItem('abd-lib-tz', v); } catch (e) {} };
+  const TZ = $('tz'), setTz = (v) => { v = Math.max(40, Math.min(260, +v || 56)); TZ.value = v; $('tzv').textContent = v + ' px'; $('grid').style.setProperty('--tz', v + 'px'); try { localStorage.setItem('abd-lib-tz', v); } catch (e) {}
+    try { const cw = document.querySelector('#testview iframe').contentDocument.getElementById('cw'); if (cw) { cw.value = Math.round(110 + (v - 40) * 210 / 220); cw.dispatchEvent(new Event('input')); } } catch (e) {} };
   setTz(localStorage.getItem('abd-lib-tz') || 56); TZ.oninput = () => setTz(TZ.value); $('zm').onclick = () => setTz(+TZ.value - 16); $('zp').onclick = () => setTz(+TZ.value + 16); $('z0').onclick = () => setTz(56);
   $('grid').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); setTz(+TZ.value + (e.deltaY < 0 ? 8 : -8)); } }, { passive: false });
   $('grid').addEventListener('click', (e) => { const b = e.target.closest('[data-testset]'); if (b) { e.stopPropagation(); testView('set=' + encodeURIComponent(b.dataset.testset)); return; }
     const t = e.target.closest('.tile'); if (t) setTimeout(() => { const k = t.dataset.u || t.dataset.k, it = itemOf(k, !!t.dataset.u); $('pickst').textContent = it ? '▸ ' + it.label + ' · ' + k : ''; }, 0); }, true);
   ABDG_tile.bind($('grid'), (t) => t && (t.dataset.u ? tileTree(t.dataset.u, true) : t.dataset.k ? tileTree(t.dataset.k, false) : null));
+  // —— 📄 a sample sheet of what is shown (any tab): the squares as an SVG sheet with names, saved as SVG, PNG or JPG
+  function sheet(cols) { const T = [...$('grid').querySelectorAll('.tile')].slice(0, 200); if (!T.length) return; cols = cols || +(localStorage.getItem('abd-lib-shcols') || 6);
+    const W = 200, H = 220, rows = Math.ceil(T.length / cols), top = 70, title = ($('groups').querySelector('.on span') || {}).textContent || 'Art library';
+    let out = `<rect width="${cols * W + 40}" height="${top + rows * H + 30}" fill="#fff"/><text x="20" y="38" font-family="Georgia,serif" font-size="26" fill="#2a1d14">${esc(title)}</text><text x="20" y="58" font-family="system-ui,sans-serif" font-size="12" fill="#8a7d6a">${T.length} items · ${new Date().toISOString().slice(0, 10)} · ABDGCraft Art library</text>`;
+    T.forEach((t, i) => { const sv = t.querySelector('svg'), x = 20 + (i % cols) * W, y = top + Math.floor(i / cols) * H, nm = (t.querySelector('span:not(.mk):not(.acts)') || {}).textContent || '';
+      out += `<g id="cell${i + 1}"><rect x="${x + 4}" y="${y + 4}" width="${W - 8}" height="${H - 8}" rx="8" fill="none" stroke="#e3dccf"/><svg x="${x + 14}" y="${y + 12}" width="${W - 28}" height="${W - 40}" viewBox="${sv.getAttribute('viewBox')}">${sv.innerHTML}</svg><text x="${x + W / 2}" y="${y + H - 18}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#5b5146">${esc(nm.length > 30 ? nm.slice(0, 29) + '…' : nm)}</text></g>`; });
+    ABDG_tile.view({ svg: out, vb: [0, 0, cols * W + 40, top + rows * H + 30], label: 'Sheet: ' + title }); }
+  $('grid').addEventListener('click', (e) => { const b = e.target.closest('[data-sheet]'); if (!b) return; e.stopPropagation(); const c = +$('shcols').value; try { localStorage.setItem('abd-lib-shcols', c); } catch (er) {} sheet(c); }, true);
   // —— the brush and stamp tests inside the library (the test page in the grid area; ✕ comes back)
-  function testView(q) { let f = $('testview'); if (!f) { f = document.createElement('div'); f.id = 'testview'; document.querySelector('main').append(f); }
+  function testView(q, asTab) { let f = $('testview'); if (f && !!f.dataset.tab !== !!asTab) { f.remove(); f = null; }
+    if (!f) { f = document.createElement('div'); f.id = 'testview'; if (asTab) { f.dataset.tab = 1; $('grid').innerHTML = ''; $('grid').append(f); } else document.querySelector('main').append(f); }
+    if (asTab && f.dataset.q === q) return; f.dataset.q = q;
     f.innerHTML = `<div class="tvbar"><b>🧪 Brush and stamp tests</b><a href="../qa/pack-showcase.html?${q}" target="_blank" title="Open the tests in their own tab">↗ Own tab</a><button title="Back to the library grid (Esc)">✕ Back to the library</button></div><iframe src="../qa/pack-showcase.html?${q}&embed=1" title="Brush and stamp tests"></iframe>`;
-    f.querySelector('button').onclick = () => f.remove(); }
+    const fr = f.querySelector('iframe'); fr.onload = () => { try { const cw = fr.contentDocument.getElementById('cw'); if (cw) { cw.value = Math.round(110 + (+$('tz').value - 40) * 210 / 220); cw.dispatchEvent(new Event('input')); } } catch (e) {} };
+    if (asTab) { f.querySelector('button').textContent = '◂ Back to Everything'; f.querySelector('button').onclick = () => setTab('all'); } else f.querySelector('button').onclick = () => f.remove(); }
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('testview') && !document.querySelector('#abdg-viewer.on')) $('testview').remove(); });
+  $('groups').addEventListener('click', (e) => { const g = e.target.closest('[data-ts]'); if (!g) return; e.stopPropagation(); tset = g.dataset.ts; groups(); show(); }, true);
   $('grid').onclick = e => { const t = e.target.closest('.tile'); if (!t) return; if (t.dataset.u) uSide(t.dataset.u); else side(t.dataset.k); };
   let tm = 0; $('q').oninput = () => { clearTimeout(tm); tm = setTimeout(show, 120); };
   ['kind', 'favs', 'tagsel'].forEach(id => $(id).onchange = show);

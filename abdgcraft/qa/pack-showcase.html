@@ -9,7 +9,7 @@ main{padding:10px 16px} h2{font-size:15px;margin:14px 0 6px;display:flex;gap:10p
 .bar label{white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw,170px),1fr));gap:10px}
 .cell{position:relative;background:#fffdf8;border:1px solid #ddd5c6;border-radius:8px;padding:6px;text-align:center}
-.cell svg{width:100%;height:auto;display:block}.cell b{display:block;font-size:12px}.cell i{font-size:11px;color:#7a6f60}
+.cell svg{width:100%;height:auto;display:block}.cell b{display:block;font-size:12px}.cell{padding-bottom:24px!important}.cell .acts{bottom:4px!important}.cell .mk{top:4px;left:4px}.cell i{font-size:11px;color:#7a6f60}
 .cell .x,.cell .f{z-index:1;position:absolute;top:3px;border:0;background:#0000;cursor:pointer;font-size:13px;opacity:.5}.cell .x{right:3px;color:#a33}.cell .f{left:3px}.cell .x:hover,.cell .f:hover{opacity:1}
 table.cmp{border-collapse:collapse;background:#fffdf8}table.cmp td,table.cmp th{border:1px solid #e3dccf;padding:2px;text-align:center;font-size:11px;font-weight:normal}
 table.cmp th{background:#efe9dd;max-width:90px}table.cmp svg{width:84px;height:84px;display:block}#cmpwrap{overflow:auto;max-height:80vh}
@@ -62,6 +62,8 @@ button.big{font-weight:600}
 <script src="../abdcraft/abd-brushlib.js?v=20261226-bl1"></script>
 <script src="../abdcraft/abd-usable.js?v=20261227-u8"></script>
 <script src="../abdcraft/abd-brushtest.js?v=20261227-bt2"></script>
+<script src="../abdcraft/abd-marks.js?v=20261227-mk2"></script>
+<script src="../shared/abdg-tile.js?v=20261227-t3"></script>
 <script src="../shared/abdg-suite.js"></script>
 <script>/* inside the Art library (embed=1): no suite bar or title row, the library has them */ if (/[?&]embed=1/.test(location.search)) document.head.append(Object.assign(document.createElement('style'), { textContent: '.abdg-suite,#suite,header{display:none!important}' }));</script>
 <script>
@@ -132,7 +134,8 @@ function art(b, shp) {
   try { return S.over(body, [0, 0, 200, 200], spec(b), { bare: true, ink: $('ink').value, size: Math.pow(2, +$('size').value / 50) }); } catch (e) { return `<text x="100" y="100" text-anchor="middle" font-size="10">${esc(e.message)}</text>`; } }
 const pid = (p) => p.f + ':' + p.i;
 function cell(p) {
-  return `<div class="cell" title="${esc(p.set)} › ${esc(p.b.n)}"><button class="f" data-p="${esc(pid(p))}" title="Test this one on its own: every shape and object">🔍</button>${p.f === 'my' ? '' : `<button class="x" data-k="${esc(p.set + '|' + p.b.n)}" title="Take this one off the list (kept in this browser)">✕</button>`}<svg viewBox="0 0 200 200">${art(p.b, $('shape').value)}</svg><b>${esc(p.b.n)}</b><i>${esc(p.set)}</i></div>`;
+  // the standard square: marks upper left (what it is), icons lower right (what you can do), right click = the same as a tree
+  return `<div class="cell" data-tile="${esc(pid(p))}" title="${esc(p.set)} › ${esc(p.b.n)}">${ABD_marks.html(ABD_marks.ofPart({ pack: { b: p.b } }))}${ABDG_tile.acts(['view', 'edit', 'save'].concat(p.f === 'my' ? [] : ['keep']).concat(['del']))}<svg viewBox="0 0 200 200">${art(p.b, $('shape').value)}</svg><b>${esc(p.b.n)}</b><i>${esc(p.set)}</i></div>`;
 }
 function compare() {
   $('csec').style.display = $('cmpon').checked ? '' : 'none'; if (!$('cmpon').checked) return;
@@ -195,6 +198,19 @@ function sheetSVG() {
 function openSheet(items, title) { sheetItems = items; sheetTitle = title; $('shtitle').textContent = title; $('paper').innerHTML = sheetSVG(); $('sheetbox').classList.add('on'); }
 ['shcols', 'shnames'].forEach((id) => $(id).addEventListener('change', () => { $('paper').innerHTML = sheetSVG(); }));
 $('sheet').onclick = () => { const shp = $('shape').value; openSheet(rows().map((p) => ({ svg: art(p.b, shp), a: p.b.n, b: p.set })), `Brushes and stamps · ${SHAPE_NAMES[shp]}` + ($('src').value === 'set' ? ` · ${pick.b[0]?.set || pick.s[0]?.set || ''}` : '')); };
+// —— the squares: icons and right-click tree (shared/abdg-tile.js)
+ABD_marks.css(); ABDG_tile.css();
+async function pOf(id) { let p = rows().find((q) => pid(q) === id); if (!p) { const f = id.slice(0, id.lastIndexOf(':')), i = +id.slice(id.lastIndexOf(':') + 1); if (f !== 'my') { const J = await U.packSet(f); p = { set: J.set, f, i, b: J.brushes[i] }; } } return p; }
+const itemP = (p) => ({ svg: art(p.b, $('shape').value), vb: [0, 0, 200, 200], label: p.b.n + ' (' + SHAPE_NAMES[$('shape').value] + ')' });
+const keepP = (p) => ABD_brushlib.add([{ set: p.set, name: p.b.n, spec: U.packSpec(p.b, { tip: false }), tip: p.b.d ? { d: p.b.d } : null, thumb: p.b.t }]);
+const hideP = async (p) => { HIDE.add(p.set + '|' + p.b.n); localStorage.setItem('abd-pack-hide', JSON.stringify([...HIDE])); await choose(); };
+ABDG_tile.bind(document.body, (t) => { if (!t || !t.dataset.tile) return null; const id = t.dataset.tile, p = rows().find((q) => pid(q) === id); if (!p) return null; const I = ABDG_tile.ICON;
+  const sheetP = () => openSheet(Object.keys(SHAPES).map((k) => ({ svg: art(p.b, k), a: SHAPE_NAMES[k], b: '' })), `${p.b.n} · ${p.set}`);
+  const tree = [{ act: 'view', icon: I.view, label: 'View large', run: () => ABDG_tile.view(itemP(p)) },
+    { act: 'edit', icon: I.edit, label: 'Edit', kids: [{ icon: I.parts, label: 'Brush parts (size, angle, nib, stepping, path, colour…)', run: () => focusOn(id) }, { icon: '📄', label: 'Sheet of this brush (every shape)', run: sheetP }] },
+    { act: 'save', icon: I.save, label: 'Save', kids: ABDG_tile.saveKids(() => itemP(p)) }, '-'];
+  if (p.f !== 'my') tree.push({ act: 'keep', icon: I.keep, label: 'Keep in My brushes', run: () => keepP(p) }, { act: 'del', icon: I.del, label: 'Take off the list (this browser)', run: () => hideP(p) });
+  return { title: p.b.n + ' · ' + p.set, tree, run: (a) => { const n = tree.find((x) => x.act === a); if (n && n.run) n.run(); } }; });
 $('fsheet').onclick = () => { if (focus) openSheet(Object.keys(SHAPES).map((k) => ({ svg: art(focus.b, k), a: SHAPE_NAMES[k], b: '' })), `${focus.b.n} · ${focus.set}`); };
 $('shclose').onclick = () => $('sheetbox').classList.remove('on');
 const fname = () => (sheetTitle.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'brush-sheet');
