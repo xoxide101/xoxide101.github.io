@@ -76,7 +76,10 @@ async function choose() {
 }
 // Procreate's soft spray settings read as blur here: draw them crisper (dry skip if textured, else solid), airbrush as ink
 function spec(b) { const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp;
-  if (sp.deposit === 'spray') sp.deposit = sp.texture && sp.texture !== 'none' ? 'dryskip' : 'solid'; if (sp.medium === 'air') sp.medium = 'ink'; if (sp.art === 'softink') sp.art = 'inktaper'; return sp; }
+  if (sp.deposit === 'spray') sp.deposit = sp.texture && sp.texture !== 'none' ? 'dryskip' : 'solid'; if (sp.medium === 'air') sp.medium = 'ink'; if (sp.art === 'softink') sp.art = 'inktaper';
+  // weight: not so thick. Lines (brushes, and stamps packed into a solid line) get a lower top size; picture stamps keep theirs
+  if (!sp.stamp) sp.size = Math.min(+sp.size || 1, 1.2); else if ((sp.stamp.spacing || 1) < 1) sp.size = Math.min(+sp.size || 1, 0.9);
+  return sp; }
 function art(p, shp, px) {
   const body = `<path d="${SHAPES[shp]}" fill="none" stroke="#000"/>`;
   try { return S.over(body, [0, 0, 200, 200], spec(p.b), { bare: true, ink: $('ink').value, size: Math.pow(2, +$('size').value / 50) }); } catch (e) { return ''; } }
