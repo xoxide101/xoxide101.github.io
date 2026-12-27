@@ -47,5 +47,5 @@
   function button(el, say) { if (!el) return; el.addEventListener('click', async (e) => { const B = window.ABDG_batch; if (!B) return; const items = B.items(); if (!items.length) { say && say('Nothing to save yet'); return; }
       const to = e.shiftKey || !window.showDirectoryPicker ? 'zip' : 'folder'; say && say(`Saving ${items.length} SVG files…`); const r = await save(items, { name: B.name, to });
       say && say(r.cancelled ? 'Not saved' : r.to === 'folder' ? `${r.saved} SVG files + recipes.json + index.svg saved in the folder ${r.folder}` : `${r.saved} SVG files + recipes.json + index.svg saved as ${r.file}`); }); }
-  window.ABDG_savesvg = { save, blob, files, button, master };
+  window.ABDG_savesvg = { save, blob, files, button, master, zip };
 })();

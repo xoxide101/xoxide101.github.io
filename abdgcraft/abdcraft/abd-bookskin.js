@@ -51,8 +51,9 @@
     o = Object.assign({}, o || {}); uid = uid || 'bk'; const G = geom(o), rs = rng(seed), R = (a, b) => a + (b - a) * rs(), pick = (A) => A[Math.floor(rs() * A.length)];
     const W = G.outer.w, H = G.outer.h, cw = G.cover.w, ch = G.cover.h, sw = G.spine.w, top = G.top;
     const KD = G.kind, fine = KD === 'book' || KD === 'mini', MATK = { book: [1, 2, 3, 4, 5], mini: [1, 2, 3, 5], mag: [6], binder: [7, 7, 3], spiral: [8, 6, 9, 7], note: [8, 8, 9, 4] }[KD];
-    const mat = Math.round(o.mat || 0) || pick(MATK), art = Math.round(o.art || 0) || 2 + Math.floor(rs() * 5), gild = Math.round(o.gild == null ? (fine || KD === 'note' ? 1 : 5) : o.gild) || 1 + Math.floor(rs() * 4);
-    const PAL = mat >= 6 ? BRIGHT : LEATHER, lc = o.colour ? o.colour : (Math.round(o.col || 0) ? PAL[(Math.round(o.col) - 1) % PAL.length][1] : pick(PAL)[1]);
+    // every pick is drawn every time and a setting only overrides it, so pinning one thing changes only that thing (adjust again safely)
+    const m0 = pick(MATK), a0 = 2 + Math.floor(rs() * 5), g0 = 1 + Math.floor(rs() * 4), mat = Math.round(o.mat || 0) || m0, art = Math.round(o.art || 0) || a0, gild = Math.round(o.gild == null ? (fine || KD === 'note' ? 1 : 5) : o.gild) || g0;
+    const PAL = mat >= 6 ? BRIGHT : LEATHER, c0 = pick(PAL)[1], lc = o.colour ? o.colour : (Math.round(o.col || 0) ? PAL[(Math.round(o.col) - 1) % PAL.length][1] : c0);
     const base = mat === 5 ? mix('#e9dcbc', lc, 0.08) : mat === 4 ? mix(lc, '#d8cbb0', 0.15) : mat === 9 ? mix('#a57d52', lc, 0.12) : mat === 8 ? mix(lc, '#ffffff', 0.08) : lc, wear = Math.max(0, Math.min(100, o.wear == null ? 25 : o.wear)) / 100;
     const label = mix(pick(LEATHER.filter((q) => q[1] !== lc))[1], '#000', 0.1), round = G.spine.round, nb = G.spine.bands, sd = Math.abs(Math.round(seed)) % 997;
     const gc = gild === 2 ? ['#6f7378', '#f4f6f8', '#9aa0a6', '#ffffff', '#5d6166'] : ['#6d4c14', '#f7e3a0', '#b8892e', '#fff4c4', '#7a5618'];
@@ -211,7 +212,7 @@
     const inner = `<g id="${uid}-material" data-layer="material">${ma.join('')}</g><g id="${uid}-body" data-layer="body">${body.join('')}${bands}</g>`
       + `<g id="${uid}-art" data-layer="art">${kp.art}${printed ? gilt : ''}${giltBlind}</g><g id="${uid}-gilding" data-layer="gilding" filter="url(#${uid}em)" mask="url(#${uid}gm)">${goldOnly}</g>`
       + `<g id="${uid}-hardware" data-layer="hardware">${kp.over}</g><g id="${uid}-colour" data-layer="colour">${tint}</g><g id="${uid}-marks" data-layer="marks">${marks}</g>`;
-    const meta = `<metadata>${JSON.stringify({ engine: 'abd-bookskin', v: 2, seed, o: Object.assign({}, o, { piece: PC ? { fam: PC.fam || '', vb: PC.vb } : undefined }), geom: G }).replace(/[<&]/g, '')}</metadata>`;
+    const meta = `<metadata>${JSON.stringify({ engine: 'abd-bookskin', v: 3, seed, o: Object.assign({}, o, { piece: PC ? { fam: PC.fam || '', vb: PC.vb } : undefined }), geom: G }).replace(/[<&]/g, '')}</metadata>`;
     const bodyOut = `<defs>${defs}</defs>${meta}${inner}`;
     return { body: bodyOut, geom: G, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">${bodyOut}</svg>`, mat: MATS[mat], art: KD === 'mag' ? MAGL[magStyle] : ARTS[art], gild: GILDS[gild], colour: lc, kind: KINDS[KD].l }; }
 

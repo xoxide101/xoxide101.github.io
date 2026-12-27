@@ -50,9 +50,10 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <footer><span id="st">—</span><span id="ms"></span></footer>
 <script src="abd-marks.js?v=20261227-mk2"></script>
 <script src="../shared/abdg-tile.js?v=20261227-t3"></script>
-<script src="../shared/abdg-savesvg.js?v=20261227-s1"></script>
-<script src="../shared/abdg-packin.js?v=20261227-i1"></script>
-<script src="abd-potskin.js?v=20261227-p1"></script>
+<script src="../shared/abdg-savesvg.js?v=20261227-s2"></script>
+<script src="../shared/abdg-packin.js?v=20261227-i2"></script>
+<script src="../shared/abdg-adjust.js?v=20261227-a3"></script>
+<script src="abd-potskin.js?v=20261227-p2"></script>
 <script>
 (function () {
   'use strict';
@@ -72,17 +73,17 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
     + it.res.svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, '') + `<div class="foot"><code>seed ${it.seed} · ${it.res.geom.height} mm</code>${ACTS()}</div></div>`;
   const make = (k, seed) => { const o = opts(); return { o, seed, res: K.render(o, seed, 'pk' + seed + '_' + k + '_' + (++uidN)) }; };
   const cwSet = () => document.documentElement.style.setProperty('--cw', num('cw') + 'px');
-  function draw(append) { const t0 = performance.now(), n = num('n'); if (!append) list = []; cwSet();
+  function draw(append) { if (window.ABDG_adjust && ABDG_adjust.active()) { ABDG_adjust.update(); return; } const t0 = performance.now(), n = num('n'); if (!append) list = []; cwSet();
     for (let k = list.length, e = list.length + n; k < e; k++) list.push(make(k, seed0 + k * 37));
     $('grid').innerHTML = list.map(card).join(''); $('st').textContent = `${list.length} designs · ${S.look}`; $('ms').textContent = `drawn in ${Math.round(performance.now() - t0)} ms`; if (bigI != null) showBig(Math.min(bigI, list.length - 1)); }
   function showBig(i) { const it = list[i]; if (!it) return; bigI = i; $('big').style.display = 'block'; $('bigT').textContent = `${it.res.shape} · ${it.res.mat} · ${it.res.pattern} · ${it.res.rim} · seed ${it.seed}`;
-    const looks = S.look === 'both' ? ['photo', 'art'] : [it.o.look]; $('bigS').innerHTML = looks.map((lk) => `<div>${K.render(Object.assign({}, it.o, { look: lk }), it.seed, 'big' + i + lk).svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, '')}</div>`).join('');
+    const looks = S.look === 'both' && !it.touched ? ['photo', 'art'] : [it.o.look]; $('bigS').innerHTML = it.touched ? `<div>${it.res.svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, '')}</div>` : looks.map((lk) => `<div>${K.render(Object.assign({}, it.o, { look: lk }), it.seed, 'big' + i + lk).svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, '')}</div>`).join('');
     $('math').textContent = JSON.stringify({ seed: it.seed, recipe: it.o, math: it.res.geom }, null, 1); $('big').scrollIntoView({ block: 'nearest' }); }
-  const itemOf = (i) => { const it = list[i], r = K.render(it.o, it.seed, 'sv' + i); return { svg: r.body, vb: r.vb, label: `pot ${it.res.shape} ${it.res.mat} ${it.seed}` }; };
-  if (window.ABDG_tile) { Object.assign(ABDG_tile.TIP, { edit: 'Edit: open it big with its math (JSON)' });
+  const itemOf = (i) => { const it = list[i], r = it.touched ? { body: it.res.body, vb: (it.res.svg.match(/viewBox="([^"]+)"/)[1]).split(' ').map(Number) } : K.render(it.o, it.seed, 'sv' + i); return { svg: r.body, vb: r.vb, label: `pot ${it.res.shape} ${it.res.mat} ${it.seed}` }; };
+  if (window.ABDG_tile) { Object.assign(ABDG_tile.TIP, { edit: 'Adjust: its settings back in the panel, pinned; change anything and only this one changes (right click: touch up by hand)' });
     ABDG_tile.bind($('grid'), (el) => { if (!el || el.dataset.i == null) return null; const i = +el.dataset.i, I = ABDG_tile.ICON;
-      return { title: itemOf(i).label, tree: [{ icon: I.view, label: 'View large', act: 'view', run: () => ABDG_tile.view(itemOf(i)) }, { icon: I.edit, label: 'Open big with its math', run: () => showBig(i) }],
-        run: (a) => (a === 'view' ? ABDG_tile.view(itemOf(i)) : a === 'edit' ? showBig(i) : null) }; }); }
+      return { title: itemOf(i).label, tree: [{ icon: I.view, label: 'View large', act: 'view', run: () => ABDG_tile.view(itemOf(i)) }, { icon: I.edit, label: 'Edit', kids: [{ icon: '✎', label: 'Adjust: its settings back in the panel, pinned (change one thing, only that changes)', run: () => ABDG_adjust.adjust(i) }, { icon: '🖌', label: 'Touch up by hand in the one editor (GeoCraft)', run: () => ABDG_adjust.touch(i) }, { icon: '∑', label: 'Open big with its math', run: () => showBig(i) }] }],
+        run: (a) => (a === 'view' ? ABDG_tile.view(itemOf(i)) : a === 'edit' ? ABDG_adjust.adjust(i) : null) }; }); }
   $('grid').addEventListener('click', (e) => { if (e.target.closest('.acts')) return; const c = e.target.closest('.card'); if (c) showBig(+c.dataset.i); });
   $('bigClose').onclick = () => { bigI = null; $('big').style.display = 'none'; };
   ['n', 'cw', 'h'].forEach((id) => $(id).addEventListener('input', () => { $(id + 'O').textContent = id === 'h' && !num('h') ? 'auto' : $(id).value; if (id === 'cw') cwSet(); }));
@@ -93,10 +94,16 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   const auto = (n) => { $('n').value = n; $('nO').textContent = n; $('cw').value = 140; $('cwO').textContent = 140; seed0 = 1 + Math.floor(Math.random() * 90000); draw(); };
   $('auto100').onclick = () => auto(100); $('auto200').onclick = () => auto(200);
   // 💾 Save all as SVG (shared/abdg-savesvg.js); the same for scripts and agents: ABDG_batch.items(), ABDG_batch.save({to:'zip'})
-  window.ABDG_batch = { name: 'pots', items: () => list.map((it) => ({ name: `${it.res.shape} ${it.res.mat} ${it.res.pattern} ${it.seed}`, svg: it.res.svg, recipe: { engine: 'abd-potskin.js', seed: it.seed, o: it.o } })), save: (o) => ABDG_savesvg.save(window.ABDG_batch.items(), Object.assign({ name: 'pots' }, o || {})), more: (n) => { if (n) { $('n').value = n; } draw(true); return list.length; } };
+  window.ABDG_batch = { name: 'pots', items: () => list.map((it) => ({ name: `${it.res.shape} ${it.res.mat} ${it.res.pattern} ${it.seed}`, svg: it.res.svg, recipe: { engine: 'abd-potskin.js', seed: it.seed, o: it.o, touched: it.touched || undefined } })), save: (o) => ABDG_savesvg.save(window.ABDG_batch.items(), Object.assign({ name: 'pots' }, o || {})), more: (n) => { if (n) { $('n').value = n; } draw(true); return list.length; } };
+  // ✎ Adjust again (shared/abdg-adjust.js): the recipe back into the panel, every choice the seed made pinned
+  const idx = (L, v, d) => { const k = L.indexOf(v); return k > 0 ? k : d || 0; };
+  if (window.ABDG_adjust) ABDG_adjust.setup({ engine: 'abd-potskin', state: () => S, list: () => list, set: (i, it) => { list[i] = it; }, grid: () => $('grid'), card, opts, label: (it) => `${it.res.shape} · ${it.res.mat}`,
+    render: (o, seed, uid) => K.render(o, seed, uid), redraw: () => { $('grid').innerHTML = list.map(card).join(''); }, after: (i) => { if (bigI != null) showBig(i); },
+    pin: (it) => { const r = it.res, o = it.o; $('shape').value = idx(K.SHAPES, r.shape, o.shape); $('mat').value = idx(K.MATS, r.mat, o.mat); $('colm').value = 'pick'; $('col').value = r.colour; $('pat').value = idx(K.PATS, r.pattern, o.pat); $('inkm').value = 'pick'; $('ink').value = r.ink; $('rim').value = idx(K.RIMS, r.rim, o.rim);
+      $('soil').value = o.soil == null ? '' : String(o.soil); $('h').value = o.h || 0; $('hO').textContent = o.h ? o.h : 'auto'; if (o.look && S.look !== 'both') { S.look = o.look; $('look').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.v === S.look)); } } });
   // 📦 My packs (shared/abdg-packin.js): kept designs come back as cards here, drawn again from their recipes
   Object.assign(window.ABDG_batch, { engine: 'abd-potskin', load: (R) => { const L = (R || []).filter((r) => r && String(r.engine || '').indexOf('abd-potskin') === 0 && r.o); if (!L.length) return 0;
-    list = L.map((r, k) => ({ o: Object.assign({}, r.o), seed: r.seed, res: K.render(r.o, r.seed, 'ld' + k + '_' + (++uidN)) })); $('grid').innerHTML = list.map(card).join(''); $('st').textContent = `${list.length} designs from a kept pack`; return list.length; } });
+    list = L.map((r, k) => { const res = K.render(r.o, r.seed, 'ld' + k + '_' + (++uidN)); return r.__svg ? { o: Object.assign({}, r.o), seed: r.seed, touched: true, res: Object.assign(res, { svg: r.__svg, body: r.__svg.replace(/^[\s\S]*?<svg\b[^>]*>/, '').replace(/<\/svg>\s*$/, '') }) } : { o: Object.assign({}, r.o), seed: r.seed, res }; }); $('grid').innerHTML = list.map(card).join(''); $('st').textContent = `${list.length} designs from a kept pack`; return list.length; } });
   $('myPacks').onclick = () => window.ABDG_packin && ABDG_packin.open();
   if (window.ABDG_savesvg) ABDG_savesvg.button($('saveAll'), (t) => { $('ms').textContent = t; });
   draw();
