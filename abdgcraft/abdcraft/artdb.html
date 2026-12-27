@@ -82,7 +82,7 @@
 <script src="abd-artdb.js?v=20261226-a2"></script>
 <script src="abd-data.js"></script>
 <script src="abd-vector.js"></script>
-<script src="abd-geo.js?v=20261226-eg2"></script>
+<script src="abd-geo.js?v=20261226-eg3"></script>
 <script src="packs/floral-borders.js"></script>
 <script src="abd-shapes-dividers.js?v=20261226-sc2"></script>
 <script src="abd-strokes.js?v=20261226-ab8"></script>
@@ -123,10 +123,18 @@
   function tags() { const cur = $('tagsel').value; $('tagsel').innerHTML = '<option value="">Any tag</option>' + db.tags().map(t => `<option ${t.name === cur ? 'selected' : ''}>${esc(t.name)}</option>`).join(''); }
   function show() {
     const t0 = performance.now(), kv = $('kind').value, isU = ukind || UK.has(kv);
-    const words = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean), uHit = (x) => words.every((w) => (x.label + ' ' + x.grp + ' ' + x.key + ' ' + (x.tip || '')).toLowerCase().includes(w));
+    const stem = (w) => w.length > 4 ? w.replace(/(ies|ves|es|s|y|f)$/, '') : w, words = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean).map(stem), uHit = (x) => words.every((w) => (x.label + ' ' + x.grp + ' ' + x.key + ' ' + (x.tip || '')).toLowerCase().includes(w));   // stems: butterfly ↔ butterflies, leaf ↔ leaves
     const uTile = (x) => `<div class="tile u ${x.key === pick ? 'on' : ''}" data-u="${esc(x.key)}" title="${esc(x.label)} · ${esc(x.grp)}"><svg viewBox="${x.vb.join(' ')}">${x.svg}</svg><span>${esc(x.label)}</span></div>`;
+    // search reaches the whole brush pack: the sets holding a matching brush (by name or set name) are opened first, then the search runs again
+    if (words.length && !ugrp && (tab === 'all' || tab === 'brush' || tab === 'stamp' || kv === 'brush' || kv === 'stamp')) {
+      const need = packIdx().filter((x) => !ABD_usable.pack.sets[x.f] && (x.names || []).concat(x.name).some((n) => words.every((w) => (n + ' ' + x.name).toLowerCase().includes(w)))).slice(0, 15);
+      if (need.length) { $('cnt').textContent = `opening ${need.length} brush sets that match…`; Promise.all(need.map((x) => ABD_usable.packSet(x.f).catch(() => null))).then(() => show()); return; } }
     if (isU) { const k = ukind || kv, L = uItems().filter((x) => x.kind === k && (!ugrp || x.grp === ugrp) && uHit(x)); shown = []; $('ms').textContent = `query ${(performance.now() - t0).toFixed(1)} ms`;
-      $('cnt').textContent = `${L.length} shown`; $('grid').innerHTML = L.length ? L.map(uTile).join('') : '<div class="empty">Nothing of this kind matches.</div>'; return; }
+      const PS = ugrp.startsWith('Procreate: ') && packIdx().find((x) => 'Procreate: ' + x.name === ugrp);
+      const bar = PS ? `<div class="empty" style="padding:4px 2px;display:flex;gap:8px;align-items:center"><b>${esc(PS.name)}</b> · ${PS.n} brushes, ${PS.stamps} picture stamps <button id="addset" title="Keep every brush of this set in My brushes (this browser): they then appear in the editor’s Lines over list">＋ Add the whole set to My brushes</button></div>` : '';
+      $('cnt').textContent = `${L.length} shown`; $('grid').innerHTML = bar + (L.length ? L.map(uTile).join('') : '<div class="empty">Nothing of this kind matches.</div>');
+      const ab = $('addset'); if (ab) ab.onclick = async () => { const J = ABD_usable.pack.sets[PS.f]; ab.disabled = true; ab.textContent = 'Adding…'; const n = await ABD_brushlib.add(J.brushes.map((b) => ({ set: J.set, name: b.n, spec: b.s, tip: b.d ? { d: b.d } : null, thumb: b.t }))); ab.textContent = `✓ ${n} in My brushes`; };
+      return; }
     const o = { grp, kind: kv, fav: $('favs').checked, tag: $('tagsel').value, limit: 3000 };
     const r = $('q').value.trim() || !grp ? db.search($('q').value, o) : db.inGroup(grp, o);
     $('ms').textContent = `query ${(performance.now() - t0).toFixed(1)} ms`;

@@ -412,6 +412,8 @@
   const greyBody = (b) => b.replace(/((?:fill|stroke|stop-color|flood-color|lighting-color|color)\s*[=:]\s*["']?)#([0-9a-f]{6}|[0-9a-f]{3})\b/gi, (m, p, h) => p + greyOf(h))
     .replace(/\bid="([^"]+)"/g, 'id="g$1"').replace(/url\(#([^)]+)\)/g, 'url(#g$1)').replace(/href="#([^"]+)"/g, 'href="#g$1"');
   function make(g) {
+    // standard signs (ISO 7010) keep their exact colours and flat print look: no light, gloss or photo finish, whatever look was picked
+    if (g && g.kind === 'deco' && g.look && g.look !== 'flat' && window.ABD_picvary) { const pic = ABD_picvary.picOf(g.fam); if (pic && /^Safety sign: /.test(((window.LAB_ICONS || {})[pic] || [])[1] || '')) g = { ...g, look: 'flat' }; }
     if (g && g.kind === 'deco' && g.mode === 'grey') { const a = make({ ...g, mode: 'colour', look: g.look && g.look !== 'flat' ? g.look : 'inked' }); if (a) a.body = greyBody(a.body); return a; }
     if (g && !g.col && g.kind !== 'deco') g = { ...g, col: '#1d2330' };   // strips, corners and centre pieces made without a colour (another app, a script) get the usual ink
     const was = USED; USED = new Map(); let a; try { a = make0(g); } finally { const used = USED; USED = was;

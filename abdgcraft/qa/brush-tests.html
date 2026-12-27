@@ -21,6 +21,10 @@ h2{font-size:14px;margin:16px 12px 6px}
 <header><h1>🖌 Brush tests</h1><span style="opacity:.8">a sample page in use, then line tests, sizes and brush shapes</span></header>
 <div id="ctl">
   <label title="The brush: pens and brushes, shaped brush strokes, your imported brushes, or Mix your own from the parts">Brush <select id="brush"></select></label>
+  <span id="packrow" style="display:none;gap:8px">
+    <label title="A set from the Procreate brush pack (server only)">Set <select id="p_set"></select></label>
+    <label title="A brush from that set">Brush <select id="p_brush"></select></label>
+  </span>
   <span id="mixrow">
     <label title="Shape: the mark the brush lays down (a stroke shape stretched along the line, or a tip)">Shape <select id="m_shape"></select></label>
     <label title="Pressure and size along the stroke">Pressure <select id="m_pressure"></select></label>
@@ -44,6 +48,10 @@ h2{font-size:14px;margin:16px 12px 6px}
 <script src="../shared/abdg-suite.js"></script>
 <script>
 const S = ABD_strokes, $ = (id) => document.getElementById(id), r2 = (v) => Math.round(v * 100) / 100;
+// the Procreate brush pack (abdcraft/packs/procreate, server only): index first, a set when chosen
+const PACK = { index: null, sets: {} }, PB = '../abdcraft/packs/procreate/';
+async function packSet(f) { if (!PACK.sets[f]) PACK.sets[f] = await (await fetch(PB + f)).json(); return PACK.sets[f]; }
+async function packFill() { const f = $('p_set').value; if (!f) return; const J = await packSet(f); $('p_brush').innerHTML = J.brushes.map((b, i) => `<option value="${i}">${b.n}${b.d && b.s.stamp ? ' (stamp)' : ''}</option>`).join(''); all(); }
 // —— line shapes (polylines)
 const line = (x0, y0, x1, y1, n = 30) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
 const arc = (cx, cy, rx, ry, a0, a1, n = 60) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
@@ -66,6 +74,7 @@ function spec() {
   const v = $('brush').value;
   if (v === '@mix') return S.mix(Object.fromEntries(['shape', 'pressure', 'texture', 'technique', 'medium', 'deposit'].map((k) => [k, $('m_' + k).value])));
   if (v.startsWith('my_')) return (S.OVER[v] || {}).spec;
+  if (v === '@pack') { const J = PACK.sets[$('p_set').value], b = J && J.brushes[+$('p_brush').value]; if (!b) return S.TYPES.brushpen; const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp; return sp; }
   return S.TYPES[v];
 }
 const sizeK = () => Math.pow(2, +$('size').value / 50);   // 0 → × 1, −100 → × 0.25, +100 → × 4
@@ -77,6 +86,7 @@ function fillLists() {
   b.innerHTML = grp('Pens and brushes', Object.entries(T).filter(([k]) => !/^art_/.test(k)).map(([k, t]) => [k, t.l]))
     + grp('Shaped brush strokes', Object.entries(T).filter(([k]) => /^art_/.test(k)).map(([k, t]) => [k, t.l.replace(/^Brush stroke: /, '')]))
     + (Object.keys(OV).some((k) => OV[k].mine) ? grp('My brushes', Object.entries(OV).filter(([, x]) => x.mine).map(([k, x]) => [k, x.l])) : '')
+    + (PACK.index && PACK.index.index && PACK.index.index.length ? `<option value="@pack">🎨 From the Procreate pack (${PACK.index.brushes.toLocaleString()} brushes)…</option>` : '')
     + '<option value="@mix">✚ Mix your own (parts)…</option>';
   b.value = keep && [...b.options].some((o) => o.value === keep) ? keep : 'brushpen';
   ['shape', 'pressure', 'texture', 'technique', 'medium', 'deposit'].forEach((k) => { const s = $('m_' + k); if (!s.options.length) s.innerHTML = S.PARTS[k]().map(([v, l]) => `<option value="${v}">${l}</option>`).join(''); });
@@ -111,9 +121,12 @@ function shapes() {
   const P = LINES['S-curve']();
   $('shapes').innerHTML = S.PARTS.shape().map(([k, l]) => `<div class="cell" title="${k}"><svg viewBox="0 0 200 100">${draw(P, { spec: S.mix(Object.assign({}, base, { shape: k })) })}</svg><span>${l}</span></div>`).join('');
 }
-function all() { $('mixrow').classList.toggle('on', $('brush').value === '@mix'); $('sizeo').textContent = $('size').value; page(); lines(); sizes(); shapes(); }
+function all() { $('mixrow').classList.toggle('on', $('brush').value === '@mix'); $('packrow').style.display = $('brush').value === '@pack' ? 'inline-flex' : 'none'; $('sizeo').textContent = $('size').value; page(); lines(); sizes(); shapes(); }
+$('p_set').addEventListener('change', packFill); $('p_brush').addEventListener('change', () => all());
+$('brush').addEventListener('change', () => { if ($('brush').value === '@pack' && !$('p_brush').options.length) packFill(); });
 ['brush', 'm_shape', 'm_pressure', 'm_texture', 'm_technique', 'm_medium', 'm_deposit', 'ink', 'seed'].forEach((id) => $(id).addEventListener('change', all));
 $('size').addEventListener('input', all); $('size').addEventListener('dblclick', () => { $('size').value = 0; all(); });
 window.addEventListener('abd-brushlib', () => { fillLists(); all(); });
 fillLists(); all();
+fetch(PB + 'index.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((ix) => { if (!ix) return; PACK.index = ix; $('p_set').innerHTML = ix.index.map((x) => `<option value="${x.f}">${x.name} (${x.n})</option>`).join(''); fillLists(); }).catch(() => {});
 </script></body></html>

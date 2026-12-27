@@ -711,3 +711,10 @@ Fixed by this run: blank shading paths on small paw prints in the drawing style;
 - **Tests:**
   - `qa/brush-tests.html`: a sample page drawn by the chosen brush (frame, underline, divider, cup, shading, signature), 12 line tests, 15 sizes and every brush shape. Choose any brush or mix your own from the parts; size is zero-centred.
   - `qa/stroke-sizes.html`: strokes over a picture at 15 sizes, 12 ink tones and 10 strengths.
+
+### 2026-12-26 (night): brush pack fixes and finding things
+- Procreate tips: the paint is now told by the picture's border (or its transparency), not overall brightness, so big tips no longer come out as negatives (square frames with holes). Whole pack converted again: 9,807 brushes, 105 sets.
+- Art library search reaches the whole brush pack: matching sets are opened by brush name or set name (butterfly finds Butterflies); simple word stems (leaf/leaves).
+- An opened Procreate set has **＋ Add the whole set to My brushes**.
+- Brush tests page: **🎨 From the Procreate pack**, then Set and Brush.
+- Safety signs (ISO 7010) stay flat in every look (no light, gloss or photo sheen).
