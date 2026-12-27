@@ -49,6 +49,12 @@
       out.push({ kind: 'stamp', grp: a.mode === 'repeat' ? 'Repeating stamps' : 'Stroke shapes (stretched)', key: 'stamp:' + k, label: a.l, tip: a.tip, vb: [0, 0, 200, 120], svg: `<path d="${d}" fill="#2a1d14" fill-rule="nonzero"${ops.size > 1 ? ' fill-opacity=".8"' : ''}/>`, info: { Engine: 'abd-strokes.js', Name: k, Mode: a.mode === 'repeat' ? 'stamped again and again along the line' : 'stretched along the whole line', Parts: (P || []).length } }); });
     if (window.ABD_brushlib) ABD_brushlib.list().filter((b) => b.tipD).forEach((b) => out.push({ kind: 'stamp', grp: 'My picture stamps', key: 'stamp:my_' + b.id, label: b.name, tip: 'From ' + b.set + ' (kept in this browser only)', vb: [-0.55, -0.55, 1.1, 1.1], svg: `<path d="${b.tipD}" fill="#2a1d14" fill-rule="evenodd"/>`, info: { Set: b.set, Spacing: b.spec.stamp ? r2(b.spec.stamp.spacing) : '', Turns: b.spec.stamp ? b.spec.stamp.rot : '' } }));
   }
+  // art for the border's spots (abd-artspots.js): corner fans and corner pictures (mirrored into each corner), whole compasses/sundials for a corner or centre, centre pieces for the middle of a side
+  function artSpots(out, want) { const A = window.ABD_artspots; if (!A || typeof ICONS === 'undefined') return;
+    A.ids.forEach((id) => { const ic = ICONS[id]; if (!ic) return; const corner = /^artc-/.test(id), whole = /^art-(compass|sundial)-/.test(id), kind = corner || whole ? 'corner' : 'segment'; if (kind !== want) return;
+      const it = { kind, grp: corner ? 'Art corners (mirrored into each corner)' : whole ? 'Whole art for a corner or centre' : 'Segment centres (art)', key: kind + ':' + id, label: ic[0].replace(/^(Corner fan|Corner|Centre arch|Centre): /, (m, w) => (w === 'Corner fan' ? 'Fan: ' : w === 'Centre arch' ? 'Arch: ' : '')).replace(/^./, (c) => c.toUpperCase()), tip: ic[0], vb: [0, 0, 24, 24],
+        info: { Engine: 'abd-artspots.js (from the shape makers)', Id: id, Place: corner ? 'top-left, mirrored into each corner' : whole ? 'any corner or the middle of a side' : 'the middle of a side' } };
+      Object.defineProperty(it, 'svg', { get: () => ic[1], enumerable: true }); out.push(it); }); }
   function segments(out) {
     const G = window.ABD_geo;
     if (G) G.fams('seg').forEach((f) => { let a; try { a = G.make({ kind: 'seg', fam: f }); } catch (e) { return; }
@@ -60,6 +66,18 @@
         out.push({ kind: 'corner', grp: 'Matching corners', key: 'corner:match-' + f, label: 'Corner for ' + f.charAt(0).toUpperCase() + f.slice(1), tip: 'The strip’s rails turned round the corner, with an ornament at the bend', vb: [0, 0, U + L, U + L], svg: svgL, info: { Engine: 'abd-geo.js', Strip: f } }); } catch (e) { /* skip */ } });
     const D = window.ABD_divart; if (D) D.STYLES.forEach(([st, l]) => { let b = ''; try { b = D.render({ st, col: '#2a1d14', taper: 60, fade: 45, pic: 'star', fl: 1, seed: 3 }, 180, 16, 'ud' + st); } catch (e) { return; }
       out.push({ kind: 'segment', grp: 'Line dividers', key: 'segment:div-' + st, label: l, tip: 'A decorative line across a page: does not join the corners, tapers and fades into the space', vb: [-92, -30, 184, 60], svg: b, info: { Engine: 'abd-shapes-dividers.js', Style: st, Sizes: 'any length; heavy, mid or light' } }); });
+    // ready divider sets (abd-dividers.js): whole-page layouts of lines that stop short of the corners, shown on a small page
+    const SETS = { 'Title and footer rules': [{ st: 'fleuron', dir: 'h', pos: 10, len: 55 }, { st: 'swell', dir: 'h', pos: 90, len: 45 }], 'Chapter break (middle)': [{ st: 'fleuron', dir: 'h', pos: 50, len: 50, sz: 120 }],
+      'Letterhead': [{ st: 'diamond', dir: 'h', pos: 12, len: 70 }, { st: 'dots3', dir: 'h', pos: 92, len: 50, sz: 80 }], 'Vines up the sides': [{ st: 'vine', dir: 'v', pos: 13, len: 60, twin: true, col: '#3f6b2a' }],
+      'Hearts top and bottom': [{ st: 'hearts', dir: 'h', pos: 7, len: 50, twin: true, col: '#b4233c', sz: 80 }], 'Art deco frame (no corners)': [{ st: 'deco', dir: 'h', pos: 8, len: 50, twin: true, col: '#8a6a1a' }, { st: 'deco', dir: 'v', pos: 12, len: 40, twin: true, col: '#8a6a1a' }],
+      'Beads all round (no corners)': [{ st: 'beads', dir: 'h', pos: 10, len: 60, twin: true, sz: 70 }, { st: 'beads', dir: 'v', pos: 12, len: 55, twin: true, sz: 70 }], 'Wave scrolls': [{ st: 'wave', dir: 'h', pos: 9, len: 55, twin: true, col: '#1e3a8a' }] };
+    if (D) Object.entries(SETS).forEach(([n, L], si) => { let b = '<rect x="1" y="1" width="198" height="138" rx="3" fill="#fff" stroke="#e3dccf"/>'; try { L.forEach((d, j) => [d.pos].concat(d.twin ? [100 - d.pos] : []).forEach((pos, t) => {
+        const v = d.dir === 'v', len = (v ? 140 : 200) * d.len / 100, h = 12 * (d.sz || 100) / 100, k = len / 180, body = D.render({ st: d.st, col: d.col || '#2a1d14', taper: 60, fade: 45, pic: 'star', fl: 1, seed: 3 }, 180, 16, 'us' + si + j + t);
+        b += `<g transform="translate(${v ? 200 * pos / 100 : 100} ${v ? 70 : 140 * pos / 100})${v ? ' rotate(90)' : ''} scale(${r2(k)} ${r2(k * h / 16 * 180 / len * len / 180)})">${body}</g>`; })); } catch (e) { return; }
+      out.push({ kind: 'segment', grp: 'Divider sets (whole page)', key: 'segment:divset-' + si, label: n, tip: 'Ready lines for a page: top, bottom, sides or middle, stopping short of the corners', vb: [0, 0, 200, 140], svg: b, info: { Engine: 'abd-dividers.js', Lines: L.length + (L.some((d) => d.twin) ? ' (with mirror)' : '') } }); });
+    // your Floral Border pack (purchased: on the server only, never in a repo): lines and segments
+    (window.ABD_FLORAL || []).forEach(([n, w, h, P], i) => out.push({ kind: 'segment', grp: 'Your floral borders', key: 'segment:floral-' + (i + 1), label: n, tip: 'From your Floral Border pack: a line or segment (on the server only)', vb: [0, 0, w, h], svg: P.map((d) => `<path d="${d}" fill="#2a1d14"/>`).join(''), info: { Source: 'Floral Border pack (purchased, never in a repo)', Size: Math.round(w) + ' × ' + Math.round(h) } }));
+    artSpots(out, 'segment'); artSpots(out, 'corner');
   }
   function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
   window.addEventListener('abd-brushlib', () => { cache = null; });
