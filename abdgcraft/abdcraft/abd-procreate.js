@@ -78,22 +78,29 @@
     let edge = 0, ne = 0; for (let k = 0; k < N; k++) { edge += A[k] + A[(N - 1) * N + k] + A[k * N] + A[k * N + N - 1]; ne += 4; } edge /= ne;
     if (!useAlpha && edge > 0.5) for (let i = 0; i < N * N; i++) A[i] = 1 - A[i];   // light border → the paint is the dark part
     let mean = 0; for (let i = 0; i < N * N; i++) mean += A[i]; mean /= N * N;
-    const th = 0.35, at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : A[y * N + x]), segs = [];
-    for (let y = -1; y < N; y++) for (let x = -1; x < N; x++) {   // marching squares, linear edges
-      const a = at(x, y), b = at(x + 1, y), cc = at(x + 1, y + 1), d = at(x, y + 1), k = (a > th) | ((b > th) << 1) | ((cc > th) << 2) | ((d > th) << 3); if (!k || k === 15) continue;
-      const L = (p, q, u, v) => p + (q - p) * ((th - u) / ((v - u) || 1e-9)), T = [L(x, x + 1, a, b), y], R = [x + 1, L(y, y + 1, b, cc)], B = [L(x, x + 1, d, cc), y + 1], Lf = [x, L(y, y + 1, a, d)];
-      const E = { 1: [[Lf, T]], 2: [[T, R]], 3: [[Lf, R]], 4: [[R, B]], 5: [[Lf, T], [R, B]], 6: [[T, B]], 7: [[Lf, B]], 8: [[B, Lf]], 9: [[B, T]], 10: [[T, R], [B, Lf]], 11: [[B, R]], 12: [[R, Lf]], 13: [[R, T]], 14: [[T, Lf]] }[k];
-      E.forEach((s) => segs.push(s)); }
-    // join the pieces into outlines; segments are matched by either end (direction-free), so every outline closes on itself
-    const key = (p) => Math.round(p[0] * 64) + ',' + Math.round(p[1] * 64), ends = new Map();
-    segs.forEach((sg, i) => [0, 1].forEach((e) => { const k = key(sg[e]); (ends.get(k) || ends.set(k, []).get(k)).push(i); }));
-    const used = new Uint8Array(segs.length), loops = [];
-    for (let i = 0; i < segs.length; i++) { if (used[i]) continue; used[i] = 1; const loop = [segs[i][0], segs[i][1]]; let tail = segs[i][1];
-      for (let guard = 0; guard < segs.length; guard++) { const cand = (ends.get(key(tail)) || []).find((j) => !used[j]); if (cand == null) break; used[cand] = 1; const sg = segs[cand]; tail = key(sg[0]) === key(tail) ? sg[1] : sg[0]; loop.push(tail); }
-      if (loop.length > 3) loops.push(loop); }
-    const simp = (P) => P.filter((p, i) => i % 3 === 0 || i === P.length - 1);   // halve the points: tips are small
-    const d = loops.map((P) => 'M' + simp(P).map((p) => Math.round((p[0] / N - 0.5) * 1000) / 1000 + ' ' + Math.round((p[1] / N - 0.5) * 1000) / 1000).join('L') + 'Z').join('');
-    return { d, cover: mean };
+    const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : A[y * N + x]);
+    // one outline at cut-off th (marching squares, linear edges), pieces joined by either end so every outline closes
+    function contour(th, coarse) { const segs = [];
+      for (let y = -1; y < N; y++) for (let x = -1; x < N; x++) {
+        const a = at(x, y), b = at(x + 1, y), cc = at(x + 1, y + 1), d = at(x, y + 1), k = (a > th) | ((b > th) << 1) | ((cc > th) << 2) | ((d > th) << 3); if (!k || k === 15) continue;
+        const L = (p, q, u, v) => p + (q - p) * ((th - u) / ((v - u) || 1e-9)), T = [L(x, x + 1, a, b), y], R = [x + 1, L(y, y + 1, b, cc)], B = [L(x, x + 1, d, cc), y + 1], Lf = [x, L(y, y + 1, a, d)];
+        const E = { 1: [[Lf, T]], 2: [[T, R]], 3: [[Lf, R]], 4: [[R, B]], 5: [[Lf, T], [R, B]], 6: [[T, B]], 7: [[Lf, B]], 8: [[B, Lf]], 9: [[B, T]], 10: [[T, R], [B, Lf]], 11: [[B, R]], 12: [[R, Lf]], 13: [[R, T]], 14: [[T, Lf]] }[k];
+        E.forEach((sg) => segs.push(sg)); }
+      const key = (p) => Math.round(p[0] * 64) + ',' + Math.round(p[1] * 64), ends = new Map();
+      segs.forEach((sg, i) => [0, 1].forEach((e) => { const k = key(sg[e]); (ends.get(k) || ends.set(k, []).get(k)).push(i); }));
+      const used = new Uint8Array(segs.length), loops = [];
+      for (let i = 0; i < segs.length; i++) { if (used[i]) continue; used[i] = 1; const loop = [segs[i][0], segs[i][1]]; let tail = segs[i][1];
+        for (let guard = 0; guard < segs.length; guard++) { const cand = (ends.get(key(tail)) || []).find((j) => !used[j]); if (cand == null) break; used[cand] = 1; const sg = segs[cand]; tail = key(sg[0]) === key(tail) ? sg[1] : sg[0]; loop.push(tail); }
+        if (loop.length > 3) loops.push(loop); }
+      const step = (N > 200 ? 3 : 2) + (coarse ? 1 : 0), simp = (P) => P.filter((p, i) => i % step === 0 || i === P.length - 1);
+      return loops.map((P) => 'M' + simp(P).map((p) => Math.round((p[0] / N - 0.5) * 1000) / 1000 + ' ' + Math.round((p[1] / N - 0.5) * 1000) / 1000).join('L') + 'Z').join(''); }
+
+    // tones: a Procreate tip is greyscale (solid parts, mid-grey shading, light soft edges). When it really has shading, keep 3 tone layers
+    // (light ≥ 0.15, mid ≥ 0.45, solid ≥ 0.78) to stack light→solid; a plain black-and-white tip keeps the one outline
+    let paint = 0, grey = 0; for (let i = 0; i < N * N; i++) { if (A[i] > 0.12) { paint++; if (A[i] < 0.85) grey++; } }
+    // with tones, the mid layer is also the main outline (stored once: l[1] = 1 means "same as d"); light and solid layers keep fewer points
+    const toned = paint && grey / paint > 0.12, d = contour(toned ? 0.45 : 0.35), l = toned ? [contour(0.15, true), 1, contour(0.78, true)] : null;
+    return { d, l, cover: mean };
   }
   // ---- settings → our parts
   const num = (v, dflt) => (typeof v === 'number' && isFinite(v) ? v : dflt);
@@ -117,6 +124,9 @@
     const spec = { pressure, deposit, technique: jit > 0.4 ? 'sketchy' : 'single', texture, medium: base.medium || 'ink', size: Math.max(0.5, Math.min(3, sizeMax * 1.6)),
       stamp: { spacing: Math.max(0.05, Math.min(1.2, spacing * 4 + 0.05)), jitter: jit, scatter: num(S.dynamicsJitterSize, 0), rot: S.shapeOrientation === 1 || num(S.shapeRotation, 0) > 0.5 ? 'follow' : 'fixed', angle: num(S.shapeRotation, 0) * 360, roundness: Math.max(0.15, num(S.shapeRoundness, 1)), opacity: num(S.paintOpacity, 1) },
       builtIn: shapeName || null, grainName: grainName || null };
+    // colour: Procreate shifts each stamp's hue, saturation, lightness or darkness at random (and once per stroke): kept as 0…1
+    const cj = { hue: num(S.dynamicsJitterHue, 0), sat: num(S.dynamicsJitterSaturation, 0), light: num(S.dynamicsJitterLightness, 0), dark: num(S.dynamicsJitterDarkness, 0), strokeHue: num(S.dynamicsJitterStrokeHue, 0) };
+    if (Object.values(cj).some((v) => v > 0.01)) spec.colour = cj;
     if (hasTip && spec.stamp.spacing > 0.6) spec.size = Math.max(2.5, spec.size * 2);   // picture stamps: each one should read as a picture
     if (!hasTip) { Object.assign(spec, { art: base.art, b: 5 }); delete spec.stamp; }   // no picture tip: a stroke shape drawn along the line
     return spec;

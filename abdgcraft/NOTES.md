@@ -720,3 +720,8 @@ Fixed by this run: blank shading paths on small paw prints in the drawing style;
 - Safety signs (ISO 7010) stay flat in every look (no light, gloss or photo sheen).
 - **Brush and stamp tests** (qa/pack-showcase.html): from a random mix, one set (page by page, 10/20/50/all) or My brushes; brushes, stamps or both; 15 shapes and objects; 🔍 one brush on every shape with its settings; ✕ takes one off; comparison table (turnable); **📄 Make sheet** like the picture sheets (SVG, PNG, JPG). "Pack look" on/off compares our crisper, lighter look with Procreate's settings.
 - Pack look shared in ABD_usable.packSpec (library tiles, My brushes, tests). Library: 🧪 Test this set / 🧪 Test this brush.
+
+### 2026-12-27: stamps with their shading, colour, and the brush parts panel
+- Procreate stamps are greyscale; the reader now traces 3 tone layers (light, mid, solid) when a tip has shading, stacked as layers (5,123 of 6,351 stamps). Stamps traced at 256 px. Colour jitter kept (188 brushes). Pack 416 MB, server only.
+- abd-brushtest.js: the brush parts panel, live, in the Art library preview and the test page's 🔍 view: stroke path (as drawn, one stroke, halves, 4/8 segments, sketchy, broken, double pass, reversed) + start; shape, texture, pressure, technique, material, deposit; size, angle, nib (round/flat); orientation (follow the line, horizontal, vertical, set angle to the paper); stamp spacing, scatter, wobble, roundness, strength, step (mirror/turn every other, step through 2–6 stamps of the set); colour (as the brush, one ink, palette along/at random); tones; pack look.
+- abd-strokes: tone layers in stamp tips, per-stamp colour (palette or jitter), stepping (sp.tips, sp.step), flat nib for shaped strokes (sp.nib, nibFollow).

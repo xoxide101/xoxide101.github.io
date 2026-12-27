@@ -23,7 +23,7 @@
   // the pack look: Procreate's soft spray reads as blur here, so it is drawn crisper (dry skip if textured, else solid; airbrush as ink),
   // and weight is kept moderate: lines (brushes, and stamps packed into a solid line) get a lower top size; picture stamps keep theirs.
   // raw = true gives Procreate's settings as converted (for comparing)
-  function packSpec(b, o = {}) { const sp = Object.assign({}, b.s, b.d && o.tip !== false ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp; if (o.raw) return sp;
+  function packSpec(b, o = {}) { const sp = Object.assign({}, b.s, b.d && o.tip !== false ? { tipD: b.d } : {}, b.l && o.tip !== false && o.tones !== false ? { tipL: b.l } : {}); if (!b.d) delete sp.stamp; if (o.raw) return sp;
     if (sp.deposit === 'spray') sp.deposit = sp.texture && sp.texture !== 'none' ? 'dryskip' : 'solid'; if (sp.medium === 'air') sp.medium = 'ink'; if (sp.art === 'softink') sp.art = 'inktaper';
     if (!sp.stamp) sp.size = Math.min(+sp.size || 1, 1.2); else if ((sp.stamp.spacing || 1) < 1) sp.size = Math.min(+sp.size || 1, 0.9);
     return sp; }

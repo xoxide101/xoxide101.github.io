@@ -229,7 +229,9 @@
   function artStroke(W, i, sp) {
     const PR = (PRESSURE[sp.pressure] || PRESSURE.shape).f, A = ARTS[sp.art] || ARTS.inktaper, wid = (sp.b || 6) * (sp.size || 1), L = W.L, S = W.S, R = rng((sp.seed || 1) * 31 + i * 17 + 5), wob = noise((sp.seed || 1) + i * 9);
     const at = (s) => { const f = Math.max(0, Math.min(S.length - 1, s / L * (S.length - 1))), j = Math.floor(f), t = f - j, a = S[j], b = S[Math.min(S.length - 1, j + 1)]; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, a: a.a + ((((b.a - a.a) + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * t }; };
-    const map = (P, u0, ul) => 'M' + P.map(([u, v]) => { const U = u0 + u * ul, q = at(U * L), w = wid * PR(U) * (1 + 0.08 * wob(q.x * 0.05 + q.y * 0.05)); return r2(q.x - Math.sin(q.a) * v * w) + ',' + r2(q.y + Math.cos(q.a) * v * w); }).join('L') + 'Z';
+    // flat nib (sp.nib = angle in degrees, sp.nibK 0…1 how strong): the mark is widest when the line runs across the nib, thin along it (calligraphy, a slanted pencil)
+    const nb = sp.nib == null ? null : sp.nib * Math.PI / 180, nk = sp.nibK == null ? 0.75 : sp.nibK, nibF = (a) => (nb == null ? 1 : (1 - nk) + nk * Math.max(0.12, Math.abs(Math.sin(sp.nibFollow ? nb : a - nb))));   // nibFollow: the nib turns with the line (angle from the line: even width)
+    const map = (P, u0, ul) => 'M' + P.map(([u, v]) => { const U = u0 + u * ul, q = at(U * L), w = wid * PR(U) * nibF(q.a) * (1 + 0.08 * wob(q.x * 0.05 + q.y * 0.05)); return r2(q.x - Math.sin(q.a) * v * w) + ',' + r2(q.y + Math.cos(q.a) * v * w); }).join('L') + 'Z';
     const parts = (list) => { const by = {}; list.forEach(([P, d]) => { const o = P.op || 1; (by[o] = by[o] || []).push(d); }); return Object.keys(by).sort((a, b) => a - b).map((o) => ({ d: by[o].join(''), op: +o })); };
     const dens = (P, per) => { const Q = P.flatMap((p, k) => { const q = P[(k + 1) % P.length], m = Math.max(1, Math.ceil(Math.abs(q[0] - p[0]) * per)); return Array.from({ length: m }, (_, z) => [p[0] + (q[0] - p[0]) * z / m, p[1] + (q[1] - p[1]) * z / m]); }); Q.op = P.op; return Q; };
     if (A.mode !== 'repeat') return parts(A.make(R, 0, L / wid).map((P) => { const Q = dens(P, Math.max(40, L / 1.5)); return [Q, map(Q, 0, 1)]; }));
@@ -279,11 +281,26 @@
   }
   // STAMP brushes (Procreate-style: a tip picture stamped along the stroke; here the tip is a traced VECTOR shape, sp.tipD in −½…½):
   // sp.stamp = { spacing (× dab size), jitter (across), scatter (size jitter), rot 'follow'|'fixed', angle, roundness, opacity }
+  // colour per stamp: sp.palette (2+ colours: along the line, or at random with sp.paletteMode 'random'), or Procreate's colour jitter (sp.colour: hue, sat, light, dark, strokeHue 0…1) around the ink
+  const hex2hsl = (h) => { const n = parseInt(String(h).replace('#', '').padEnd(6, '0').slice(0, 6), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dd = mx - mn;
+    const s2 = dd ? dd / (1 - Math.abs(2 * l - 1)) : 0, hh = !dd ? 0 : mx === r ? ((g - b) / dd + 6) % 6 : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; return [hh * 60, s2, l]; };
+  const hsl2hex = (h, s2, l) => { h = ((h % 360) + 360) % 360; s2 = Math.max(0, Math.min(1, s2)); l = Math.max(0, Math.min(1, l)); const c = (1 - Math.abs(2 * l - 1)) * s2, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return '#' + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join(''); };
+  const mixHex = (a, b, t) => { const A2 = parseInt(a.slice(1), 16), B2 = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map((sh) => Math.round(((A2 >> sh) & 255) * (1 - t) + ((B2 >> sh) & 255) * t).toString(16).padStart(2, '0')).join(''); };
+  function stampColour(sp, f, R, strokeShift) {
+    const pal = sp.palette; if (pal && pal.length > 1) { if (sp.paletteMode === 'random') return pal[Math.floor(R() * pal.length) % pal.length]; const t = f * (pal.length - 1), i = Math.min(pal.length - 2, Math.floor(t)); return mixHex(pal[i], pal[i + 1], t - i); }
+    const cj = sp.colour; if (!cj) return null; let [h, s2, l] = hex2hsl(sp.ink || '#2a1d14');
+    if (s2 < 0.08 && (cj.hue > 0.01 || cj.strokeHue > 0.01)) { s2 = 0.55; l = Math.max(0.3, Math.min(0.6, l)); }   // a grey/black ink has no hue to shift: give the jitter a colour to work on
+    h += (strokeShift + (R() - 0.5) * 2 * (cj.hue || 0)) * 180; s2 += (R() - 0.5) * 2 * (cj.sat || 0) * 0.6; l += R() * (cj.light || 0) * 0.4 - R() * (cj.dark || 0) * 0.4; return hsl2hex(h, s2, l); }
   function stampMarks(strokes, sp, gid) { const st = sp.stamp, PR = (PRESSURE[sp.pressure] || PRESSURE.even).f, base = 6 * (sp.size || 1), R = rng((sp.seed || 1) * 13 + 7); let out = '';
-    strokes.forEach((P) => { const W0 = walk(P, 0.5), S = W0.S, L = W0.L; if (!(L > 0)) return; let s0 = 0;
+    const RC = rng((sp.seed || 1) * 29 + 3), coloured = (sp.palette && sp.palette.length > 1) || sp.colour; let strokeShift = 0, k = 0;
+    const nT = 1 + ((sp.tips && sp.tips.length) || 0), step = sp.step || '';   // step: '' one stamp, 'flip' mirror every other, 'turn' every other turned round, 'cycle' through sp.tips
+    strokes.forEach((P) => { const W0 = walk(P, 0.5), S = W0.S, L = W0.L; if (!(L > 0)) return; let s0 = 0; if (sp.colour) strokeShift = (RC() - 0.5) * 2 * (sp.colour.strokeHue || 0);
       while (s0 <= L) { const f = s0 / L, q = S[Math.min(S.length - 1, Math.round(f * (S.length - 1)))], w = Math.max(0.3, base * PR(f) * (1 + (st.scatter || 0) * (R() - 0.5)));
         const j = (st.jitter || 0) * w * (R() - 0.5) * 2, x = q.x - Math.sin(q.a) * j, y = q.y + Math.cos(q.a) * j, a = (st.rot === 'follow' ? q.a * 180 / Math.PI : 0) + (st.angle || 0);
-        out += `<use href="#${gid}tip" transform="translate(${r2(x)} ${r2(y)}) rotate(${r2(a)}) scale(${r2(w)} ${r2(w * (st.roundness || 1))})"/>`;
+        const fc = coloured ? stampColour(sp, f, RC, strokeShift) : null;
+        const odd = k % 2 === 1, ref = step === 'cycle' && nT > 1 && k % nT ? `${gid}tip${k % nT}` : `${gid}tip`, a2 = a + (step === 'turn' && odd ? 180 : 0), fx = step === 'flip' && odd ? -1 : 1; k++;
+        out += `<use href="#${ref}"${fc ? ` fill="${fc}"` : ''} transform="translate(${r2(x)} ${r2(y)}) rotate(${r2(a2)}) scale(${r2(w * fx)} ${r2(w * (st.roundness || 1))})"/>`;
         s0 += Math.max(0.35, w * (st.spacing || 0.1)); } });
     return `<g fill="${sp.ink || '#2a1d14'}"${(st.opacity || 1) < 1 ? ` opacity="${r2(st.opacity)}"` : ''}>${out}</g>`; }
   // one stroke → outline path(s) by tip and stroke; spec: { tipK, angle (°), follow (tip turns with the stroke), taper 0..1, speedFx −1..1, wobble 0..1, size }
@@ -325,7 +342,11 @@
     const ow = hd > 0 ? o.outer || outerness(strokes) : null;
     const RT = rng(seed * 7 + 3); if (sp.technique && sp.technique !== 'single') strokes = strokes.flatMap((P) => techniqueOf(P, sp.technique, RT));
     const defs = mediaDefs(gid, seed) + (sp.texture && sp.texture !== 'none' ? `<defs>${textureDefs(gid, sp.texture, seed)}</defs>` : '') + (sp.deposit === 'dryskip' ? `<defs>${textureDefs(gid + 'x', 'dry', seed).replace(gid + 'xt', gid + 'k')}</defs>` : '');
-    const marks = sp.stamp && sp.tipD ? `<defs><path id="${gid}tip" fill-rule="evenodd" d="${sp.tipD}"/></defs>` + stampMarks(strokes, sp, gid) : strokes.map((P, i) => { const len = polyLen(P), mom = Math.min(1, Math.max(0.25, len / 55));   // momentum: a short flick carries on less than a long sweep
+    // tip tones (sp.tipL = light, mid, solid outlines): stacked as layers, light ones faint, so a stamp keeps its shading; no fill on the paths, so each stamp's colour comes through
+    const tipDef = sp.tipL && sp.tipL.length === 3 ? `<g id="${gid}tip" fill-rule="evenodd"><path d="${sp.tipL[0]}" opacity="0.3"/><path d="${sp.tipL[1] === 1 ? sp.tipD : sp.tipL[1]}" opacity="0.55"/><path d="${sp.tipL[2]}"/></g>` : `<path id="${gid}tip" fill-rule="evenodd" d="${sp.tipD}"/>`;
+    // stepping through several tips (sp.tips = [{d, l}], used in turn along the line): one more definition each
+    const seqDef = (sp.tips || []).map((t, k) => t.l && t.l.length === 3 && sp.tipL ? `<g id="${gid}tip${k + 1}" fill-rule="evenodd"><path d="${t.l[0]}" opacity="0.3"/><path d="${t.l[1] === 1 ? t.d : t.l[1]}" opacity="0.55"/><path d="${t.l[2]}"/></g>` : `<path id="${gid}tip${k + 1}" fill-rule="evenodd" d="${t.d}"/>`).join('');
+    const marks = sp.stamp && (sp.tipD || sp.tipL) ? `<defs>${tipDef}${seqDef}</defs>` + stampMarks(strokes, sp, gid) : strokes.map((P, i) => { const len = polyLen(P), mom = Math.min(1, Math.max(0.25, len / 55));   // momentum: a short flick carries on less than a long sweep
       if (hd > 0) P = dist(P[0], P[P.length - 1]) < 1 ? handLoop(P, hd, mom, o.keepStart) : extendEnds(P, e0 * mom, e1 * mom); const W = walk(P), s1 = ow ? Object.assign({}, sp, { size: sp.size * (0.8 + 0.45 * ow[i] * hd / 0.7) }) : sp; return paint(shapeStroke(W, i, s1), W, i, s1, gid); }).join('');
     const tx = sp.texture && sp.texture !== 'none' ? `<g filter="url(#${gid}t)">${marks}</g>` : marks;
     return defs + depositWrap(tx, sp.deposit, gid, ink);

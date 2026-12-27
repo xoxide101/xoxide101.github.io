@@ -85,10 +85,11 @@
 <script src="abd-geo.js?v=20261226-eg3"></script>
 <script src="packs/floral-borders.js"></script>
 <script src="abd-shapes-dividers.js?v=20261226-sc2"></script>
-<script src="abd-strokes.js?v=20261226-ab8"></script>
-<script src="abd-procreate.js?v=20261226-pc8"></script>
+<script src="abd-strokes.js?v=20261227-ab9"></script>
+<script src="abd-procreate.js?v=20261227-pc9"></script>
 <script src="abd-brushlib.js?v=20261226-bl1"></script>
-<script src="abd-usable.js?v=20261226-u6"></script>
+<script src="abd-brushtest.js?v=20261227-bt1"></script>
+<script src="abd-usable.js?v=20261227-u7"></script>
 <script src="abd-repo.js?v=20261226-r3"></script>
 <script src="abd-artclip.js?v=20261226-c2"></script>
 <script>
@@ -151,10 +152,14 @@
       <table><tr><td>Key</td><td><code title="Copy this to look it up or use it">${esc(x.key)}</code></td></tr><tr><td>Kind</td><td title="${esc(K.tip)}">${esc(K.l)}</td></tr><tr><td>Group</td><td>${esc(x.grp)}</td></tr>
       ${Object.entries(x.info || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
       ${x.kind === 'brush' ? '<p style="color:var(--dim);font-size:12px">Use it: the editor’s Finish › Lines over list (pens and My brushes), or the Stroke lab.</p>' : x.kind === 'segment' || x.kind === 'corner' ? '<p style="color:var(--dim);font-size:12px">Use it: Borders (ABDCraft) for strips and corners; Shape maker › Divider for line dividers.</p>' : ''}
+      ${x.pack ? '<div id="btp" style="margin:8px 0;padding:8px;border:1px solid #e3dccf;border-radius:8px;background:#faf7f0"></div>' : ''}
       ${x.pack && x.pack.b.t ? `<p style="margin:6px 0 2px;color:var(--dim);font-size:12px">Procreate’s own preview:</p><img src="${x.pack.b.t}" alt="" style="width:100%;background:#222;border-radius:6px">` : ''}
       ${x.pack ? `<div class="row"><a href="../qa/pack-showcase.html?b=${encodeURIComponent(x.pack.f + ':' + x.pack.i)}" target="_blank" title="Open the brush test page with this brush: every shape and object, sizes, ink, Procreate’s settings against ours"><button>🧪 Test this brush</button></a></div>` : ''}
       ${x.pack ? `<div class="row"><button id="uadd" title="Keep this brush in My brushes (this browser): it then appears in the editor’s Lines over list">＋ Add to My brushes</button></div>` : ''}
       ${x.key.startsWith('brush:my_') || x.key.startsWith('stamp:my_') ? `<div class="row"><button id="udel" title="Take this brush out of My brushes (this browser)">− Remove from My brushes</button></div>` : ''}`;
+    // brush parts, live (abd-brushtest.js); stepping offers the next stamps of the same set
+    if (x.pack && window.ABD_brushtest) { const J = ABD_usable.pack.sets[x.pack.f] || { brushes: [] }, i = x.pack.i, seq = J.brushes.slice(i + 1).concat(J.brushes.slice(0, i)).filter((b) => b.d && b.s.stamp).slice(0, 5).map((b) => ({ d: b.d, l: b.l }));
+      ABD_brushtest.panel($('btp'), x.pack.b, { seq, shapes: x.kind === 'stamp' ? ['heart', 'line', 'circle'] : ['wave', 'heart', 'flower'] }); }
     const add = $('uadd'); if (add) add.onclick = async () => { const P = x.pack; await ABD_brushlib.add([{ set: P.set, name: P.b.n, spec: ABD_usable.packSpec(P.b, { tip: false }), tip: P.b.d ? { d: P.b.d } : null, thumb: P.b.t }]); add.textContent = '✓ In My brushes'; add.disabled = true; };
     const del = $('udel'); if (del) del.onclick = async () => { await ABD_brushlib.remove(key.replace(/^(brush|stamp):my_/, '')); groups(); show(); $('side').innerHTML = ''; };
   }

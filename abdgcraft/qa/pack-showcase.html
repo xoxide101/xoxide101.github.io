@@ -42,7 +42,8 @@ button.big{font-weight:600}
   <button class="big" id="sheet" title="One sheet (SVG) of what is shown: each brush and stamp drawing the shape, with names; then save it as SVG, PNG or JPG">📄 Make sheet</button>
 </div>
 <div id="focus"><h2 style="margin-top:0"><span id="fname"></span> <button id="fclose" title="Close this brush">✕ close</button> <button id="fsheet" title="A sheet of this one brush on every shape and object">📄 Sheet of this brush</button></h2>
-  <div id="finfo" style="font-size:12px;color:#7a6f60;margin-bottom:6px"></div><div class="grid" id="fgrid"></div></div>
+  <div id="finfo" style="font-size:12px;color:#7a6f60;margin-bottom:6px"></div>
+  <div style="display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:12px;align-items:start"><div id="fparts" title="Change any part of this brush; the shapes on the right follow"></div><div class="grid" id="fgrid"></div></div></div>
 <section id="bsec"><h2 id="bh">Brushes</h2><div class="grid" id="brushes"></div></section>
 <section id="ssec"><h2 id="sh">Stamps</h2><div class="grid" id="stamps"></div></section>
 <section id="csec"><h2>Compare: 10 objects × the brushes and stamps above <label style="font-weight:normal;font-size:12px" title="Turn the table: objects across the top, or brushes across the top"><input type="checkbox" id="turn"> brushes across the top</label>
@@ -57,9 +58,10 @@ button.big{font-weight:600}
   <button id="shjpg" title="Save the sheet as a JPG picture, made from the SVG (2400 px wide, white paper)">Save JPG</button>
   <button id="shclose" title="Close the sheet">✕ Close</button></div>
   <div class="paper" id="paper"></div></div>
-<script src="../abdcraft/abd-strokes.js?v=20261226-ab8"></script>
+<script src="../abdcraft/abd-strokes.js?v=20261227-ab9"></script>
 <script src="../abdcraft/abd-brushlib.js?v=20261226-bl1"></script>
-<script src="../abdcraft/abd-usable.js?v=20261226-u6"></script>
+<script src="../abdcraft/abd-usable.js?v=20261227-u7"></script>
+<script src="../abdcraft/abd-brushtest.js?v=20261227-bt1"></script>
 <script src="../shared/abdg-suite.js"></script>
 <script>
 const S = ABD_strokes, U = ABD_usable, $ = (id) => document.getElementById(id), PB = '../abdcraft/packs/procreate/';
@@ -154,14 +156,18 @@ function drawFocus() {
   $('focus').classList.toggle('on', !!focus); if (!focus) return; const b = focus.b, sp = spec(b);
   $('fname').textContent = `🔍 ${b.n} · ${focus.set}`;
   $('finfo').textContent = `${isStamp(b) ? 'Stamp (a picture repeated along the line)' : 'Brush (a line)'} · pressure ${sp.pressure || '–'} · deposit ${sp.deposit || '–'} · texture ${sp.texture || '–'} · medium ${sp.medium || '–'} · size ${(+sp.size || 1).toFixed(2)}` + (sp.stamp ? ` · spacing ${(+sp.stamp.spacing || 1).toFixed(2)}` : '') + ($('look').checked ? ' (pack look)' : ' (Procreate’s settings)');
-  $('fgrid').innerHTML = Object.keys(SHAPES).map((k) => `<div class="cell"><svg viewBox="0 0 200 200">${art(b, k)}</svg><i>${SHAPE_NAMES[k]}</i></div>`).join('')
+  $('fgrid').innerHTML = Object.keys(SHAPES).map((k) => `<div class="cell"><svg viewBox="0 0 200 200">${focusSpec ? artSpec(focusSpec, k) : art(b, k)}</svg><i>${SHAPE_NAMES[k]}</i></div>`).join('')
     + (b.t ? `<div class="cell"><img src="${b.t}" alt="" style="width:100%;background:#222;border-radius:6px"><i>Procreate’s own preview</i></div>` : '');
 }
+let focusSpec = null, focusV = null;
+function artSpec(sp, shp) { const body = `<path d="${focusV ? ABD_brushtest.strokePath(SHAPES[shp], focusV.path, focusV.start) : SHAPES[shp]}" fill="none" stroke="#000"/>`; try { return S.over(body, [0, 0, 200, 200], sp, { bare: true, ink: $('ink').value, size: Math.pow(2, +$('size').value / 50) }); } catch (e) { return ''; } }
 async function focusOn(id) {
   const [f, i] = [id.slice(0, id.lastIndexOf(':')), id.slice(id.lastIndexOf(':') + 1)];
   let p = rows().find((q) => pid(q) === id);
   if (!p && f !== 'my') { const J = await U.packSet(f); p = { set: J.set, f, i: +i, b: J.brushes[+i] }; }
-  if (p && p.b) { focus = p; drawFocus(); $('focus').scrollIntoView({ behavior: 'smooth' }); }
+  if (p && p.b) { focus = p; focusSpec = null;
+    const J = p.f !== 'my' ? await U.packSet(p.f) : { brushes: [] }, seq = J.brushes.slice(+p.i + 1).concat(J.brushes.slice(0, +p.i)).filter((b) => b.d && b.s.stamp).slice(0, 5).map((b) => ({ d: b.d, l: b.l }));
+    ABD_brushtest.panel($('fparts'), p.b, { seq, onChange: (sp, v) => { focusSpec = sp; focusV = v; drawFocus(); } }); drawFocus(); $('focus').scrollIntoView({ behavior: 'smooth' }); }
 }
 document.addEventListener('click', async (e) => {
   const x = e.target.closest('.x'); if (x) { HIDE.add(x.dataset.k); localStorage.setItem('abd-pack-hide', JSON.stringify([...HIDE])); await choose(); return; }
