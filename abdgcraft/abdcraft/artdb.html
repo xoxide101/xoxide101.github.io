@@ -98,6 +98,8 @@
 <script src="abd-shapes-rows.js?v=20261227-r2"></script>
 <script src="abd-shapes-shelves.js?v=20261227-h4"></script>
 <script src="abd-shapes-masonry.js?v=20261227-m1"></script>
+<script src="abd-shapes-land.js?v=20261227-l1"></script>
+<script src="abd-shapes-town.js?v=20261227-t1"></script>
 <script src="abd-shapes-paws.js?v=20261226-h4"></script>
 <script src="abd-shapes-compass.js"></script>
 <script src="abd-artspots.js"></script>
@@ -107,8 +109,8 @@
 <script src="abd-marks.js?v=20261227-mk2"></script>
 <script src="../shared/abdg-tile.js?v=20261227-t3"></script>
 <script src="abd-brushtest.js?v=20261227-bt2"></script>
-<script src="abd-usable.js?v=20261227-u13"></script>
-<script src="abd-strips.js?v=20261227-k2"></script>
+<script src="abd-usable.js?v=20261227-u14"></script>
+<script src="abd-strips.js?v=20261227-k3"></script>
 <script src="abd-repo.js?v=20261226-r3"></script>
 <script src="abd-artclip.js?v=20261227-c3"></script>
 <script>
@@ -122,6 +124,8 @@
       ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather, raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, stripes)'], ['ends', 'Ends', 0, 1, 3, '0 books right to the ends, 1 plants, 2 lamps, 3 bookends'],
       ['dens', 'Books', 20, 70, 100, 'How full the shelf is'], ['props', 'Things', 0, 50, 100, 'Plants, lamps, mugs, frames between the books'], ['lean', 'Leaning', 0, 40, 100, 'Books leaning and lying in stacks'], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = bump map and watercolour bleed']],
     'Walls and masonry': [['bond', 'Bond', 0, 0, 12, '0 = as made; 1 running, 2 stack, 3 English, 4 Flemish, 5 common, 6 monk, 7 English garden wall, 8 Flemish garden wall, 9 header, 10 herringbone, 11 basketweave, 12 random ashlar'], ['grout', 'Grout', 0, 0, 7, '0 = as made; 1 white, 2 light grey, 3 dark grey, 4 black, 5 sand, 6 none (dry laid), 7 recessed'], ['cond', 'Condition', 0, 0, 5, '0 = as made; 1 complete, 2 sparse, 3 broken top, 4 old and weathered, 5 discovered'], ['col', 'Colour', 0, 0, 14, '0 = as made; 1 white, 2 cream, 3 buff yellow, 4 orange, 5 classic red, 6 dark red, 7 brown, 8 plum blue, 9 charcoal, 10 grey, 11 painted blue, 12 painted green, 13 painted pink, 14 black'], ['base', 'Plinth', 0, 0, 16, '0 = as made; a second material along the bottom: 1 modern brick … 8 river rock, 10 fieldstone, 14 glass blocks …'], ['cap', 'Top', 0, 0, 3, '0 = as made; 1 coping stone, 2 soldier course, 3 capstones'], ['mix', 'Mix', 0, 0, 100, 'Other bricks mixed in'], ['ht', 'Wall height', 20, 80, 100, 'How tall the wall stands'], ['sz', 'Piece size', 0, 50, 100, 'Small … big pieces'], ['joint', 'Joint width', 0, 40, 100, 'Mortar joint width'], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = bump map']],
+    'Sky, mountains and dunes': [['tod', 'Time of day', 0, 0, 6, '0 = as made; 1 day, 2 golden hour, 3 dusk, 4 night, 5 misty pastel, 6 winter'], ['det', 'Details', 0, 60, 100, 'Snow, trees, strata, ripples, birds, sun or moon'], ['lay', 'Layers', 1, 2, 4, 'Ranges or rows one behind the other'], ['cnt', 'How many', 0, 60, 100, 'How many clouds or dunes'], ['haze', 'Haze', 0, 40, 100, 'Far layers fade into the air'], ['tex', 'Texture', 0, 40, 100, 'Surface: 0 flat colour; more = bump map']],
+    'Homes and towns': [['flav', 'Flavour', 0, 0, 14, '0 = as made; 1 suburban, 2 French, 3 Italian, 4 Dutch canal, 5 Tudor, 6 Greek island, 7 Scandinavian, 8 Japanese, 9 colonial, 10 Victorian, 11 Spanish mission, 12 modern, 13 thatched cottage, 14 alpine chalet'], ['btype', 'Type', 0, 0, 8, '0 = as made; 1 single homes, 2 duplexes, 3 homes and duplexes, 4 townhouses, 5 apartment complex, 6 town skyline, 7 city skyline, 8 hill village'], ['tod', 'Time of day', 0, 0, 6, '0 = as made; 1 day, 2 golden hour, 3 dusk, 4 night, 5 misty pastel, 6 winter'], ['det', 'Details', 0, 60, 100, 'Roof tiles, siding, flower boxes, smoke, lamps'], ['bdens', 'Density', 0, 50, 100, 'Spread out … packed close'], ['tall', 'Height', 0, 50, 100, 'Low … tall'], ['green', 'Trees', 0, 50, 100, 'Trees between buildings'], ['vary', 'Variety', 0, 50, 100, 'Townhouses alike … different'], ['tex', 'Texture', 0, 30, 100, 'Surface: 0 flat colour; more = bump map']],
     'Scenes as lines': [['look', 'Look', 0, 0, 5, '0 = the style’s own colours; walls: 1 red brick / granite, 2 yellow stock / sandstone, 3 whitewashed / blue-grey, 4 dark clinker / mossy, 5 sand / river stones; streets: 1 bright, 2 pastel, 3 brick and stone, 4 earthy, 5 coastal'],
       ['age', 'Age', -100, 0, 100, '0 in the middle = as drawn; left = old (worn, moss, ivy, timber frames); right = new (crisp, flat roofs, big glass)'], ['amt', 'How many', 0, 60, 100, 'How many pieces (bricks, houses, clouds, plants)'], ['rough', 'Rough', 0, 50, 100, 'How worn and uneven'], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = bump map and watercolour bleed']] };
   const segBar = (g) => { const L = SEGSL[g]; if (!L) return ''; const ov = ABD_usable.segOv[g] || {};
@@ -129,7 +133,7 @@
       + L.map(([k, l, mn, df, mx, tip]) => `<label title="${esc(tip)}" style="display:flex;gap:4px;align-items:center">${l}<input type="range" data-sk="${k}" min="${mn}" max="${mx}" value="${ov[k] == null ? df : ov[k]}" style="width:90px"><output style="min-width:26px;text-align:right">${ov[k] == null ? df : ov[k]}</output></label>`).join('')
       + `<button data-segreset title="Back to each strip’s own settings">↺ Reset</button><a href="strips.html" style="margin-left:auto;font-weight:600" title="The Strip composer: make new versions, play with them, keep the ones you like (they come back here under My strips)">✨ Make new versions</a></div>`; };
   // the baseline strips (frozen copies) load when a strip group first opens; kept strips come from this browser
-  let baseLoading = false; const needBase = () => { if (window.ABD_stripBase || baseLoading) return; baseLoading = true; const sc = document.createElement('script'); sc.src = 'strips-baseline.js?v=20261227'; sc.onload = () => show(); sc.onerror = () => console.warn('strips-baseline.js missing: strips are drawn live from their recipes'); document.head.appendChild(sc); };
+  const baseLoaded = {}; const needBase = (g) => { if (baseLoaded[g]) return; baseLoaded[g] = 1; const sc = document.createElement('script'); sc.src = 'strips-base/' + g.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.js?v=20261227b'; sc.onload = () => show(); sc.onerror = () => console.warn('baseline for ' + g + ' missing: strips are drawn live from their recipes'); document.head.appendChild(sc); };
   const loadKept = () => (window.ABD_strips ? ABD_strips.all().then((L) => { ABD_usable.addKept(L); if (db) { groups(); show(); } }) : null);
   let segT; const segRedraw = () => { clearTimeout(segT); segT = setTimeout(() => { const M = new Map(uItems().map((x) => [x.key, x])); document.querySelectorAll('#grid .tile.u[data-u]').forEach((t) => { const x = M.get(t.dataset.u), sv = t.querySelector('svg'); if (x && x.live && sv) sv.innerHTML = x.svg; }); }, 70); };
   window.addEventListener('abd-brushlib', () => { if (db) { groups(); show(); } });
@@ -175,7 +179,7 @@
     if (words.length && !ugrp && (tab === 'all' || tab === 'brush' || tab === 'stamp' || kv === 'brush' || kv === 'stamp')) {
       const need = packIdx().filter((x) => !ABD_usable.pack.sets[x.f] && (x.names || []).concat(x.name).some((n) => words.every((w) => (n + ' ' + x.name).toLowerCase().includes(w)))).slice(0, 15);
       if (need.length) { $('cnt').textContent = `opening ${need.length} brush sets that match…`; Promise.all(need.map((x) => ABD_usable.packSet(x.f).catch(() => null))).then(() => show()); return; } }
-    $('grid').classList.toggle('wide', !!(isU && (SEGSL[ugrp] || ugrp === ABD_usable.KEPT))); if (isU && SEGSL[ugrp]) needBase();
+    $('grid').classList.toggle('wide', !!(isU && (SEGSL[ugrp] || ugrp === ABD_usable.KEPT))); if (isU && SEGSL[ugrp]) needBase(ugrp);
     if (isU) { const k = ukind || kv, L = uItems().filter((x) => x.kind === k && (!ugrp || x.grp === ugrp) && uHit(x)); shown = []; $('ms').textContent = `query ${(performance.now() - t0).toFixed(1)} ms`;
       const PS = ugrp.startsWith('Procreate: ') && packIdx().find((x) => 'Procreate: ' + x.name === ugrp);
       const bar = PS ? `<div class="empty" style="padding:4px 2px;display:flex;gap:8px;align-items:center"><b>${esc(PS.name)}</b> · ${PS.n} brushes, ${PS.stamps} picture stamps <button data-testset="${esc(PS.f)}" title="The brush tests here in the library: every brush and stamp of this set, page by page, sizes, sheets, the comparison table">🧪 Test this set</button> <button id="addset" title="Keep every brush of this set in My brushes (this browser): they then appear in the editor’s Lines over list">＋ Add the whole set to My brushes</button></div>` : '';
@@ -265,7 +269,7 @@
     if (q && q.trim()) { const r = await fetch(S.url + '/api/items?q=' + encodeURIComponent(q.trim()) + '&limit=200', { headers: S.h }); const j = await r.json(); const plain = (j.items || []).filter((it) => !(it.meta && it.meta.abdgart));
       if (plain.length && confirm(`Add ${plain.length} clip-art pictures as new pictures of the set “From ClipArtCraft”?`)) { const E2 = []; for (const it of plain) E2.push({ item: it, svg: await ABD_artclip.svgOf(it, S.h) }); const r2 = await ABD_artclip.bringIn(db.db, E2.filter((e) => e.svg)); msg += ` ${r2.added.length} added.`; } else if (!plain.length) msg += ' Nothing new found for those words.'; }
     db.save(); tags(); groups(); show(); $('st').textContent = msg; };
-  $('grid').addEventListener('input', (e) => { const el = e.target; if (!el.dataset || !el.dataset.sk || !SEGSL[ugrp]) return; const ov = ABD_usable.segOv[ugrp] || (ABD_usable.segOv[ugrp] = {}); if (+el.value === 0 && /^(sh|bk|arr|bond|grout|cond|col|base|cap)$/.test(el.dataset.sk)) delete ov[el.dataset.sk]; else ov[el.dataset.sk] = +el.value; el.nextElementSibling.textContent = el.value; segRedraw(); });
+  $('grid').addEventListener('input', (e) => { const el = e.target; if (!el.dataset || !el.dataset.sk || !SEGSL[ugrp]) return; const ov = ABD_usable.segOv[ugrp] || (ABD_usable.segOv[ugrp] = {}); if (+el.value === 0 && /^(sh|bk|arr|bond|grout|cond|col|base|cap|tod|flav|btype)$/.test(el.dataset.sk)) delete ov[el.dataset.sk]; else ov[el.dataset.sk] = +el.value; el.nextElementSibling.textContent = el.value; segRedraw(); });
   $('grid').addEventListener('click', (e) => { if (!e.target.closest('[data-segreset]') || !SEGSL[ugrp]) return; delete ABD_usable.segOv[ugrp]; show(); });
   $('groups').onclick = async e => { const u = e.target.closest('[data-uk]'); if (u) { ukind = u.dataset.uk; ugrp = u.dataset.ug || ''; grp = ''; $('kind').value = '';
       if (u.dataset.pf && !ABD_usable.pack.sets[u.dataset.pf]) { $('grid').innerHTML = '<div class="empty">Opening the set…</div>'; try { await ABD_usable.packSet(u.dataset.pf); } catch (err) { $('grid').innerHTML = `<div class="empty">⚠ ${esc(err.message)}</div>`; return; } }
