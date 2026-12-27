@@ -26,7 +26,7 @@
 
   // the brush with its parts changed (b = a pack record {n, s, d, l, t}, or any spec as {s})
   function specOf(b, v) {
-    const U = window.ABD_usable, base = U && U.packSpec ? U.packSpec(b, { raw: !v.look, tones: v.tones }) : Object.assign({}, b.s, b.d ? { tipD: b.d } : {});
+    const U = window.ABD_usable, base = U && U.packSpec && !b.own ? U.packSpec(b, { raw: !v.look, tones: v.tones }) : Object.assign({}, b.s, b.d ? { tipD: b.d } : {}, b.l ? { tipL: b.l } : {});   // b.own: our own brush, no pack look
     const sp = JSON.parse(JSON.stringify(base)); if (!v.tones) delete sp.tipL;
     if (v.shape && !sp.stamp) { const [k, n] = v.shape.split(':'); delete sp.art; delete sp.tipK; if (k === 'art') { sp.art = n; sp.b = sp.b || 5; } else { sp.tipK = n; sp.taper = 0.4; } }
     ['texture', 'pressure', 'technique', 'medium', 'deposit'].forEach((k) => { if (v[k]) sp[k] = v[k]; });
@@ -70,16 +70,28 @@
       else out.push(poly(P)); });
     return out.join(' ');
   }
+  // the item itself with the brush over it (segments, corners, decorations: o.own = { svg, vb })
+  function drawOwn(b, v, own) { try { return S().over(own.svg, own.vb, specOf(b, v), { ink: v.ink || '#1d1a17', size: 1 }); } catch (e) { return own.svg; } }
+  // every brush and stamp as a record the panel takes: built-in pens and shaped strokes, stroke shapes, My brushes, My picture stamps
+  function choices() { const St = S(), L = [];
+    Object.entries(St.TYPES || {}).forEach(([k, t]) => L.push({ id: 't:' + k, grp: /^art_/.test(k) ? 'Shaped brush strokes' : 'Pens and brushes', n: t.l.replace(/^Brush stroke: /, ''), b: { n: t.l, s: Object.assign({}, t), own: true } }));
+    Object.entries(St.OVER || {}).filter(([, v]) => v.mine).forEach(([k, v]) => L.push({ id: 'o:' + k, grp: 'My brushes', n: v.l.replace(/^🖌 /, ''), b: { n: v.l, s: Object.assign({}, v.spec), d: v.tip && v.tip.d, own: true } }));
+    if (window.ABD_brushlib) ABD_brushlib.list().filter((x) => x.tipD).forEach((x) => L.push({ id: 'm:' + x.id, grp: 'My picture stamps', n: x.name, b: { n: x.name, s: Object.assign({ stamp: { spacing: 1, rot: 'follow' } }, x.spec || {}), d: x.tipD, own: true } }));
+    return L; }
   function draw(b, v, shapeKey, ink) {
     const body = `<path d="${strokePath(SHAPES[shapeKey][1], v.path, v.start)}" fill="none" stroke="#000"/>`;
     try { return S().over(body, [0, 0, 200, 200], specOf(b, v), { bare: true, ink: v.ink || ink || '#1d1a17' }); } catch (e) { return `<text x="100" y="100" text-anchor="middle" font-size="10">${esc(e.message)}</text>`; }
   }
   // panel(el, b, o): o.shapes = [big, small, small] keys; o.onChange(spec) after every change
   function panel(el, b, o = {}) {
-    css(); const P = S().PARTS, isStamp = !!(b.d && b.s && b.s.stamp), hasColour = !!(b.s && b.s.colour);
+    css();
+    // no brush given (segments, corners, decorations): pick one, then the same parts; the preview shows the item itself with the brush over it
+    if (!b && o.own) { const C = choices(), id = o.pickId || C[0].id; b = (C.find((c) => c.id === id) || C[0]).b; o = Object.assign({}, o, { pickId: id, choices: C }); }
+    const P = S().PARTS, isStamp = !!(b.d && b.s && b.s.stamp), hasColour = !!(b.s && b.s.colour);
     const v = { look: true, tones: true, size: 0, angle: 0, nib: '', ori: '', path: '', start: 0, step: '', seq: o.seq || [], spacing: 0, scatter: 0, wobble: 0, round: 0, strength: 0, colour: '', palette: ['#c0392b', '#e67e22', '#f1c40f', '#27ae60'], palN: 3, ink: '#1d1a17' };
     const sh = o.shapes || ['heart', 'wave', 'flower'];
-    el.innerHTML = `<div class="bt"><div class="bt-prev"><svg viewBox="0 0 200 200" data-s="0"></svg><svg viewBox="0 0 200 200" data-s="1"></svg><svg viewBox="0 0 200 200" data-s="2"></svg></div>
+    const pickRow = o.choices ? `<div class="bt-rows" style="margin-bottom:6px"><span title="The brush or stamp to try on this">Brush</span><select data-k="pick">${[...new Set(o.choices.map((c) => c.grp))].map((g) => `<optgroup label="${esc(g)}">${o.choices.filter((c) => c.grp === g).map((c) => `<option value="${esc(c.id)}"${c.id === o.pickId ? ' selected' : ''}>${esc(c.n)}</option>`).join('')}</optgroup>`).join('')}</select></div>` : '';
+    el.innerHTML = `<div class="bt">${pickRow}<div class="bt-prev"><svg viewBox="0 0 200 200" data-s="0"></svg><svg viewBox="0 0 200 200" data-s="1"></svg><svg viewBox="0 0 200 200" data-s="2"></svg></div>
       <div class="bt-rows"><span title="The shape the big preview draws">Preview on</span><select data-k="pshape">${Object.entries(SHAPES).map(([k, x]) => `<option value="${k}"${k === sh[0] ? ' selected' : ''}>${x[0]}</option>`).join('')}</select></div>
       <h4>Stroke path <small style="font-weight:normal;color:#7a6f60">(how the shape becomes strokes)</small></h4>
       <div class="bt-rows"><span title="How the shape is drawn: its own path, one stroke, halves, segments, sketchy overlaps, broken, a double pass, or reversed">Strokes</span><select data-k="path"><option value="">as drawn</option><option value="one">one continuous stroke (from the top)</option><option value="halves">two halves (meet top and bottom)</option><option value="seg4">4 segments</option><option value="seg8">8 segments</option><option value="sketchy">sketchy (overlapping strokes)</option><option value="broken">broken (gaps at random)</option><option value="double">double pass</option><option value="reverse">reversed (tapers swap ends)</option></select></div>
@@ -107,20 +119,23 @@
       </div>
       <div class="bt-tools">
         ${b.l ? '<label title="Stamps keep their shading: light, mid and solid layers stacked (off = one flat outline)"><input type="checkbox" data-k="tones" checked> Tones</label>' : ''}
-        <label title="Our crisper, lighter look for pack brushes (off = Procreate’s settings exactly as converted)"><input type="checkbox" data-k="look" checked> Pack look</label>
+        ${b.own ? '' : '<label title="Our crisper, lighter look for pack brushes (off = Procreate’s settings exactly as converted)"><input type="checkbox" data-k="look" checked> Pack look</label>'}
         <button data-k="reset" title="Every part back to the brush’s own">↺ As the brush</button>
       </div></div>`;
     const q = (s) => el.querySelector(s);
-    function redraw() { const ks = [q('[data-k=pshape]').value, sh[1], sh[2]]; el.querySelectorAll('.bt-prev svg').forEach((s, i) => { s.innerHTML = draw(b, v, ks[i]); s.title = SHAPES[ks[i]][0]; }); if (o.onChange) o.onChange(specOf(b, v), v); }
+    function redraw() { const ks = [q('[data-k=pshape]').value, sh[1], sh[2]]; el.querySelectorAll('.bt-prev svg').forEach((s, i) => {
+        if (i === 0 && o.own) { s.setAttribute('viewBox', o.own.vb.join(' ')); s.innerHTML = drawOwn(b, v, o.own); s.title = (o.own.label || 'This item') + ' with the brush over it'; return; }
+        s.innerHTML = draw(b, v, i === 1 && o.own ? q('[data-k=pshape]').value : ks[i]); s.title = SHAPES[i === 1 && o.own ? q('[data-k=pshape]').value : ks[i]][0]; }); if (o.onChange) o.onChange(specOf(b, v), v); }
     el.addEventListener('input', (e) => { const t = e.target;
+      if (t.dataset.k === 'pick') { panel(el, null, Object.assign({}, o, { pickId: t.value })); return; }
       if (t.dataset.p) { v[t.dataset.p] = +t.value; t.nextElementSibling.textContent = t.value > 0 ? '+' + t.value : t.value; }
       else if (t.dataset.pal != null) v.palette[+t.dataset.pal] = t.value;
       else if (t.dataset.k === 'look' || t.dataset.k === 'tones') v[t.dataset.k] = t.checked;
       else if (t.dataset.k === 'palN') v.palN = +t.value;
       else if (t.dataset.k && t.dataset.k !== 'pshape') v[t.dataset.k] = t.value;
       redraw(); });
-    q('[data-k=reset]').onclick = () => panel(el, b, o);
+    q('[data-k=reset]').onclick = () => panel(el, o.choices ? null : b, o);
     redraw(); return { spec: () => specOf(b, v), values: v };
   }
-  window.ABD_brushtest = { panel, specOf, draw, strokePath, SHAPES };
+  window.ABD_brushtest = { panel, specOf, draw, strokePath, choices, SHAPES };
 })();

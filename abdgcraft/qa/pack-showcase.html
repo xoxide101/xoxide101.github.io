@@ -61,8 +61,9 @@ button.big{font-weight:600}
 <script src="../abdcraft/abd-strokes.js?v=20261227-ab9"></script>
 <script src="../abdcraft/abd-brushlib.js?v=20261226-bl1"></script>
 <script src="../abdcraft/abd-usable.js?v=20261227-u7"></script>
-<script src="../abdcraft/abd-brushtest.js?v=20261227-bt1"></script>
+<script src="../abdcraft/abd-brushtest.js?v=20261227-bt2"></script>
 <script src="../shared/abdg-suite.js"></script>
+<script>/* inside the Art library (embed=1): no suite bar or title row, the library has them */ if (/[?&]embed=1/.test(location.search)) document.head.append(Object.assign(document.createElement('style'), { textContent: '.abdg-suite,#suite,header{display:none!important}' }));</script>
 <script>
 const S = ABD_strokes, U = ABD_usable, $ = (id) => document.getElementById(id), PB = '../abdcraft/packs/procreate/';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

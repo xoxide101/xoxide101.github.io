@@ -63,7 +63,7 @@
     let timer = 0;
     const save = () => { clearTimeout(timer); timer = setTimeout(() => idbPut(OPT.key, { bytes: db.export(), built: stamp(db) }), 1500); };
     const rows = (q, p) => { const s = db.prepare(q); s.bind(p || []); const out = []; while (s.step()) out.push(s.getAsObject()); s.free(); return out; };
-    const COLS = `d.id, d.key, d.label, d.kind, g.name AS grp, s.name AS subject, d.variant, d.paths, d.points, d.svg24,
+    const COLS = `d.id, d.key, d.label, d.kind, g.name AS grp, s.name AS subject, d.variant, d.paths, d.points, d.svg24, d.family, (d.master_id IS NOT NULL) AS hasmaster, (SELECT prefix FROM artset WHERE id = d.set_id) AS setp,
                   (SELECT 1 FROM mine_fav f WHERE f.key = d.key) AS fav`;
     const FROM = 'FROM drawing d JOIN grp g ON g.id = d.grp_id JOIN subject s ON s.id = d.subject_id';
     const filt = (o, p) => { let w = ''; if (o.grp) { w += ' AND g.name = ?'; p.push(o.grp); } if (o.kind) { w += ' AND d.kind = ?'; p.push(o.kind); } if (o.fav) w += ' AND d.key IN (SELECT key FROM mine_fav)'; if (o.tag) { w += ' AND d.key IN (SELECT m.key FROM mine_tag m JOIN mine_tagname t ON t.id = m.tag_id WHERE t.name = ?)'; p.push(o.tag); } return w; };

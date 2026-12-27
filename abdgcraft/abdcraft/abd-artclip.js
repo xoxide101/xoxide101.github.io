@@ -38,7 +38,9 @@
     return { v: V, key: d.key, label: d.label, kind: d.kind, set: { name: d.set_name, prefix: d.set_prefix, kind: d.set_kind }, grp: d.grp, subject: d.subject, variant: d.variant,
       family: d.family ?? null, orig: { name: d.orig_name ?? null, file: d.orig_file ?? null }, source: d.source ? { name: d.source, version: d.source_version ?? null } : null, licence: d.licence ?? null,
       master: d.sha256 ? { sha256: d.sha256, width: d.mw ?? null, height: d.mh ?? null } : null, box: d.bx == null ? null : [d.bx, d.by, d.bw, d.bh], paths: d.paths ?? null, points: d.points ?? null,
-      near: d.near_hash ?? null, added: d.added_at ?? null, built, frame: 24, svg24: d.svg24, words, mine: { tags, fav } };
+      near: d.near_hash ?? null, added: d.added_at ?? null, built, frame: 24, svg24: d.svg24, words, mine: { tags, fav },
+      // marks (abd-marks.js): what it is and what it carries (decoration, line art, math, SVG master…), the same identifier as in the Art library
+      marks: window.ABD_marks ? ABD_marks.ofPicture({ kind: d.kind, setp: d.set_prefix, family: d.family, hasmaster: !!d.sha256 }) : [] };
   }
   // —— OUT: the clip-art item (POST /api/items body); png = base64 if you have one
   function item(db, key, png) {
@@ -48,7 +50,7 @@
       description: `${r.label} · ${r.subject} (${r.grp}) · ${r.set.name}${r.source ? ' · from ' + r.source.name : ''}`, source: r.source ? r.source.name : 'ABDGCraft', author: r.source ? r.source.name : 'ABDGCraft',
       licence: r.licence || 'Own work', hash: r.master ? r.master.sha256 : null, svg, meta: { [APP]: r },
       // the clip-art library's look-ups: app, part, kind of art (line art = svg-bw; the artist drawings are photo-like pictures kept as SVG), set
-      facets: { app: 'abdgcraft', part: 'artwork', art: r.kind === 'line' ? 'svg-bw' : /^Artist drawings/.test(r.grp || '') ? 'svg-picture' : 'svg-colour', set: r.set.name } };
+      facets: { app: 'abdgcraft', part: 'artwork', art: r.kind === 'line' ? 'svg-bw' : /^Artist drawings/.test(r.grp || '') ? 'svg-picture' : 'svg-colour', set: r.set.name, marks: (r.marks || []).join(','), math: (r.marks || []).includes('math') ? 'yes' : 'no' } };
     if (png) { body.png = png; body.pngExt = 'png'; }
     return body;
   }
