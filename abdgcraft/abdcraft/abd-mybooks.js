@@ -11,7 +11,15 @@
   const open = () => new Promise((ok, no) => { if (db) return ok(db); const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore(ST, { keyPath: 'id' }); q.onsuccess = () => ok(db = q.result); q.onerror = () => no(q.error); });
   const tx = (mode, fn) => open().then((d) => new Promise((ok, no) => { const t = d.transaction(ST, mode), s = t.objectStore(ST), r = fn(s); t.oncomplete = () => ok(r && r.result !== undefined ? r.result : r); t.onerror = () => no(t.error); }));
   const M = { spines: [], covers: [], items: [] };
-  function refresh() { return tx('readonly', (s) => s.getAll()).then((all) => { M.items = (all || []).sort((a, b) => a.added - b.added); M.books = M.items.filter((i) => i.kind === 'book'); const bp = (b, k) => b.parts && b.parts[k] ? [Object.assign({ id: b.id + '-' + k, kind: k === 'front' ? 'cover' : 'spine', book: b.id, title: b.title, mm: b.mm ? (k === 'spine' ? [b.mm[2], b.mm[1]] : [b.mm[0], b.mm[1]]) : null }, b.parts[k])] : []; M.spines = M.items.filter((i) => i.kind === 'spine').concat(...M.books.map((b) => bp(b, 'spine'))); M.covers = M.items.filter((i) => i.kind === 'cover').concat(...M.books.map((b) => bp(b, 'front'))); subs.forEach((f) => { try { f(M); } catch (e) { /* a listener's own trouble */ } }); return M; }); }
+  function refresh() { return tx('readonly', (s) => s.getAll()).then((all) => { M.items = (all || []).sort((a, b) => a.added - b.added); M.books = M.items.filter((i) => i.kind === 'book'); const bp = (b, k) => b.parts && b.parts[k] ? [Object.assign({ id: b.id + '-' + k, kind: k === 'front' ? 'cover' : 'spine', book: b.id, title: b.title, mm: b.mm ? (k === 'spine' ? [b.mm[2], b.mm[1]] : [b.mm[0], b.mm[1]]) : null }, b.parts[k])] : []; M.spines = M.items.filter((i) => i.kind === 'spine').concat(...M.books.map((b) => bp(b, 'spine'))); M.covers = M.items.filter((i) => i.kind === 'cover').concat(...M.books.map((b) => bp(b, 'front'))); tone(); subs.forEach((f) => { try { f(M); } catch (e) { /* a listener's own trouble */ } }); return M; }); }
+  // each spine's average colour (hue 0–360, lightness 0–1), worked out once in the background: shelves can then put your books in colour order
+  const TONE = new Map(); let toning = false;
+  async function tone() { M.spines.forEach((sp) => { const t = TONE.get(sp.id); if (t) Object.assign(sp, t); }); if (toning) return; toning = true;
+    try { for (const sp of M.spines) { if (TONE.has(sp.id)) continue; const t = await new Promise((ok) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 4; c.height = 24; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 4, 24);
+        const d = g.getImageData(0, 0, 4, 24).data; let R = 0, G = 0, B = 0; for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; } const n = d.length / 4; R /= n * 255; G /= n * 255; B /= n * 255;
+        const mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 2, dd = mx - mn; let h = 0; if (dd > 1e-6) h = mx === R ? ((G - B) / dd) % 6 : mx === G ? (B - R) / dd + 2 : (R - G) / dd + 4;
+        ok({ hue: Math.round((h * 60 + 360) % 360), lum: Math.round(l * 100) / 100, sat: Math.round((l > 0 && l < 1 ? dd / (1 - Math.abs(2 * l - 1)) : 0) * 100) / 100 }); }; im.onerror = () => ok({ hue: 0, lum: 0.5, sat: 0 }); im.src = sp.src; });
+      TONE.set(sp.id, t); Object.assign(sp, t); } } finally { toning = false; } }
   // shrink to the limits and make a JPEG (pictures are stored as data, not loose files)
   function shrink(src, kind) { const w0 = src.naturalWidth || src.width, h0 = src.height && !src.naturalHeight ? src.height : src.naturalHeight || src.height, lim = kind === 'spine' ? [200, 1000] : [900, 900];
     const k = Math.min(1, lim[0] / w0, lim[1] / h0), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
@@ -53,7 +61,8 @@
       else set(i, (hue > 30 && hue < 62 && s > 0.3 && mx > 0.42 ? (mx - 0.42) / 0.4 * 255 : 0) + (s < 0.12 && mx > 0.8 ? (mx - 0.8) / 0.2 * 200 : 0)); }
     g.putImageData(out, 0, 0); if (name === 'gloss' || name === 'foil') { const b = can(w, h), bg = b.getContext('2d'); bg.filter = 'blur(1px)'; bg.drawImage(c, 0, 0); return { src: b.toDataURL('image/png'), w, h, auto: true }; }
     return { src: c.toDataURL('image/png'), w, h, auto: true }; }
-  const put = (it) => tx('readwrite', (st) => st.put(it)).then(refresh).then(() => it);
+  let QUIET = 0; const later = () => (QUIET ? null : refresh());   // while many books come in, the list is read again once at the end, not after every book
+  const put = (it) => tx('readwrite', (st) => st.put(it)).then(later).then(() => it);
   const get = (id) => tx('readonly', (st) => st.get(id));
   M.MAPS = MAPS;
   // a whole wrap (canvas/image) with its two cut lines (pixels or 0–1), or parts: { back, spine, front } (canvases/images; any may be missing)
@@ -100,7 +109,8 @@
     let it = await M.addBook(o); if (info.mat) it = await M.setMaterial(it.id, info.mat); if (info.gild) it = await M.setGilding(it.id, info.gild); return it; };
   // MANY books at once: loose files, a book ZIP, or a pack ZIP of book ZIPs (ZIPs inside ZIPs are opened); files are grouped by book name
   // (name.jpg, name.front.jpg, name.bump.png, name.json …); catalog.json, contact sheets and SVG previews are skipped. onStep(done, total, title)
-  M.importMany = async (input, onStep) => { const unzip = window.ABDG_packin && ABDG_packin.unzip; let F = []; const SV = [], INFO = {};
+  M.importMany = async (input, onStep) => { QUIET++; try { return await importAll(input, onStep); } finally { QUIET--; await refresh(); } };
+  const importAll = async (input, onStep) => { const unzip = window.ABDG_packin && ABDG_packin.unzip; let F = []; const SV = [], INFO = {};
     const take = async (name, blob) => { const base = name.split('/').pop(); if (/\.zip$/i.test(base)) { if (!unzip) throw new Error('ZIP reading needs shared/abdg-packin.js'); for (const z of await unzip(blob)) await take(z.name, new Blob([z.data])); return; }
       if (/^(recipes|catalog)\.json$/i.test(base)) { try { const j = JSON.parse(await blob.text()); (j.items || j.books || []).forEach((x) => { const k = String(x.file || x.slug || '').replace(/\.svg$/i, '').toLowerCase(); if (k) INFO[k] = x; }); } catch (e) { /* not a list */ } return; }
       if (/\.svg$/i.test(base) && !/\.lit\.svg$/i.test(base)) { SV.push({ name: base, text: await blob.text() }); return; }

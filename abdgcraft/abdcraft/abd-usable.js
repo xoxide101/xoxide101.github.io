@@ -11,6 +11,7 @@
     { id: 'stamp', l: 'Stamps', tip: 'Brush shapes: the mark a brush lays down, stretched along a line or stamped again and again' },
     { id: 'segment', l: 'Segments', tip: 'Border strips (the sides of a border) and line dividers (a decorative line across a page that fades out)' },
     { id: 'corner', l: 'Corners', tip: 'Corners that turn a strip round a bend, made to match each strip' },
+    { id: 'mine', l: 'Mine', tip: 'What you brought in, kept in this browser: My books (photo and scanned books with their layers, from Books) and every pack in 📦 My packs' },
   ];
   const r2 = (v) => Math.round(v * 100) / 100, esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const S_CURVE = Array.from({ length: 70 }, (_, i) => [14 + i * 2.6, 60 - Math.sin(i / 11) * 30]);
@@ -180,5 +181,29 @@
     (list || []).forEach((k) => out.push({ kind: 'segment', grp: KEPT, key: 'segment:my-' + k.id, label: k.name || 'My strip', tip: 'A strip you made and kept in the Strip composer: use it as a separator, a top or a bottom section', vb: [0, 0, 400, 110], svg: k.svg, recipe: k.rc, kept: k,
       info: { Engine: k.rc.eng === 'shelf' ? 'abd-shapes-shelves.js' : 'abd-shapes-rows.js', Family: k.rc.eng === 'shelf' ? 'shelf' : k.rc.fam, Settings: Object.entries(k.rc.o).filter(([n]) => n !== 'wood').map(([n, v]) => n + ' ' + v).join(', '), Seed: k.rc.seed,
         Placement: window.ABD_strips ? ABD_strips.placeText(k.place) : '', Colours: k.bw ? 'black and white' : 'colour', Made: (k.made || '').replace('T', ' ').slice(0, 16), Saved: 'frozen copy in this browser' } })); }
-  window.ABD_usable = { segOv: SEGOV, KINDS, items, addKept, KEPT, esc, packIndex, packSet, packSpec, get pack() { return PACK; } };
+  // MINE: what you brought in (this browser): My books (abd-mybooks.js) and the packs in 📦 My packs (abdg-packin.js). The squares get small
+  // pictures (made once, kept in memory) so hundreds stay quick; view, edit and save use the full picture.
+  const shrink = (src, h) => new Promise((ok) => { const im = new Image(); im.onload = () => { const k = Math.min(1, h / (im.naturalHeight || 1)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); try { ok(c.toDataURL('image/jpeg', 0.84)); } catch (e) { ok(null); } }; im.onerror = () => ok(null); im.src = src; });
+  const THUMBS = new Map();
+  async function addMine(onStep) { const out = items(); for (let i = out.length - 1; i >= 0; i--) if (out[i].kind === 'mine') out.splice(i, 1);
+    const L = [], MB = window.ABD_mybooks, PI = window.ABDG_packin;
+    if (MB) { await MB.ready; const MT = MB.MATERIALS || [], GL = MB.GILDINGS || {};
+      (MB.books || []).forEach((b) => { const f = b.parts && b.parts.front; if (!f) return; const vb = [0, 0, f.w, f.h];
+        L.push({ kind: 'mine', grp: 'My books', key: 'mine:book-' + b.id, label: b.title || 'Book', tip: 'A book you brought in (Books › My books): its front cover; the whole book with its layers opens in Book skins', vb, src: f.src,
+          svg: `<image href="${f.src}" width="${f.w}" height="${f.h}" preserveAspectRatio="none"/>`, marks: ['deco'], mine: { type: 'book', id: b.id },
+          info: { Title: b.title || '', Author: b.author || '', Year: b.year || '', Category: b.category || '', 'Size (mm)': b.mm ? b.mm.join(' × ') : '', Material: MT[b.mat || 0] || 'as photographed', Gilding: GL[b.gild || 'photo'] || b.gild,
+            Layers: Object.keys(b.maps || {}).join(', ') || 'none', 'Spine on shelves': 'yes: the “My books” setting puts it on shelf strips', Kept: 'this browser (My books)' } }); }); }
+    if (PI) { let P = []; try { P = await PI.list(); } catch (e) { P = []; }
+      P.forEach((p) => (p.items || []).forEach((it, i) => { const vb = it.box || it.vb || [0, 0, 100, 100], css = it.css ? `<style>${it.css}</style>` : '';
+        L.push({ kind: 'mine', grp: 'Pack: ' + (p.name || p.id), key: 'mine:pack-' + p.id + '-' + (it.id || i), label: it.n || ('Design ' + (i + 1)), tip: 'A design from a pack you kept in 📦 My packs', vb, svg: css + it.body, marks: it.recipe ? ['deco', 'math', 'master'] : ['deco', 'master'],
+          mine: { type: 'pack', id: p.id, i }, recipe: null, info: { Pack: p.name || p.id, Design: it.n || '', Recipe: it.recipe ? (it.recipe.engine || 'yes') + ' · seed ' + (it.recipe.seed != null ? it.recipe.seed : '?') : 'none (drawn elsewhere: touch up by hand)', Kept: 'this browser (📦 My packs)' } }); })); }
+    out.push(...L);
+    // small pictures for the squares, a few at a time; onStep(done, total) so a page can redraw as they come
+    let done = 0; const todo = L.filter((x) => !THUMBS.has(x.key));
+    L.forEach((x) => { if (THUMBS.has(x.key)) x.thumb = THUMBS.get(x.key); });
+    for (let i = 0; i < todo.length; i += 8) { await Promise.all(todo.slice(i, i + 8).map(async (x) => { const src = x.src || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x.vb.join(' ')}" width="${Math.round(x.vb[2] * 600 / Math.max(x.vb[2], x.vb[3]))}" height="${Math.round(x.vb[3] * 600 / Math.max(x.vb[2], x.vb[3]))}">${x.svg}</svg>`);
+      const t = await shrink(src, 220); if (t) { THUMBS.set(x.key, t); x.thumb = t; } })); done = Math.min(todo.length, i + 8); onStep && onStep(done, todo.length); }
+    return L.length; }
+  window.ABD_usable = { segOv: SEGOV, KINDS, items, addKept, KEPT, addMine, esc, packIndex, packSet, packSpec, get pack() { return PACK; } };
 })();

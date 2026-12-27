@@ -81,7 +81,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <script src="../shared/abdg-packin.js?v=20261227-i2"></script>
 <script src="../shared/abdg-adjust.js?v=20261227-a3"></script>
 <script src="abd-bookskin.js?v=20261227-b6"></script>
-<script src="abd-mybooks.js?v=20261227-m9"></script>
+<script src="abd-mybooks.js?v=20261227-m10"></script>
 <script>
 (function () {
   'use strict';
@@ -215,6 +215,8 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   $('bkE').onclick = async () => { const r = await MB.exportBook(BK), z = await ABDG_savesvg.zip(r.files), a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = r.name + '-book.zip'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); $('ms').textContent = `Exported ${r.files.length} files`; };
   $('mbBook').addEventListener('change', async (e) => { const F = [...e.target.files]; e.target.value = ''; if (!F.length) return; $('ms').textContent = 'Reading…'; const L = await MB.importMany(F, (d, n, t) => { $('ms').textContent = `Importing ${d} / ${n}: ${t}`; }); $('ms').textContent = `${L.length} ${L.length === 1 ? 'book' : 'books'} imported into My books`; if (L.length === 1) bkOpen(L[0].id); else { $('mbList').style.display = 'flex'; $('mbSel').style.display = 'flex'; } });
   // —— 📚 100 Real Public-Domain Classics Pack Browser (data/pd-books-100/catalog.json)
+  // bookskins.html#mb=<id> (from the Library’s Mine): open that book’s layers window
+  if (/^#mb=/.test(location.hash) && MB) MB.ready.then(() => { const id = decodeURIComponent(location.hash.slice(4)); if (MB.books.some((b) => b.id === id)) bkOpen(id); });
   (function setupPdLibrary() {
     const btn = $('mbPd'); if (!btn || !MB) return;
     let catCache = null, modal = null;

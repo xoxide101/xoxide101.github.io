@@ -26,6 +26,7 @@
     return sort(ks); }
   // a usable part from abd-usable.js (brush, stamp, segment, corner; pack records carry b = {s, d, l})
   function ofPart(x) { const P = x.pack && x.pack.b, ks = [];
+    if (x.marks) return sort(x.marks.slice());   // a part that says what it is (Mine: books, pack designs)
     if (x.kind === 'segment') ks.push('seg', 'math'); else if (x.kind === 'corner') ks.push('corner', 'math');
     else { if (x.kind === 'brush' || P) ks.push('brush'); if (P ? !!(P.d && P.s.stamp) : x.kind === 'stamp') ks.push('stamp'); if (!P) ks.push('math'); }
     if (P && P.l) ks.push('tones'); if (P && P.s.colour) ks.push('colour'); if (P) ks.push('pc');

@@ -243,12 +243,26 @@
       if (GLOSS[ik] && w > 2) g += `<rect x="${r(x + w * PR(0.2, 0.35))}" y="${r(y0)}" width="${r(w * 0.16)}" height="${r(hh)}" fill="url(#${uid}gls)" opacity="${r(0.55 * pho)}"/>`;
       return sv + g; }
     // MY BOOKS (o.mine 0–100): your own photographed spines (ABD_mybooks) in place of drawn ones, from their own random stream (0 = as before)
-    const MINE = (window.ABD_mybooks && ABD_mybooks.spines) || [], mine = bw || !MINE.length ? 0 : Math.max(0, Math.min(100, o.mine || 0)) / 100, mr = rng(seed * 53 + 29);
+    const MINE = (window.ABD_mybooks && ABD_mybooks.spines) || [], mine = bw || !MINE.length ? 0 : o.real != null ? Math.max(0, Math.min(1, (+o.real + 100) / 200)) : Math.max(0, Math.min(100, o.mine || 0)) / 100,   // o.real −100 all drawn · 0 half and half · +100 all real (older recipes: o.mine 0–100)
+      mr = rng(seed * 53 + 29);
+    // your books are dealt like cards (no repeats until every one has been used), from their own stream; o.mord puts each run of them in an order:
+    // 0 mixed, 1 rainbow (by colour; greys and blacks at the end), 2 dark to light, 3 light to dark (needs each spine's colour: worked out once, in the background)
+    const deck = MINE.map((_, i) => i), dr = rng((o.rseed ? o.rseed * 7919 : seed) * 61 + 7);   // o.rseed: its own seed for which real books (0 = the shelf’s seed)
+     for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(dr() * (i + 1)); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+    const mord = o.mord | 0; if (mord && MINE.length && MINE.every((q) => q.hue != null)) { const RUN = 36, key = (q) => (mord === 1 ? (q.sat < 0.14 ? 1000 + (1 - q.lum) * 100 : (q.hue + 340) % 360) : mord === 2 ? q.lum : -q.lum);
+      for (let i = 0; i < deck.length; i += RUN) { const part = deck.slice(i, i + RUN).sort((a, b) => key(MINE[a]) - key(MINE[b])); deck.splice(i, part.length, ...part); } }
+    let di = 0; const nextMine = () => (mr(), MINE[deck[di++ % deck.length]]);   // mr() still drawn so the rest of the shelf stays as it was
     const MBOOK = { set: 1, leather: 1, special: 1, kid: 1, paper: 1, worn: 1, library: 1, book: 1 };
     function myBook(x, floor, w, h, b) { const top = floor - h, id = uid + 'mb' + Math.round(mr() * 1e9).toString(36);
       return `<clipPath id="${id}"><rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h)}" rx="${r(Math.min(0.6, w * 0.08))}"/></clipPath><g clip-path="url(#${id})"><image href="${b.src}" x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h)}" preserveAspectRatio="none"/>`
-        + `<rect x="${r(x)}" y="${r(top)}" width="${r(w * 0.1)}" height="${r(h)}" fill="#000" opacity=".25"/><rect x="${r(x + w * 0.9)}" y="${r(top)}" width="${r(w * 0.1)}" height="${r(h)}" fill="#000" opacity=".3"/></g>`; }
-    function item(ik, sp, i, x, floor, w, h, c) { if (mine && (MBOOK[ik] || !(ik in MBOOK)) && ik !== 'spiral' && ik !== 'lever' && ik !== 'ring' && ik !== 'magfile' && ik !== 'mag' && ik !== 'folder' && mr() < mine) return photo(ik, x, floor, w, h, myBook(x, floor, w, h, MINE[Math.floor(mr() * MINE.length)]));
+        + `<rect x="${r(x)}" y="${r(top)}" width="${r(w * 0.1)}" height="${r(h)}" fill="#000" opacity=".25"/><rect x="${r(x + w * 0.9)}" y="${r(top)}" width="${r(w * 0.1)}" height="${r(h)}" fill="#000" opacity=".3"/>${aged(x, top, w, h)}</g>`; }
+    // o.rage 0–100: real books aged — each a different amount (natural drift, never even): a warm tan wash, darker head and foot, sun-faded (some far more than others)
+    const ar = rng(seed * 67 + 13), RAGE = Math.max(0, Math.min(100, o.rage || 0)) / 100;
+    function aged(x, top, w, h) { const k = ar(), k2 = ar(), k3 = ar(); if (!RAGE) return ''; const a = RAGE * (0.35 + 0.65 * k);
+      return `<rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h)}" fill="#7a5a32" opacity="${r(a * 0.6)}" style="mix-blend-mode:multiply"/>`
+        + `<rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h * (0.05 + 0.05 * k2))}" fill="#2a1a0c" opacity="${r(a * 0.6)}"/><rect x="${r(x)}" y="${r(top + h * (0.93 - 0.04 * k3))}" width="${r(w)}" height="${r(h * (0.07 + 0.04 * k3))}" fill="#2a1a0c" opacity="${r(a * 0.4)}"/>`
+        + `<rect x="${r(x)}" y="${r(top)}" width="${r(w)}" height="${r(h)}" fill="#efe2c2" opacity="${r(a * 0.3 * k3 * k3)}"/>`; }   // sun-faded: some books much more than others, no hard edges
+    function item(ik, sp, i, x, floor, w, h, c) { if (mine && (MBOOK[ik] || !(ik in MBOOK)) && ik !== 'spiral' && ik !== 'lever' && ik !== 'ring' && ik !== 'magfile' && ik !== 'mag' && ik !== 'folder' && mr() < mine) return photo(ik, x, floor, w, h, myBook(x, floor, w, h, nextMine()));
       return photo(ik, x, floor, w, h, item0(ik, sp, i, x, floor, w, h, c)); }
     function item0(ik, sp, i, x, floor, w, h, c) {
       switch (ik) { case 'set': case 'leather': return setSpine(x, floor, w, h, c, sp.st, sp.vol ? i : null); case 'library': return library(x, floor, w, h, c); case 'special': return special(x, floor, w, h, c, sp.v);

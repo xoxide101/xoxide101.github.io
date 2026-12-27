@@ -104,8 +104,8 @@ footer input{width:120px;vertical-align:middle}
 <footer><span id="count">0 strips</span><span id="time"></span><span class="sp"></span><label title="Picture size in the grid">Size <input id="size" type="range" min="240" max="900" value="380"></label><span>Click a strip to place it and keep it</span></footer>
 </div>
 <script src="abd-shapes-rows.js?v=20261227-r2"></script>
-<script src="abd-mybooks.js?v=20261227-m9"></script>
-<script src="abd-shapes-shelves.js?v=20261227-h8"></script>
+<script src="abd-mybooks.js?v=20261227-m10"></script>
+<script src="abd-shapes-shelves.js?v=20261227-h11"></script>
 <script src="abd-shapes-masonry.js?v=20261227-m2"></script>
 <script src="abd-shapes-land.js?v=20261227-l1"></script>
 <script src="abd-shapes-town.js?v=20261227-t2"></script>
@@ -149,7 +149,10 @@ footer input{width:120px;vertical-align:middle}
     ['arr', 'Arrangement', 0, 0, 4, '0 = by the seed; 1 spines out, 2 some pages out, 3 lying in piles, 4 mixed', ['shelf']],
     ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter', ['shelf']],
     ['pho', 'Photo look', 0, 0, 100, 'Photo-real books: 0 = drawn; more = rounded spines in real light, rubbed edges, scuffed leather, glossy jackets, pebbled grain and a shadow on the shelf', ['shelf']],
-    ['mine', 'My books', 0, 0, 100, 'Your own books (photographed or scanned in Books › My books) in place of drawn spines: 0 = none, 100 = as many as can be', ['shelf']],
+    ['real', 'Real ↔ Created', -100, -100, 100, 'Your real books (Books › My books, e.g. the 300 Classics) against drawn ones: −100 all drawn, 0 half and half, +100 all real', ['shelf']],
+    ['rseed', 'Real seed', 0, 0, 100, 'Which real books, dealt like cards (no repeats until all are used): 0 = the shelf’s own seed, any other number deals a different hand', ['shelf']],
+    ['mord', 'Real order', 0, 0, 3, '0 mixed, 1 rainbow (by colour, greys and blacks last), 2 dark to light, 3 light to dark', ['shelf']],
+    ['rage', 'Age (rustic)', 0, 0, 100, 'Real books aged, each a different amount: warm tan wash, darker head and foot, faded patches', ['shelf']],
     ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather, raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, stripes)', ['shelf']],
     ['veg', 'Kitchen', 0, 0, 1, '1 = a kitchen shelf (vegetables, bottles, herbs)', ['shelf']],
     ['look', 'Look', 0, 0, 5, '0 = the style’s own colours; walls: 1 red brick / granite, 2 yellow stock / sandstone, 3 whitewashed / blue-grey, 4 dark clinker / mossy, 5 sand / river stones; streets: 1 bright, 2 pastel, 3 brick and stone, 4 earthy, 5 coastal', ['wall', 'street']],
