@@ -96,7 +96,7 @@
 <script src="packs/floral-borders.js"></script>
 <script src="abd-shapes-dividers.js?v=20261226-sc2"></script>
 <script src="abd-shapes-rows.js?v=20261227-r2"></script>
-<script src="abd-shapes-shelves.js?v=20261227-h7"></script>
+<script src="abd-shapes-shelves.js?v=20261227-h8"></script>
 <script src="abd-shapes-masonry.js?v=20261227-m2"></script>
 <script src="abd-shapes-land.js?v=20261227-l1"></script>
 <script src="abd-shapes-town.js?v=20261227-t2"></script>
@@ -110,7 +110,7 @@
 <script src="abd-marks.js?v=20261227-mk2"></script>
 <script src="../shared/abdg-tile.js?v=20261227-t3"></script>
 <script src="abd-brushtest.js?v=20261227-bt2"></script>
-<script src="abd-usable.js?v=20261227-u15"></script>
+<script src="abd-usable.js?v=20261227-u16"></script>
 <script src="abd-strips.js?v=20261227-k5"></script>
 <script src="abd-repo.js?v=20261227-r4"></script>
 <script src="abd-artclip.js?v=20261227-c5"></script>
@@ -121,7 +121,7 @@
   let db, grp = '', pick = '', ukind = '', ugrp = '', tab = 'all';
   const UK = new Set(ABD_usable.KINDS.map((k) => k.id)), uItems = () => ABD_usable.items(), packIdx = () => ((ABD_usable.pack.index || {}).index || []);
   // live settings for the scene segment groups only (shelves, scenes as lines): the tiles redraw as the sliders move; other groups are untouched
-  const SEGSL = { 'Shelves (books and things)': [['sh', 'Shelf style', 0, 0, 8, '0 = as made; 1 wood, 2 light oak, 3 dark walnut, 4 white painted, 5 black metal, 6 grey library steel (these two get side uprights only when mini), 7 rustic crate, 8 white cubbies'], ['bk', 'Kind of books', 0, 0, 11, '0 = as made; 1 home mix, 2 matching sets, 3 leather collection, 4 library bound, 5 special editions, 6 children’s books, 7 paperbacks and spiral, 8 binders, 9 magazines and folders, 10 office organiser, 11 old book recycler'], ['arr', 'Arrangement', 0, 0, 4, '0 = as made; 1 spines out, 2 some pages out, 3 lying in piles, 4 mixed'], ['plants', 'Plants', 0, 6, 6, '0 no plants; 1 snake plant, 2 pothos, 3 succulents, 4 fern, 5 monstera; 6 a mix'], ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter'],
+  const SEGSL = { 'Shelves (books and things)': [['sh', 'Shelf style', 0, 0, 8, '0 = as made; 1 wood, 2 light oak, 3 dark walnut, 4 white painted, 5 black metal, 6 grey library steel (these two get side uprights only when mini), 7 rustic crate, 8 white cubbies'], ['bk', 'Kind of books', 0, 0, 12, '0 = as made; 1 home mix, 2 matching sets, 3 leather collection, 4 library bound, 5 special editions, 6 children’s books, 7 paperbacks and spiral, 8 binders, 9 magazines and folders, 10 office organiser, 11 old book recycler, 12 classic simple spines (the first style)'], ['arr', 'Arrangement', 0, 0, 4, '0 = as made; 1 spines out, 2 some pages out, 3 lying in piles, 4 mixed'], ['plants', 'Plants', 0, 6, 6, '0 no plants; 1 snake plant, 2 pothos, 3 succulents, 4 fern, 5 monstera; 6 a mix'], ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter'],
       ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather, raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, stripes)'], ['ends', 'Ends', 0, 1, 3, '0 books right to the ends, 1 plants, 2 lamps, 3 bookends'],
       ['dens', 'Books', 20, 70, 100, 'How full the shelf is'], ['props', 'Things', 0, 50, 100, 'Plants, lamps, mugs, frames between the books'], ['lean', 'Leaning', 0, 40, 100, 'Books leaning and lying in stacks'], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = bump map and watercolour bleed']],
     'Walls and masonry': [['bond', 'Bond', 0, 0, 12, '0 = as made; 1 running, 2 stack, 3 English, 4 Flemish, 5 common, 6 monk, 7 English garden wall, 8 Flemish garden wall, 9 header, 10 herringbone, 11 basketweave, 12 random ashlar'], ['grout', 'Grout', 0, 0, 7, '0 = as made; 1 white, 2 light grey, 3 dark grey, 4 black, 5 sand, 6 none (dry laid), 7 recessed'], ['cond', 'Condition', 0, 0, 5, '0 = as made; 1 complete, 2 sparse, 3 broken top, 4 old and weathered, 5 discovered'], ['col', 'Colour', 0, 0, 14, '0 = as made; 1 white, 2 cream, 3 buff yellow, 4 orange, 5 classic red, 6 dark red, 7 brown, 8 plum blue, 9 charcoal, 10 grey, 11 painted blue, 12 painted green, 13 painted pink, 14 black'], ['base', 'Plinth', 0, 0, 16, '0 = as made; a second material along the bottom: 1 modern brick … 8 river rock, 10 fieldstone, 14 glass blocks …'], ['cap', 'Top', 0, 0, 3, '0 = as made; 1 coping stone, 2 soldier course, 3 capstones'], ['mix', 'Mix', 0, 0, 100, 'Other bricks mixed in'], ['ht', 'Wall height', 20, 80, 100, 'How tall the wall stands'], ['sz', 'Piece size', 0, 50, 100, 'Small … big pieces'], ['joint', 'Joint width', 0, 40, 100, 'Mortar joint width'], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = bump map']],
@@ -135,7 +135,7 @@
       + L.map(([k, l, mn, df, mx, tip]) => `<label title="${esc(tip)}" style="display:flex;gap:4px;align-items:center">${l}<input type="range" data-sk="${k}" min="${mn}" max="${mx}" value="${ov[k] == null ? df : ov[k]}" style="width:90px"><output style="min-width:26px;text-align:right">${ov[k] == null ? df : ov[k]}</output></label>`).join('')
       + `<button data-segreset title="Back to each strip’s own settings">↺ Reset</button><a href="strips.html" style="margin-left:auto;font-weight:600" title="The Strip composer: make new versions, play with them, keep the ones you like (they come back here under My strips)">✨ Make new versions</a></div>`; };
   // the baseline strips (frozen copies) load when a strip group first opens; kept strips come from this browser
-  const baseLoaded = {}; const needBase = (g) => { if (baseLoaded[g]) return; baseLoaded[g] = 1; const sc = document.createElement('script'); sc.src = 'strips-base/' + g.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.js?v=20261227b'; sc.onload = () => show(); sc.onerror = () => console.warn('baseline for ' + g + ' missing: strips are drawn live from their recipes'); document.head.appendChild(sc); };
+  const baseLoaded = {}; const needBase = (g) => { if (baseLoaded[g]) return; baseLoaded[g] = 1; const sc = document.createElement('script'); sc.src = 'strips-base/' + g.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.js?v=20261227c'; sc.onload = () => show(); sc.onerror = () => console.warn('baseline for ' + g + ' missing: strips are drawn live from their recipes'); document.head.appendChild(sc); };
   const loadKept = () => (window.ABD_strips ? ABD_strips.all().then((L) => { ABD_usable.addKept(L); if (db) { groups(); show(); } }) : null);
   let segT; const segRedraw = () => { clearTimeout(segT); segT = setTimeout(() => { const M = new Map(uItems().map((x) => [x.key, x])); document.querySelectorAll('#grid .tile.u[data-u]').forEach((t) => { const x = M.get(t.dataset.u), sv = t.querySelector('svg'); if (x && x.live && sv) sv.innerHTML = x.svg; }); }, 70); };
   window.addEventListener('abd-brushlib', () => { if (db) { groups(); show(); } });
