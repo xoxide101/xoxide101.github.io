@@ -20,6 +20,7 @@
     const it = { id: 'mb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind, src: s.src, w: s.w, h: s.h, mm: meta.mm || null, title: String(meta.title || '').slice(0, 80), added: Date.now() };
     return tx('readwrite', (st) => st.put(it)).then(refresh).then(() => it); };
   M.remove = (id) => tx('readwrite', (st) => st.delete(id)).then(refresh);
+  M.removeMany = (ids) => tx('readwrite', (st) => { ids.forEach((id) => st.delete(id)); }).then(refresh);   // one step for many (select and delete)
   M.all = () => M.items.slice();
   M.onchange = (fn) => { subs.push(fn); };
   M.ready = (window.indexedDB ? refresh() : Promise.resolve(M)).catch(() => M);
@@ -97,6 +98,17 @@
     const maps = {}; ['bump', 'texture', 'gloss', 'foil'].forEach((k) => { if (ims[k]) maps[k] = ims[k]; }); if (!maps.bump && (ims.height || ims.normal)) maps.bump = ims.height || ims.normal;
     const o = { title: info.title || (F[0] ? F[0].name.replace(/\..*$/, '') : ''), mm: info.mm || null, maps }; if (ims.wrap) { o.wrap = ims.wrap; o.cuts = info.cuts; } else o.parts = { back: ims.back, spine: ims.spine, front: ims.front };
     let it = await M.addBook(o); if (info.mat) it = await M.setMaterial(it.id, info.mat); if (info.gild) it = await M.setGilding(it.id, info.gild); return it; };
+  // MANY books at once: loose files, a book ZIP, or a pack ZIP of book ZIPs (ZIPs inside ZIPs are opened); files are grouped by book name
+  // (name.jpg, name.front.jpg, name.bump.png, name.json …); catalog.json, contact sheets and SVG previews are skipped. onStep(done, total, title)
+  M.importMany = async (input, onStep) => { const unzip = window.ABDG_packin && ABDG_packin.unzip; let F = [];
+    const take = async (name, blob) => { const base = name.split('/').pop(); if (/\.zip$/i.test(base)) { if (!unzip) throw new Error('ZIP reading needs shared/abdg-packin.js'); for (const z of await unzip(blob)) await take(z.name, new Blob([z.data])); return; }
+      if (/\.(jpe?g|png|webp|json)$/i.test(base) && !/^(catalog|recipes)\.json$|contact-sheet|\.lit\./i.test(base)) F.push(new File([blob], base)); };
+    for (const f of input) await take(f.name, f);
+    const key = (n) => n.replace(/\.(back|spine|front|bump|texture|gloss|foil|normal|height)\.[a-z0-9]+$/i, '').replace(/\.[a-z0-9]+$/i, '').toLowerCase();
+    const G = new Map(); F.forEach((f) => { const k = key(f.name); if (!G.has(k)) G.set(k, []); G.get(k).push(f); });
+    const groups = [...G.values()].filter((g) => g.some((f) => !/\.json$/i.test(f.name))), out = [];
+    for (let i = 0; i < groups.length; i++) { try { const it = await M.importBook(groups[i]); out.push(it); onStep && onStep(i + 1, groups.length, it.title); } catch (e) { onStep && onStep(i + 1, groups.length, 'skipped: ' + groups[i][0].name); } }
+    return out; };
   M.exportBook = async (id) => { const it = await get(id), b64 = (u) => Uint8Array.from(atob(u.split(',')[1]), (c) => c.charCodeAt(0)), nm = (it.title || 'book').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'book';
     const files = [{ name: nm + '.jpg', data: b64(it.wrap.src) }, { name: nm + '.json', data: JSON.stringify({ format: 'abdg-book', version: 1, title: it.title, mm: it.mm, cuts: it.cuts, mat: it.mat || 0, gild: it.gild || 'photo' }, null, 1) }];
     for (const k of ['bump', 'texture', 'gloss', 'foil']) if (it.maps[k]) files.push({ name: `${nm}.${k}.png`, data: b64(it.maps[k].src) }); files.push({ name: nm + '.lit.svg', data: M.litSVG(it) }); return { name: nm, files }; };
