@@ -40,12 +40,12 @@
       ITEMS.push(['art-w-' + f + '-' + (k + 1), `Whole: ${nm}, for a corner or centre`, g, null]);
       ITEMS.push(['artc-' + f + '-' + (k + 1), `Corner fan: ${nm}`, g, [94, 94, 90, 90]]);
       ITEMS.push(['art-arch-' + f + '-' + (k + 1), `Centre arch: half ${nm}`, g, [0, 0, 200, 112]]); } });
-  [['holly', 'holly'], ['star', 'Christmas star'], ['bell', 'bell'], ['bauble', 'bauble'], ['gift', 'gift box'], ['cane', 'candy cane']].forEach(([f, n], fi) => [1, 2, 3].forEach((sd) => { const S0 = ABD_geo.settingsOf('deco', f) || [], v = {}; let x = 3 + fi * 97 + sd * 13; const R = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+  [['holly', 'holly'], ['star', 'Christmas star'], ['bell', 'bell'], ['bauble', 'bauble'], ['gift', 'gift box'], ['cane', 'candy cane'], ['tree', 'Christmas tree'], ['snow', 'snowflake'], ['wreath', 'wreath']].filter(([f]) => { try { return ABD_geo.make({ kind: 'deco', fam: f, seed: 7 }).body.length > 0; } catch (e) { return false; } }).forEach(([f, n], fi) => [1, 2].forEach((sd) => { const S0 = ABD_geo.settingsOf('deco', f) || [], v = {}; let x = 3 + fi * 97 + sd * 13; const R = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
     if (sd > 1) S0.forEach(([nm, l, mn, df, mx, tip, int]) => { if (nm === 'w') return; const t = mn + (mx - mn) * (0.2 + 0.6 * R()); v[nm] = int ? Math.round(t) : Math.round(t * 10) / 10; });
     const g = { kind: 'deco', fam: f, v, seed: sd * 7 }, v2 = {}; S0.forEach(([nm, l, mn, df, mx, tip, int]) => { if (nm === 'w') return; const t = mn + (mx - mn) * (0.15 + 0.7 * R()); v2[nm] = int ? Math.round(t) : Math.round(t * 10) / 10; });
     ITEMS.push(['art-w-x' + f + '-' + sd, `Whole: ${n} ${sd}, for a corner or centre`, g, null]);
     ITEMS.push(['artc-x' + f + '-' + sd, `Corner: ${n} ${sd} (pointing in)`, g, null, 135]);
-    ITEMS.push(['art-x' + f + '-' + sd, `Centre: ${n} ${sd + 3}`, { kind: 'deco', fam: f, v: v2, seed: sd * 11 }, null]); }));
+    ITEMS.push(['art-x' + f + '-' + sd, `Centre: ${n} ${sd + 2}`, { kind: 'deco', fam: f, v: v2, seed: sd * 11 }, null]); }));
   [5, 6].forEach((k) => [0, 1].forEach((sq) => { const f = sq ? 'square' : 'round', nm = k === 5 ? 'engraved' : 'starburst';
     ITEMS.push(['artc-compass-' + k + '-' + f, `Corner fan: compass, ${nm} (${f})`, C(k, sq, 0), [94, 94, 90, 90]]);
     ITEMS.push(['art-compass-' + k + '-' + f, `Compass: ${nm} (${f}), a whole little compass for a corner or centre`, C(k, sq, 0), null]);
