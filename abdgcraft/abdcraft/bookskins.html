@@ -14,7 +14,7 @@ aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#a85
 .row select,.row input[type=text],.row input[type=number]{font:inherit;font-size:12px;width:100%;box-sizing:border-box}
 .btnl{font-size:12px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:4px;padding:3px 8px;cursor:pointer}.btnl:hover{background:#e6ecf7}
 #crop{display:none;position:fixed;inset:0;background:rgba(20,24,32,.82);z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:8px}#crop .cbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#crop .cbar button{font:inherit;font-size:13px;padding:4px 10px;border-radius:4px;border:1px solid #889;background:#f5f7fb;cursor:pointer}#crop .cbar button.on{background:#ff8a00;color:#fff}#crop canvas{max-width:94vw;max-height:78vh;cursor:crosshair;background:#222}#crop small{color:#dde}
-#bkL{display:none;position:fixed;inset:0;background:rgba(20,24,32,.6);z-index:60;align-items:center;justify-content:center}#bkL .bkw{background:#fff;border-radius:8px;width:min(1100px,96vw);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.4)}#bkL .bkh{display:flex;gap:8px;align-items:center;padding:6px 10px;background:linear-gradient(#ffb347,#ff8a00)}#bkL .bkh b{margin-right:auto}#bkL .bkh input{font:inherit;font-size:12px;width:52px}#bkL .bkh #bkT{width:180px}#bkL .bkb{display:flex;gap:10px;padding:8px;overflow:auto}#bkL .bkv{flex:1;min-width:0}#bkPrev svg{width:100%;height:auto;max-height:56vh;background:#e9e4da;border-radius:4px}#bkL .bks{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-top:4px}#bkL .bkr{width:300px;font-size:12px}#bkL .bkr .row{display:flex;gap:4px;align-items:center;border-bottom:1px solid #eef0f4;padding:3px 0}#bkL .bkr .row img{height:40px;max-width:90px;background:#ddd;border:1px solid #ccd}#bkL .bkr .row span{flex:1}#bkL .bkr h4{margin:6px 0 2px;font-size:12px;color:#8a5a00}#bkL button{font:inherit;font-size:11px;padding:1px 5px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:3px;cursor:pointer}
+#bkL{display:none;position:fixed;inset:0;background:rgba(20,24,32,.6);z-index:60;align-items:center;justify-content:center}#bkL .bkw{background:#fff;border-radius:8px;width:min(1100px,96vw);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.4)}#bkL .bkh{display:flex;gap:8px;align-items:center;padding:6px 10px;background:linear-gradient(#ffb347,#ff8a00)}#bkL .bkh b{margin-right:auto}#bkL .bkh input{font:inherit;font-size:12px;width:52px}#bkL .bkh #bkT{width:180px}#bkL .bkb{display:flex;gap:10px;padding:8px;overflow:auto}#bkL .bkv{flex:1;min-width:0}#bkPrev svg{width:100%;height:auto;max-height:56vh;background:#e9e4da;border-radius:4px}#bkL .bks{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-top:4px}#bkL .bkr{width:300px;font-size:12px}#bkL .bkr .row{display:flex;gap:4px;align-items:center;border-bottom:1px solid #eef0f4;padding:3px 0}#bkL .bkr .row img{height:40px;max-width:90px;background:#ddd;border:1px solid #ccd}#bkL .bkr .row span{flex:1}#bkL .bkr h4{margin:6px 0 2px;font-size:12px;color:#8a5a00}#bkL .seg button.on{background:#ff8a00;color:#fff;border-color:#c96a00}#bkL button{font:inherit;font-size:11px;padding:1px 5px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:3px;cursor:pointer}
 .mbi{position:relative;border:1px solid #d3dae6;border-radius:3px;background:#f6f8fb}.mbi img{display:block;height:64px}.mbi button{position:absolute;top:0;right:0;font-size:10px;padding:0 3px;line-height:14px;border:0;background:rgba(255,255,255,.85);cursor:pointer}
 .seg{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}.seg button.on{background:#ff8a00;color:#fff;border-color:#c96a00}
 main{flex:1;overflow:auto;padding:8px}
@@ -59,7 +59,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <div class="row"><span title="A title on the spine label (your own words); empty = lines that stand for type">Title</span><input type="text" id="title" maxlength="40" placeholder="(lines)"><span></span></div>
 <label style="font-size:12px" title="Crop marks on a wrap (trim, spine folds)"><input type="checkbox" id="marks" checked> Crop marks on wraps</label><br><label style="font-size:12px" title="A torn, deckled front edge (hand-made paper look)"><input type="checkbox" id="deckle"> Deckle edge</label>
 <h2 title="Your own books: take a photo or scan, crop it, save it as a spine or a cover. Kept in this browser as data. Use them on shelves with Generation › Shelf › My books">5 · My books (photos and scans)</h2>
-<div class="seg"><label class="btnl" title="Take a photo (on a phone the camera opens) or pick pictures or scans; several at once is fine"><input type="file" id="mbFile" accept="image/*" capture="environment" multiple hidden>📷 Photo or scan…</label><label class="btnl" title="A new book from separate pictures: pick the front first (the back and the spine are added in its layers window), or pick up to three in the order back, spine, front"><input type="file" id="mbParts" accept="image/*" multiple hidden>📖 Book from parts…</label><label class="btnl" title="Bring in a book as files: name.jpg (the wrap) or name.back / .spine / .front, and any of name.bump / .texture / .gloss / .foil .png and name.json; for books an AI or another program made, or ones you exported"><input type="file" id="mbBook" multiple hidden>📥 Book files…</label><button id="mbShow" title="Show or hide your saved books">🗂 My books (<span id="mbN">0</span>)</button></div>
+<div class="seg"><label class="btnl" title="Take a photo (on a phone the camera opens) or pick pictures or scans; several at once is fine"><input type="file" id="mbFile" accept="image/*" capture="environment" multiple hidden>📷 Photo or scan…</label><label class="btnl" title="A new book from separate pictures: pick the front first (the back and the spine are added in its layers window), or pick up to three in the order back, spine, front"><input type="file" id="mbParts" accept="image/*" multiple hidden>📖 Book from parts…</label><label class="btnl" title="Bring in a book as files: name.jpg (the wrap) or name.back / .spine / .front, and any of name.bump / .texture / .gloss / .foil .png and name.json; for books an AI or another program made, or ones you exported"><input type="file" id="mbBook" multiple hidden>📥 Book files…</label><button id="mbPd" title="Browse &amp; import 100 real Public Domain classic &amp; historic books (front, spine, back + bump/texture/gloss/foil layers)">📚 Classics (100)</button><button id="mbShow" title="Show or hide your saved books">🗂 My books (<span id="mbN">0</span>)</button></div>
 <div id="mbList" style="display:none;flex-wrap:wrap;gap:3px;margin:3px 0"></div>
 <small class="hint">Crop with a drag; one photo of a whole shelf can be split into many spines (✂, then click between the books). On shelves: Generation › Shelf › ⚙ › My books.</small>
 <h2>4 · Grid</h2>
@@ -71,7 +71,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <div id="grid"></div></main></div>
 <div id="crop"><div class="cbar"><button id="cTurn" title="Turn the picture a quarter to the right">⟳ Turn</button><button id="cSplit" title="Split into several spines: click on the picture between the books to put a cut line; click a line again to take it away">✂ Split into spines</button><button id="cWrap" title="One scan or photo of the whole book laid open flat: back | spine | front. Two cut lines mark the spine; click to move the nearer line">📖 Whole book</button><button id="cBook" title="Save as one book: back, spine and front together, with bump, texture, gloss and foil layers made from the photo (change them after in the book’s layers)">💾 Save as one book</button><button id="cSpine" title="Save the cropped part (or each split part) as a spine">💾 Save as spine(s)</button><button id="cCover" title="Save the cropped part as a front cover">💾 Save as cover</button><button id="cCancel" title="Close without saving">✕ Close</button></div><canvas id="cCan"></canvas><small id="cHint">Drag to crop. ✂ then click between the books to split a shelf photo.</small></div>
 <div id="bkL"><div class="bkw"><div class="bkh"><b title="One book: the wrap laid flat (back | spine | front) and the layers that sit on it. One scan is enough; an AI or another program can bring its own parts and layer maps">📖 Book layers</b><input id="bkT" placeholder="Title" title="The book’s title (for you; it is kept with it)"><span title="Size in millimetres: width × height × thickness (the spine width); blank = not known">mm <input id="bkW" type="number" min="0" step="1"> × <input id="bkH" type="number" min="0" step="1"> × <input id="bkD" type="number" min="0" step="1"></span><button id="bkX" title="Close">✕</button></div>
-<div class="bkb"><div class="bkv"><div id="bkPrev"></div><div class="bks"><label title="Where the light comes from (degrees round)">Light <input id="bkA" type="range" min="0" max="360" value="135"></label><label title="How deep the bump layer reads">Depth <input id="bkDp" type="range" min="0" max="100" value="50"></label><label title="How much gloss and foil shine">Shine <input id="bkSh" type="range" min="0" max="100" value="50"></label><label title="Show the cut lines between back, spine and front"><input id="bkC" type="checkbox" checked> cuts</label></div>
+<div class="bkb"><div class="bkv"><div id="bkPrev"></div><div class="bks"><label title="Where the light comes from (degrees round)">Light <input id="bkA" type="range" min="0" max="360" value="135"></label><label title="How deep the bump layer reads">Depth <input id="bkDp" type="range" min="0" max="100" value="50"></label><label title="How much gloss and foil shine">Shine <input id="bkSh" type="range" min="0" max="100" value="50"></label><label title="Show the cut lines between back, spine and front"><input id="bkC" type="checkbox" checked> cuts</label><span class="seg" id="bkV" title="Flat: the whole wrap laid open; Standing: the book stood up, turned a little, like Preview"><button data-v="flat" class="on" title="The wrap laid flat with its layers lit">Flat</button><button data-v="stand" title="The book standing, like Book skins’ Preview">Standing</button></span></div>
 <div class="bks"><label title="Where the back ends and the spine starts (per cent across)">Back | spine <input id="bkC1" type="range" min="0" max="100" step="0.1"></label><label title="Where the spine ends and the front starts">Spine | front <input id="bkC2" type="range" min="0" max="100" step="0.1"></label></div></div>
 <div class="bkr"><div class="row" title="What the cover is made of: its texture layer is made for it (unless you gave a texture map)"><span>Material</span><select id="bkM"></select></div><div class="row" title="The foil layer is the SHAPE of the artwork (white = stamped); the gilding colours and lights it. As photographed = leave the scan’s own colours"><span>Gilding</span><select id="bkG"></select></div><div class="row"><button id="bkE" title="Save this book as files: the wrap (.jpg), every layer (.png), its settings (.json) and a lit SVG, in one ZIP; open them again with 📥 Book files">💾 Export book</button></div><div id="bkRows"></div></div></div></div><input type="file" id="bkFile" accept="image/*" hidden></div>
 <footer><span id="st">—</span><span id="ms"></span></footer>
@@ -81,7 +81,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <script src="../shared/abdg-packin.js?v=20261227-i2"></script>
 <script src="../shared/abdg-adjust.js?v=20261227-a3"></script>
 <script src="abd-bookskin.js?v=20261227-b6"></script>
-<script src="abd-mybooks.js?v=20261227-m5"></script>
+<script src="abd-mybooks.js?v=20261227-m6"></script>
 <script>
 (function () {
   'use strict';
@@ -196,7 +196,8 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
     const P = ims.length === 1 ? { front: ims[0] } : ims.length === 2 ? { back: ims[1], front: ims[0] } : { back: ims[0], spine: ims[1], front: ims[2] }; const it = await MB.addBook({ parts: P }); bkOpen(it.id); });
   // —— the Book layers window
   let BK = null; const bkGet = () => MB.books.find((b) => b.id === BK);
-  function bkDraw() { const it = bkGet(); if (!it) return; $('bkPrev').innerHTML = MB.litSVG(it, { light: +$('bkA').value, depth: +$('bkDp').value, shine: +$('bkSh').value, cuts: $('bkC').checked });
+  let bkView = 'flat'; $('bkV').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; bkView = b.dataset.v; $('bkV').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); bkDraw(); });
+  function bkDraw() { const it = bkGet(); if (!it) return; const lo = { light: +$('bkA').value, depth: +$('bkDp').value, shine: +$('bkSh').value, cuts: $('bkC').checked }; $('bkPrev').innerHTML = bkView === 'stand' ? MB.mockSVG(it, Object.assign(lo, { cuts: false })) : MB.litSVG(it, lo);
     $('bkC1').value = (it.cuts[0] * 100).toFixed(1); $('bkC2').value = (it.cuts[1] * 100).toFixed(1);
     const P = { back: 'Back cover', spine: 'Spine (the binder side)', front: 'Front cover' };
     $('bkRows').innerHTML = '<h4 title="The three parts, cut out of the wrap. 📂 puts in another picture for that part (the wrap is put together again)">Parts</h4>' + Object.keys(P).map((k) => `<div class="row">${it.parts[k] ? `<img src="${it.parts[k].src}" alt="">` : '<img alt="">'}<span>${P[k]}</span><button data-part="${k}" title="Use another picture for the ${P[k].toLowerCase()}">📂</button></div>`).join('')
@@ -207,6 +208,77 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   $('bkM').addEventListener('change', () => MB.setMaterial(BK, +$('bkM').value)); $('bkG').addEventListener('change', () => MB.setGilding(BK, $('bkG').value));
   $('bkE').onclick = async () => { const r = await MB.exportBook(BK), z = await ABDG_savesvg.zip(r.files), a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = r.name + '-book.zip'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); $('ms').textContent = `Exported ${r.files.length} files`; };
   $('mbBook').addEventListener('change', async (e) => { const F = [...e.target.files]; e.target.value = ''; if (!F.length) return; let files = F; if (F.length === 1 && /\.zip$/i.test(F[0].name) && window.ABDG_packin) files = (await ABDG_packin.unzip(F[0])).map((z) => new File([z.data], z.name.split('/').pop())); const it = await MB.importBook(files); bkOpen(it.id); });
+  // —— 📚 100 Real Public-Domain Classics Pack Browser (data/pd-books-100/catalog.json)
+  (function setupPdLibrary() {
+    const btn = $('mbPd'); if (!btn || !MB) return;
+    let catCache = null, modal = null;
+    const BASE = '../data/pd-books-100/';
+    async function loadCat() { if (catCache) return catCache; const r = await fetch(BASE + 'catalog.json'); catCache = await r.json(); return catCache; }
+    async function importOnePd(b, openAfter) {
+      const ld = (u) => new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = no; im.src = u; });
+      const [back, spine, front] = await Promise.all([ld(BASE + b.back), ld(BASE + b.spine), ld(BASE + b.front)]);
+      let it = await MB.addBook({ parts: { back, spine, front }, title: b.title, mm: b.mm });
+      if (b.mat) it = await MB.setMaterial(it.id, b.mat);
+      if (b.gild) it = await MB.setGilding(it.id, b.gild);
+      if (openAfter) { if (modal) modal.style.display = 'none'; bkOpen(it.id); }
+      return it;
+    }
+    btn.onclick = async () => {
+      $('ms').textContent = 'Loading 100 Public Domain Classics…';
+      let cat; try { cat = await loadCat(); } catch (e) { $('ms').textContent = 'Could not load PD Classics catalog.'; return; }
+      const books = cat.books || [];
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'pdModal';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:950;background:rgba(15,20,28,.72);display:flex;align-items:center;justify-content:center;padding:16px;';
+        modal.innerHTML = `<div style="background:#fff;color:#1d2330;width:min(980px,95vw);max-height:88vh;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)">`
+          + `<div style="background:#f59e0b;color:#2a1600;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>📚 Public Domain Classics (${books.length})</b><select id="pdCat" style="height:24px;border-radius:4px;border:1px solid #b45309"></select><input id="pdQ" placeholder="Search title or author…" style="height:24px;padding:0 7px;border-radius:4px;border:1px solid #b45309;flex:1;min-width:140px"><button id="pdAdd10" type="button">+ Add 10 to My books</button><button id="pdAddAll" type="button">+ Add Shown</button><button id="pdX" type="button" style="margin-left:auto">✕</button></div>`
+          + `<div id="pdSt" style="font:11.5px system-ui;padding:4px 12px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#78350f">Click any book to import front + spine + back + Bump/Texture/Gloss/Foil layers into My books (and Generation › Shelf).</div>`
+          + `<div id="pdGrid" style="padding:10px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px"></div></div>`;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+        modal.querySelector('#pdX').onclick = () => { modal.style.display = 'none'; };
+        const cats = ['All', ...[...new Set(books.map((b) => b.category))].sort()];
+        modal.querySelector('#pdCat').innerHTML = cats.map((c) => `<option value="${c}">${c}</option>`).join('');
+      }
+      const getFiltered = () => {
+        const c = modal.querySelector('#pdCat').value, q = modal.querySelector('#pdQ').value.trim().toLowerCase();
+        return books.filter((b) => (c === 'All' || b.category === c) && (!q || b.title.toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q)));
+      };
+      const render = () => {
+        const list = getFiltered();
+        const g = modal.querySelector('#pdGrid');
+        g.innerHTML = list.map((b) => `<button type="button" data-slug="${b.slug}" style="border:1px solid #d5dbe6;border-radius:6px;padding:4px;background:#f8fafc;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:3px" title="${b.title} — ${b.author} (${b.year})"><img src="${BASE + b.front}" loading="lazy" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:3px;background:#e2e8f0"><span style="font:700 10px/1.2 system-ui;color:#0f172a;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${b.title}</span><span style="font:10px/1 system-ui;color:#64748b">${b.category} · ${b.year}</span></button>`).join('');
+        modal.querySelector('#pdSt').textContent = `Showing ${list.length} of ${books.length} Public Domain classic books — click any cover to import with full spine, back & bump/texture/gloss/foil layers.`;
+      };
+      modal.querySelector('#pdCat').onchange = render;
+      modal.querySelector('#pdQ').oninput = render;
+      modal.querySelector('#pdGrid').onclick = async (e) => {
+        const card = e.target.closest('[data-slug]'); if (!card) return;
+        const b = books.find((x) => x.slug === card.dataset.slug); if (!b) return;
+        modal.querySelector('#pdSt').textContent = `Importing "${b.title}" + generating Bump/Texture/Gloss/Foil layers…`;
+        await importOnePd(b, true);
+        $('ms').textContent = `Imported "${b.title}" into My books!`;
+      };
+      const addBatch = async (subset) => {
+        for (let i = 0; i < subset.length; i++) {
+          modal.querySelector('#pdSt').textContent = `Importing ${i + 1} / ${subset.length}: ${subset[i].title}…`;
+          await importOnePd(subset[i], false);
+        }
+        modal.querySelector('#pdSt').textContent = `✓ Imported ${subset.length} classic books into My books!`;
+        $('ms').textContent = `Imported ${subset.length} Public Domain books into My books!`;
+        if ($('mbList').style.display === 'none') $('mbShow').click();
+      };
+      modal.querySelector('#pdAdd10').onclick = () => {
+        const pool = getFiltered().slice().sort(() => Math.random() - 0.5).slice(0, 10);
+        addBatch(pool);
+      };
+      modal.querySelector('#pdAddAll').onclick = () => addBatch(getFiltered().slice(0, 25));
+      modal.style.display = 'flex';
+      render();
+      $('ms').textContent = '';
+    };
+  })();
   function bkOpen(id) { BK = id; $('bkL').style.display = 'flex'; MB.ready.then(bkDraw); }
   if (MB) MB.onchange(() => { if (BK && $('bkL').style.display === 'flex') bkDraw(); });
   ['bkA', 'bkDp', 'bkSh', 'bkC'].forEach((k) => $(k).addEventListener('input', bkDraw));
