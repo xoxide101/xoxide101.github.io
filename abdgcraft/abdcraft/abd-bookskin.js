@@ -106,11 +106,16 @@
       let g = ''; for (let i = 0; i < 4; i++) g += `<g transform="translate(${r(cx)} ${r(cy)}) rotate(${i * 90 - 90}) translate(${r(s * 0.12)} 0)">${arm}</g>`;
       return g + fleuron(cx, cy, s * 0.42, 8, 0); }
     // the art for one face (front or back) in its inner box
-    function face(box, mirror) { const [x, y, w, h] = box, s = Math.min(w, h); let g = '';
+    // a component as gilding (o.piece = { body, vb } from ABDGCraft's makers): it becomes a mask the foil is cut through,
+    // ink mode = its dark lines turn to foil, shape mode = its whole outline; then the same emboss and wear as all gilding
+    const PU = [], PC = o.piece && o.piece.body ? o.piece : null;
+    function placePiece(cx, cy, sz) { if (!PC) return; const vb = PC.vb || [0, 0, 200, 200], k = sz / Math.max(vb[2], vb[3]); PU.push(`<use href="#${uid}pc" transform="translate(${r(cx - vb[2] * k / 2)} ${r(cy - vb[3] * k / 2)}) scale(${r(k * 1000) / 1000})"/>`); }
+    function face(box, mirror) { const [x, y, w, h] = box, s = Math.min(w, h); let g = ''; const at = o.pieceAt || 'centre';
+      if (PC) { if (at !== 'corners') placePiece(x + w / 2, y + h / 2, s * (art === 5 || art === 1 ? 0.62 : 0.5)); if (at !== 'centre') { const cs = s * 0.2; [[x + cs * 0.7, y + cs * 0.7], [x + w - cs * 0.7, y + cs * 0.7], [x + cs * 0.7, y + h - cs * 0.7], [x + w - cs * 0.7, y + h - cs * 0.7]].forEach(([a, b]) => placePiece(a, b, cs)); } }
       if (art === 1 || art === 2 || art === 4 || art === 6) { g += rect(x, y, w, h, 0.9) + rect(x + 2.2, y + 2.2, w - 4.4, h - 4.4, 0.35); if (art === 4) g += rect(x + 5.5, y + 5.5, w - 11, h - 11, 0.5); }
-      if (art === 2 || art === 3 || art === 4) { const cs = s * (art === 4 ? 0.3 : 0.26), o2 = art === 4 ? 5.5 : 2.2; [[x + o2, y + o2, 1, 1], [x + w - o2, y + o2, -1, 1], [x + o2, y + h - o2, 1, -1], [x + w - o2, y + h - o2, -1, -1]].forEach(([a, b, fx, fy]) => { g += corner(a, b, cs, fx * (mirror ? -1 : 1) * (mirror ? -1 : 1), fy, art); }); }
+      if ((art === 2 || art === 3 || art === 4) && !(PC && at !== 'centre')) { const cs = s * (art === 4 ? 0.3 : 0.26), o2 = art === 4 ? 5.5 : 2.2; [[x + o2, y + o2, 1, 1], [x + w - o2, y + o2, -1, 1], [x + o2, y + h - o2, 1, -1], [x + w - o2, y + h - o2, -1, -1]].forEach(([a, b, fx, fy]) => { g += corner(a, b, cs, fx * (mirror ? -1 : 1) * (mirror ? -1 : 1), fy, art); }); }
       if (art === 4) { g += fleuron(x + w / 2, y + 5.5, s * 0.07, 6, 0) + fleuron(x + w / 2, y + h - 5.5, s * 0.07, 6, 0) + fleuron(x + 5.5, y + h / 2, s * 0.07, 6, 0) + fleuron(x + w - 5.5, y + h / 2, s * 0.07, 6, 0); }
-      if (art === 3 || art === 4 || art === 5) g += centre(x + w / 2, y + h / 2, s * (art === 5 ? 0.42 : 0.3), Math.floor(rng(seed * 2)() * 2));
+      if ((art === 3 || art === 4 || art === 5) && !(PC && at !== 'corners')) g += centre(x + w / 2, y + h / 2, s * (art === 5 ? 0.42 : 0.3), Math.floor(rng(seed * 2)() * 2));
       if (art === 6) { const ix = x + w * 0.18, iy = y + h * 0.16, iw = w * 0.64, ih = h * 0.68, k = Math.min(iw, ih) * 0.12;   // a panel with cut corners and corner fleurons
         g += `<path d="M${P(ix + k, iy)}H${r(ix + iw - k)}L${P(ix + iw, iy + k)}V${r(iy + ih - k)}L${P(ix + iw - k, iy + ih)}H${r(ix + k)}L${P(ix, iy + ih - k)}V${r(iy + k)}Z" fill="none" stroke="${gfill}" stroke-width=".6"/>`;
         [[ix, iy], [ix + iw, iy], [ix, iy + ih], [ix + iw, iy + ih]].forEach(([a, b]) => { g += fleuron(a, b, k * 0.9, 6, 0); }); g += fleuron(x + w / 2, y + h / 2, s * 0.12, 8, 0); }
@@ -193,6 +198,11 @@
     // —— layer 3 + 4: art and gilding
     let gilt = '';
     faces.forEach(([k]) => { const box = G.inner[k]; if (!box) return; if (k === 'spine') { if (!fine) return; const sa = spineArt(box); bands += sa.bands; gilt += sa.art; } else if (KD !== 'mag' || art !== 1) gilt += KD === 'mag' ? '' : face(box, k === 'back'); });
+    if (PU.length) { const vb = PC.vb || [0, 0, 200, 200], ink = o.pieceMode !== 'shape';
+      defs += `<symbol id="${uid}pc" viewBox="${vb.join(' ')}" overflow="visible">${String(PC.css ? `<style>${PC.css}</style>` : '')}${PC.body}</symbol>`
+        + `<filter id="${uid}pk" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${ink ? '-0.3 -0.59 -0.11 0 1  -0.3 -0.59 -0.11 0 1  -0.3 -0.59 -0.11 0 1  0 0 0 1 0' : '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'}"/>${ink ? '<feComponentTransfer><feFuncR type="linear" slope="1.6" intercept="-0.25"/><feFuncG type="linear" slope="1.6" intercept="-0.25"/><feFuncB type="linear" slope="1.6" intercept="-0.25"/></feComponentTransfer>' : ''}</filter>`
+        + `<mask id="${uid}pm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><g filter="url(#${uid}pk)">${PU.join('')}</g></mask>`;
+      gilt += `<rect width="${W}" height="${H}" fill="${gfill}" mask="url(#${uid}pm)"/>`; }
     const kp = kindParts(); body.push(kp.body);
     const giltBlind = gild === 4 ? `<g filter="url(#${uid}em)" opacity=".9">${gilt.replace(new RegExp(`url\\(#${uid}gd\\)`, 'g'), mix(base, '#000', 0.35))}</g>` : '';
     const goldOnly = printed ? '' : gild === 4 ? faces.filter((f) => f[0] === 'spine' && fine).map(() => spineArt(G.inner.spine).art).join('') : gilt;
@@ -201,7 +211,7 @@
     const inner = `<g id="${uid}-material" data-layer="material">${ma.join('')}</g><g id="${uid}-body" data-layer="body">${body.join('')}${bands}</g>`
       + `<g id="${uid}-art" data-layer="art">${kp.art}${printed ? gilt : ''}${giltBlind}</g><g id="${uid}-gilding" data-layer="gilding" filter="url(#${uid}em)" mask="url(#${uid}gm)">${goldOnly}</g>`
       + `<g id="${uid}-hardware" data-layer="hardware">${kp.over}</g><g id="${uid}-colour" data-layer="colour">${tint}</g><g id="${uid}-marks" data-layer="marks">${marks}</g>`;
-    const meta = `<metadata>${JSON.stringify({ engine: 'abd-bookskin', v: 2, seed, o, geom: G }).replace(/[<&]/g, '')}</metadata>`;
+    const meta = `<metadata>${JSON.stringify({ engine: 'abd-bookskin', v: 2, seed, o: Object.assign({}, o, { piece: PC ? { fam: PC.fam || '', vb: PC.vb } : undefined }), geom: G }).replace(/[<&]/g, '')}</metadata>`;
     const bodyOut = `<defs>${defs}</defs>${meta}${inner}`;
     return { body: bodyOut, geom: G, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">${bodyOut}</svg>`, mat: MATS[mat], art: KD === 'mag' ? MAGL[magStyle] : ARTS[art], gild: GILDS[gild], colour: lc, kind: KINDS[KD].l }; }
 

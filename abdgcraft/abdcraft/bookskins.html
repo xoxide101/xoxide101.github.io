@@ -12,6 +12,9 @@ aside{width:290px;flex:none;overflow:auto;background:#fff;border-right:1px solid
 aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#a85a00;margin:10px 0 4px}
 .row{display:grid;grid-template-columns:96px 1fr 34px;gap:4px;align-items:center;font-size:12px;margin:2px 0}.row input[type=range]{width:100%}
 .row select,.row input[type=text],.row input[type=number]{font:inherit;font-size:12px;width:100%;box-sizing:border-box}
+.btnl{font-size:12px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:4px;padding:3px 8px;cursor:pointer}.btnl:hover{background:#e6ecf7}
+#crop{display:none;position:fixed;inset:0;background:rgba(20,24,32,.82);z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:8px}#crop .cbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#crop .cbar button{font:inherit;font-size:13px;padding:4px 10px;border-radius:4px;border:1px solid #889;background:#f5f7fb;cursor:pointer}#crop .cbar button.on{background:#ff8a00;color:#fff}#crop canvas{max-width:94vw;max-height:78vh;cursor:crosshair;background:#222}#crop small{color:#dde}
+.mbi{position:relative;border:1px solid #d3dae6;border-radius:3px;background:#f6f8fb}.mbi img{display:block;height:64px}.mbi button{position:absolute;top:0;right:0;font-size:10px;padding:0 3px;line-height:14px;border:0;background:rgba(255,255,255,.85);cursor:pointer}
 .seg{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}.seg button.on{background:#ff8a00;color:#fff;border-color:#c96a00}
 main{flex:1;overflow:auto;padding:8px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw,300px),1fr));gap:8px}
@@ -27,7 +30,7 @@ footer{padding:3px 10px;font-size:12px;background:#f5f7fb;border-top:1px solid #
 small.hint{color:#8a93a3;display:block;margin:2px 0}
 </style></head><body>
 <header><h1 title="One recipe per item: the math (sizes in millimetres) and four layers: body, material, art, gilding, plus colour and hardware">📚 Book skins: books, magazines, binders, notebooks, notes</h1>
-<button id="roll" title="New designs: every card from a new random start">🎲 New designs</button><button id="more" title="More designs, added below">➕ More</button><button id="reset" title="Put every setting back">↺ Reset</button></header>
+<button id="roll" title="New designs: every card from a new random start">🎲 New designs</button><button id="more" title="More designs, added below">➕ More</button><button id="reset" title="Put every setting back">↺ Reset</button><button id="auto100" title="Automatic: 100 designs at once with small cards, nothing to touch (then 🧾 Sheet to print or keep them)">⚡ Auto 100</button><button id="auto200" title="Automatic: 200 designs at once with small cards">⚡ Auto 200</button><button id="sheet" title="Open every design shown on one printable sheet (a new window; print or save it as PDF from there)">🧾 Sheet</button></header>
 <div class="wrap"><aside>
 <h2 title="What it is and how it is shown">1 · What</h2>
 <div class="seg" id="kind" title="What it is: one model (math + layers) for everything on a shelf"><button data-v="book" class="on" title="A case-bound book (hardcover)">Book</button><button data-v="mini" title="A mini book (70 × 100 mm)">Mini</button><button data-v="mag" title="A magazine: photo cover, masthead, cover lines; perfect bound (flat spine) or saddle stitched (64 pages or fewer)">Magazine</button><button data-v="binder" title="A ring binder: vinyl with a clear cover pocket, a spine label holder and a finger ring">Binder</button><button data-v="spiral" title="A spiral notebook: coil, wire-o (double loops) or comb">Spiral</button><button data-v="note" title="A folded note card: card stock, fold, optional deckle edge">Folded note</button></div>
@@ -45,23 +48,32 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <div class="row"><span title="The colour of the material (0 = by the seed)">Colour</span><select id="col"></select><span></span></div>
 <div class="row"><span title="Layer 3: the design (0 = by the seed)">Art</span><select id="art"></select><span></span></div>
 <div class="row"><span title="Layer 4: the finish of the design (0 = by the seed)">Gilding</span><select id="gild"></select><span></span></div>
+<div class="row"><span title="A component from ABDGCraft’s makers (compass roses, leaves, wings, geometry, gems, paws …) stamped as gilding: every card makes its own from its seed">From components</span><select id="piece"><option value="">— drawn ornaments —</option></select><span></span></div>
+<div class="row"><span title="Ink: the component’s dark lines become foil (fine, engraved). Shape: its whole outline becomes foil (bold)">Stamp as</span><select id="pmode"><option value="ink">Ink lines</option><option value="shape">Whole shape</option></select><span></span></div>
+<div class="row"><span title="Where the component goes">Place</span><select id="pat"><option value="centre">Centre</option><option value="corners">Corners</option><option value="both">Centre and corners</option></select><span></span></div>
 <div class="row"><span title="Wear: rubbed edges, bumped corners, scuffs and foil worn away">Wear</span><input type="range" id="wear" min="0" max="100" value="25"><output id="wearO">25</output></div>
 <div class="row"><span title="How rounded the spine is (light across it)">Spine round</span><input type="range" id="round" min="0" max="100" value="60"><output id="roundO">60</output></div>
 <div class="row"><span title="Raised bands across the spine">Bands</span><input type="range" id="bands" min="0" max="7" value="5"><output id="bandsO">5</output></div>
 <div class="row"><span title="Colour layer: a tint over everything">Tint</span><input type="range" id="tint" min="0" max="100" value="0"><input type="color" id="tintc" value="#7a3010" title="Tint colour"></div>
 <div class="row"><span title="A title on the spine label (your own words); empty = lines that stand for type">Title</span><input type="text" id="title" maxlength="40" placeholder="(lines)"><span></span></div>
 <label style="font-size:12px" title="Crop marks on a wrap (trim, spine folds)"><input type="checkbox" id="marks" checked> Crop marks on wraps</label><br><label style="font-size:12px" title="A torn, deckled front edge (hand-made paper look)"><input type="checkbox" id="deckle"> Deckle edge</label>
+<h2 title="Your own books: take a photo or scan, crop it, save it as a spine or a cover. Kept in this browser as data. Use them on shelves with Generation › Shelf › My books">5 · My books (photos and scans)</h2>
+<div class="seg"><label class="btnl" title="Take a photo (on a phone the camera opens) or pick pictures or scans; several at once is fine"><input type="file" id="mbFile" accept="image/*" capture="environment" multiple hidden>📷 Photo or scan…</label><button id="mbShow" title="Show or hide your saved books">🗂 My books (<span id="mbN">0</span>)</button></div>
+<div id="mbList" style="display:none;flex-wrap:wrap;gap:3px;margin:3px 0"></div>
+<small class="hint">Crop with a drag; one photo of a whole shelf can be split into many spines (✂, then click between the books). On shelves: Generation › Shelf › ⚙ › My books.</small>
 <h2>4 · Grid</h2>
-<div class="row"><span title="How many designs to show">How many</span><input type="range" id="n" min="2" max="24" value="8"><output id="nO">8</output></div>
+<div class="row"><span title="How many designs to show">How many</span><input type="range" id="n" min="2" max="200" value="8"><output id="nO">8</output></div>
 <div class="row"><span title="Card size">Card size</span><input type="range" id="cw" min="160" max="900" value="300"><output id="cwO">300</output></div>
 <small class="hint">Each card is one recipe (its math, layers and seed): hover ∑ for it all; ✎ opens it big with the math as JSON. Two formats for every case: the drawn books in Generation stay as they are; these are the photo- and art-realistic ones.</small>
 </aside><main>
 <div id="big"><div class="bar"><b id="bigT"></b><button id="bigSvg" title="Copy this skin as SVG text (millimetres, every layer a named group)">📋 Copy SVG</button><button id="bigClose" title="Close">✕</button></div><div id="bigS"></div><h2 style="font-size:12px;color:#a85a00;margin:8px 0 4px" title="Layer 0: the math the drawing is made from">The math (JSON)</h2><div id="math"></div></div>
 <div id="grid"></div></main></div>
+<div id="crop"><div class="cbar"><button id="cTurn" title="Turn the picture a quarter to the right">⟳ Turn</button><button id="cSplit" title="Split into several spines: click on the picture between the books to put a cut line; click a line again to take it away">✂ Split into spines</button><button id="cSpine" title="Save the cropped part (or each split part) as a spine">💾 Save as spine(s)</button><button id="cCover" title="Save the cropped part as a front cover">💾 Save as cover</button><button id="cCancel" title="Close without saving">✕ Close</button></div><canvas id="cCan"></canvas><small id="cHint">Drag to crop. ✂ then click between the books to split a shelf photo.</small></div>
 <footer><span id="st">—</span><span id="ms"></span></footer>
 <script src="abd-marks.js?v=20261227-mk2"></script>
 <script src="../shared/abdg-tile.js?v=20261227-t3"></script>
-<script src="abd-bookskin.js?v=20261227-b4"></script>
+<script src="abd-bookskin.js?v=20261227-b5"></script>
+<script src="abd-mybooks.js?v=20261227-m1"></script>
 <script>
 (function () {
   'use strict';
@@ -77,7 +89,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   const num = (id) => +$(id).value;
   function opts() { const sz = $('size').value, mini = S.kind === 'mini';
     return { kind: S.kind, bind: $('bind').value || null, ring: num('ring'), deckle: $('deckle').checked ? 1 : 0, view: S.view, size: sz === 'custom' || !sz ? null : sz, w: sz === 'custom' ? num('w') : null, h: sz === 'custom' ? num('h') : null, pages: mini ? Math.min(160, num('pages')) : S.kind === 'note' ? 4 : num('pages'),
-      paper: $('paper').value || null, mat: num('mat'), col: num('col'), art: num('art'), gild: num('gild'), wear: num('wear'), round: num('round'), bands: num('bands'), tint: num('tint'), tintc: $('tintc').value, title: $('title').value.trim(), marks: $('marks').checked ? 1 : 0 }; }
+      paper: $('paper').value || null, mat: num('mat'), col: num('col'), art: num('art'), gild: num('gild'), wear: num('wear'), round: num('round'), bands: num('bands'), tint: num('tint'), tintc: $('tintc').value, pieceMode: $('pmode').value, pieceAt: $('pat').value, title: $('title').value.trim(), marks: $('marks').checked ? 1 : 0 }; }
   const MK = () => (window.ABD_marks ? (ABD_marks.css(), ABD_marks.html(['deco', 'math'])) : '');
   const attr = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const tipOf = (it) => ['Recipe: remade exactly from these', 'Seed: ' + it.seed, 'Kind: ' + it.res.kind + ' (' + it.res.geom.binding + ')', 'Material: ' + it.res.mat, 'Colour: ' + it.res.colour, 'Art: ' + it.res.art, 'Gilding: ' + it.res.gild,
@@ -85,7 +97,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   const ACTS = () => (window.ABDG_tile ? ABDG_tile.acts(['view', 'edit', 'save']) : '');
   function card(it, i) { return `<div class="card" data-i="${i}" data-tile="1" title="Click to open it big; right click for everything"><div class="cap">${MK().replace(/(<i class="[^"]*" title=")[^"]*(">∑)/, (m, a, b) => a + attr(tipOf(it)) + b)}<span><b>${it.res.kind}</b> · ${it.res.mat} · ${it.res.art} · ${it.res.gild}${it.o.vol ? ' · vol. ' + it.o.vol : ''}</span></div>`
     + it.res.svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, '') + `<div class="foot"><code>seed ${it.seed} · ${it.res.geom.outer.w} × ${it.res.geom.outer.h} mm</code>${ACTS()}</div></div>`; }
-  function make(k, seed) { const o = opts(); if (S.set) { o.vol = k + 1; } return { o, seed, res: B.render(o, seed, 'bs' + seed + '_' + k + '_' + (++uidN)) }; }
+  function make(k, seed) { const o = opts(); if (S.set) { o.vol = k + 1; } const fam = $('piece').value; if (fam && window.ABD_geo) { try { const a = ABD_geo.make({ kind: 'deco', fam, seed, mode: 'colour' }); if (a) o.piece = { body: a.body, vb: a.vb, css: a.css, fam }; } catch (e) { /* that maker could not make one */ } } return { o, seed, res: B.render(o, seed, 'bs' + seed + '_' + k + '_' + (++uidN)) }; }
   let uidN = 0;
   const cwSet = () => document.documentElement.style.setProperty('--cw', (S.view === 'spine' ? Math.max(56, Math.round(num('cw') / 3.5)) : num('cw')) + 'px');   // spines are narrow: narrow cards
   function draw(append) { const t0 = performance.now(), n = num('n'); if (!append) list = []; cwSet();
@@ -103,11 +115,48 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   $('bigSvg').onclick = async () => { const it = list[bigI]; if (!it) return; try { await navigator.clipboard.writeText(B.render(it.o, it.seed, 'cp').svg); $('ms').textContent = 'SVG copied'; } catch (e) { $('ms').textContent = 'Could not copy: ' + e.message; } };
   let tm = 0; const soon = () => { clearTimeout(tm); tm = setTimeout(() => draw(), 120); };
   ['pages', 'ring', 'wear', 'round', 'bands', 'n', 'cw'].forEach((id) => $(id).addEventListener('input', () => { $(id + 'O').textContent = $(id).value; if (id === 'cw') cwSet(); else soon(); }));
-  ['bind', 'deckle', 'size', 'w', 'h', 'paper', 'mat', 'col', 'art', 'gild', 'tint', 'tintc', 'title', 'marks'].forEach((id) => $(id).addEventListener(id === 'title' || id === 'tint' ? 'input' : 'change', soon));
+  ['piece', 'pmode', 'pat', 'bind', 'deckle', 'size', 'w', 'h', 'paper', 'mat', 'col', 'art', 'gild', 'tint', 'tintc', 'title', 'marks'].forEach((id) => $(id).addEventListener(id === 'title' || id === 'tint' ? 'input' : 'change', soon));
   $('mat').addEventListener('change', colList); $('size').addEventListener('change', () => { const z = B.SIZES[$('size').value]; if (z) { $('w').value = z[0]; $('h').value = z[1]; } });
   $('roll').onclick = () => { seed0 = 1 + Math.floor(Math.random() * 90000); draw(); };
   $('more').onclick = () => { if (!S.set) seed0 += 0; draw(true); };
   $('reset').onclick = () => { ['mat', 'col', 'art'].forEach((id) => { $(id).value = '0'; }); $('gild').value = S.kind === 'book' || S.kind === 'mini' || S.kind === 'note' ? '1' : '5'; [['wear', 25], ['round', 60], ['bands', 5], ['tint', 0], ['pages', 400]].forEach(([id, v]) => { $(id).value = v; const o = $(id + 'O'); if (o) o.textContent = v; }); $('title').value = ''; draw(); };
+  // —— automatic batches and a print sheet
+  const auto = (n) => { $('n').value = n; $('nO').textContent = n; $('cw').value = 170; $('cwO').textContent = 170; seed0 = 1 + Math.floor(Math.random() * 90000); draw(); };
+  $('auto100').onclick = () => auto(100); $('auto200').onclick = () => auto(200);
+  $('sheet').onclick = () => { const w = window.open('', '_blank'); if (!w) { $('ms').textContent = 'The sheet window was blocked'; return; }
+    w.document.write(`<!doctype html><title>Book skins sheet</title><style>body{margin:8mm;font:9px system-ui}.g{display:flex;flex-wrap:wrap;gap:3mm}.g div{width:${S.view === 'spine' ? 14 : 38}mm}.g svg{width:100%;height:auto;display:block}@media print{button{display:none}}</style><button onclick="print()">Print / save as PDF</button><div class="g">${list.map((it, i) => `<div>${B.render(it.o, it.seed, 'sh' + i).svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, '')}<div>${it.seed}</div></div>`).join('')}</div>`); w.document.close(); };
+  // —— components for gilding: ABDGCraft's makers, loaded once
+  const FAMS = ['compass', 'leaves', 'wings', 'geometry', 'gems', 'turned', 'sea', 'paws', 'nature', 'orbs', 'festive', 'xmas', 'plants'];
+  (async () => { const ld = (u) => new Promise((ok) => { const sc = document.createElement('script'); sc.src = u; sc.onload = ok; sc.onerror = ok; document.head.appendChild(sc); });
+    await ld('abd-geo.js?v=20261227'); for (const f of FAMS) await ld('abd-shapes-' + f + '.js?v=20261227');
+    if (!window.ABD_geo || !ABD_geo.shapes) return; const SH = ABD_geo.shapes;
+    $('piece').innerHTML += Object.keys(SH).map((k) => `<option value="${k}">${String(SH[k].l || k).replace(/</g, '')}</option>`).join(''); })();
+  // —— My books: photos and scans → crop / split → spines and covers (kept as data in this browser)
+  const MB = window.ABD_mybooks, C = { img: null, rot: 0, sel: null, cuts: [], split: false, q: [] }, can = $('cCan'), cx = can.getContext('2d');
+  function mbList() { if (!MB) return; $('mbN').textContent = MB.items.length; $('mbList').innerHTML = MB.items.map((it) => `<div class="mbi" title="${it.kind}${it.title ? ': ' + it.title.replace(/"/g, '') : ''} · ${it.w} × ${it.h} px"><img src="${it.src}" alt=""><button data-del="${it.id}" title="Take this one out">✕</button></div>`).join('') || '<small class="hint">None yet</small>'; }
+  if (MB) { MB.ready.then(mbList); MB.onchange(mbList); }
+  $('mbShow').onclick = () => { const l = $('mbList'); l.style.display = l.style.display === 'none' ? 'flex' : 'none'; };
+  $('mbList').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (b && MB) MB.remove(b.dataset.del); });
+  function src() { const im = C.img, t = C.rot % 2, c = document.createElement('canvas'); c.width = t ? im.naturalHeight : im.naturalWidth; c.height = t ? im.naturalWidth : im.naturalHeight; const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(C.rot * Math.PI / 2); g.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2); return c; }
+  function paint() { const s0 = src(); can.width = s0.width; can.height = s0.height; cx.drawImage(s0, 0, 0); const sel = C.sel; const lw = Math.max(2, can.width / 400);
+    if (sel) { cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(0, 0, can.width, sel.y); cx.fillRect(0, sel.y + sel.h, can.width, can.height - sel.y - sel.h); cx.fillRect(0, sel.y, sel.x, sel.h); cx.fillRect(sel.x + sel.w, sel.y, can.width - sel.x - sel.w, sel.h); cx.strokeStyle = '#ff8a00'; cx.lineWidth = lw; cx.strokeRect(sel.x, sel.y, sel.w, sel.h); }
+    cx.strokeStyle = '#38e0ff'; cx.lineWidth = lw; C.cuts.forEach((x) => { const s1 = C.sel || { y: 0, h: can.height }; cx.beginPath(); cx.moveTo(x, s1.y); cx.lineTo(x, s1.y + s1.h); cx.stroke(); }); }
+  function openCrop(file) { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { C.img = im; C.rot = 0; C.sel = null; C.cuts = []; C.split = false; $('cSplit').classList.remove('on'); $('crop').style.display = 'flex'; paint(); }; im.onerror = () => { $('ms').textContent = 'That file is not a picture this browser can open'; next(); }; im.src = u; }
+  const next = () => { const f = C.q.shift(); if (f) openCrop(f); else $('crop').style.display = 'none'; };
+  $('mbFile').addEventListener('change', (e) => { C.q = [...e.target.files]; e.target.value = ''; next(); });
+  const at = (e) => { const b = can.getBoundingClientRect(); return [(e.clientX - b.left) * can.width / b.width, (e.clientY - b.top) * can.height / b.height]; };
+  let drag = null;
+  can.addEventListener('pointerdown', (e) => { const [x, y] = at(e); if (C.split) { const near = C.cuts.findIndex((c) => Math.abs(c - x) < can.width / 80); if (near >= 0) C.cuts.splice(near, 1); else C.cuts.push(x); C.cuts.sort((a, b) => a - b); paint(); return; } drag = [x, y]; can.setPointerCapture(e.pointerId); });
+  can.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = at(e); C.sel = { x: Math.min(x, drag[0]), y: Math.min(y, drag[1]), w: Math.abs(x - drag[0]), h: Math.abs(y - drag[1]) }; paint(); });
+  can.addEventListener('pointerup', () => { drag = null; if (C.sel && (C.sel.w < 8 || C.sel.h < 8)) { C.sel = null; paint(); } });
+  $('cTurn').onclick = () => { C.rot = (C.rot + 1) % 4; C.sel = null; C.cuts = []; paint(); };
+  $('cSplit').onclick = () => { C.split = !C.split; $('cSplit').classList.toggle('on', C.split); $('cHint').textContent = C.split ? 'Click between the books to cut; click a line again to take it away. Then 💾 Save as spines.' : 'Drag to crop.'; };
+  const part = (x, y, w, h) => { const s0 = src(), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); c.getContext('2d').drawImage(s0, x, y, w, h, 0, 0, c.width, c.height); return c; };
+  async function save(kind) { if (!MB || !C.img) return; const s1 = C.sel || { x: 0, y: 0, w: can.width, h: can.height };
+    const xs = kind === 'spine' ? [s1.x, ...C.cuts.filter((c) => c > s1.x + 2 && c < s1.x + s1.w - 2), s1.x + s1.w] : [s1.x, s1.x + s1.w]; let n = 0;
+    for (let i = 0; i < xs.length - 1; i++) { const w = xs[i + 1] - xs[i]; if (w < 4) continue; await MB.add(part(xs[i], s1.y, w, s1.h), { kind }); n++; }
+    $('ms').textContent = `${n} ${kind === 'spine' ? 'spine' : 'cover'}${n === 1 ? '' : 's'} saved to My books`; next(); }
+  $('cSpine').onclick = () => save('spine'); $('cCover').onclick = () => save('cover'); $('cCancel').onclick = () => { C.q = []; next(); };
   draw();
 })();
 </script>
