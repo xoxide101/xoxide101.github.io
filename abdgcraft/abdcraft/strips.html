@@ -58,6 +58,8 @@ footer input{width:120px;vertical-align:middle}
 #sheetD{border:2px solid #c86a00;border-radius:8px;padding:12px;max-width:min(960px,94vw);width:94vw}.sd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px}.sd>b{width:100%;font-size:15px}.sdv{width:100%;max-height:58vh;overflow:auto;border:1px solid #d5dbe5;background:#eef1f6}.sdv svg{display:block;width:100%;height:auto;background:#fff}.sdb{width:100%;display:flex;gap:6px;justify-content:flex-end}.sdb button{font:inherit;padding:4px 10px;border:1px solid #b9c3d3;border-radius:4px;background:#f5f7fb;cursor:pointer}
 .sethd{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(#fff4dc,#ffe2a8);border:1px solid #d8a050;border-radius:6px;margin-top:6px}.sethd b{font-size:14px}.sethd span{color:#6a5030;font-size:12px;flex:1}.sethd button,.kset button{font:inherit;font-size:12px;padding:2px 8px;border:1px solid #a85a00;background:#fff;border-radius:4px;cursor:pointer}.kset{display:flex;gap:6px;align-items:center;margin:3px 0;font-size:12px}.kset span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kset small{color:#8a93a3}
 .cap{display:flex;align-items:center;justify-content:flex-start;gap:6px}.cap .mk{position:static;max-width:none;flex:none}.cap span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.foot{display:flex;align-items:center;gap:4px;margin:0;line-height:16px}.foot code{flex:1;color:#8a93a3;font-size:11px;padding-left:2px}.foot .acts{gap:1px}.card .cap .mk{flex:none;position:static}.foot .acts{position:static;opacity:.7}.card:hover .foot .acts{opacity:1}
+.fs{margin:4px 0 2px;border-top:1px dashed #d5dbe5;padding-top:3px}.fs summary{cursor:pointer;font-size:12px;font-weight:600;color:#a85a00}.fs summary small{color:#8a93a3;font-weight:400}.fs summary button{font-size:11px;padding:0 4px;border:1px solid #c3ccda;background:#fff;border-radius:3px;cursor:pointer}.fs .row{display:grid;grid-template-columns:92px 1fr 30px;gap:4px;align-items:center;font-size:11px}.fs .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fs .row input{width:100%}
+.twg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 12px}
 </style><link rel="stylesheet" href="../shared/abdg-theme.css?v=20261227b">
 </head>
 <body><div id="app">
@@ -82,11 +84,13 @@ footer input{width:120px;vertical-align:middle}
 <h2 title="Strips you kept: saved in this browser with their recipe and placement; they also show in the Art library under Segments › My strips (kept)">4 · Kept strips <small id="keptN" style="font-weight:400"></small></h2>
 <div id="kept"><div style="color:#8a93a3">Click a strip, set where it goes, then ✓ Keep.</div></div>
 </aside>
-<main><div id="big"><div class="bar"><b id="bigT"></b><button id="copy" title="Copy this strip as SVG text to the clipboard">📋 Copy SVG</button><button id="close" title="Close the big view">✕</button></div><div id="bigS"></div>
+<main><div id="big"><div class="bar"><b id="bigT"></b><button id="copy" title="Copy this strip as SVG text to the clipboard">📋 Copy SVG</button><button id="close" title="Close the big view">✕</button></div><div id="bigS"></div><div id="bigSet"></div>
 <div id="keepbar"><div class="opts">
 <div><span>Name</span><input type="text" id="kname" placeholder="A name for it" title="The name it gets in My strips"></div>
-<div class="seg" id="prole" title="What the strip is for on a page"><span>Use as</span><button data-v="sep" class="on" title="A line across the middle of a page">Separator</button><button data-v="top" title="The top of a page">Top section</button><button data-v="bottom" title="The bottom of a page">Bottom section</button></div>
-<div class="seg" id="pwidth" title="How wide: a narrower strip is made at that width (fewer books or houses), not squashed"><span>Width</span><button data-v="full" class="on">Full</button><button data-v="3/4" title="Three quarters of the width">¾</button><button data-v="1/2" title="Half the width">½</button><button data-v="1/3" title="A third: a mini shelf">⅓ mini</button></div>
+<div class="seg" id="prole" title="What the strip is for on a page"><span>Use as</span><button data-v="sep" class="on" title="A line across the middle of a page">Separator</button><button data-v="top" title="The top of a page">Top section</button><button data-v="bottom" title="The bottom of a page">Bottom section</button><button data-v="border" title="All four edges of the page: a full border made of this strip (books, walls, towns …)">⧈ Full border</button></div>
+<div class="seg" id="pturn" title="Which way the shelf (the ground line) faces"><span>Turn</span><button data-v="down" class="on" title="As drawn: shelf at the bottom">⬇ Shelf down</button><button data-v="up" title="Turned over: shelf at the top (a top edge with the shelf to the outside)">⬆ Up</button><button data-v="left" title="Standing up along a side, shelf on the left">⬅ Left</button><button data-v="right" title="Standing up along a side, shelf on the right">➡ Right</button></div>
+<div class="seg" id="pface" title="For a full border: does the shelf run along the outside edge of the page or the inside (the books stand outward)"><span>Border shelf</span><button data-v="out" class="on" title="Shelf on the page edge, books standing toward the middle">Outside</button><button data-v="in" title="Shelf toward the middle, books standing toward the page edge">Inside</button></div>
+<div class="seg" id="pwidth" title="How wide: a narrower strip is made at that width (fewer books or houses), not squashed"><span>Width</span><button data-v="full" class="on">Full</button><button data-v="3/4" title="Three quarters of the width">¾</button><button data-v="1/2" title="Half the width">½</button><button data-v="1/3" title="A third: a mini shelf">⅓ mini</button><button data-v="1/4" title="A quarter: an edge piece that fits a border margin">¼ edge</button></div>
 <div class="seg" id="palign" title="Where a narrower strip sits"><span>Align</span><button data-v="left">Left</button><button data-v="centre" class="on">Centre</button><button data-v="right">Right</button></div>
 <div><span></span><button id="keep" title="Keep this strip: saved in this browser with its recipe, its placement and a frozen copy of the picture">✓ Keep</button><small id="kmsg" style="color:#2a7a3a"></small></div>
 </div><div id="page" title="Where it sits on a page"></div></div></div><div id="grid"></div></main>
@@ -100,16 +104,16 @@ footer input{width:120px;vertical-align:middle}
 <footer><span id="count">0 strips</span><span id="time"></span><span class="sp"></span><label title="Picture size in the grid">Size <input id="size" type="range" min="240" max="900" value="380"></label><span>Click a strip to place it and keep it</span></footer>
 </div>
 <script src="abd-shapes-rows.js?v=20261227-r2"></script>
-<script src="abd-shapes-shelves.js?v=20261227-h4"></script>
+<script src="abd-shapes-shelves.js?v=20261227-h6"></script>
 <script src="abd-shapes-masonry.js?v=20261227-m2"></script>
 <script src="abd-shapes-land.js?v=20261227-l1"></script>
 <script src="abd-shapes-town.js?v=20261227-t2"></script>
 <script src="abd-shapes-collect.js?v=20261227-c1"></script>
-<script src="abd-strips.js?v=20261227-k4"></script>
+<script src="abd-strips.js?v=20261227-k5"></script>
 <script src="abd-marks.js?v=20261227-mk2"></script>
 <script src="../shared/abdg-tile.js?v=20261227-t3"></script>
-<script src="abd-repo.js?v=20261226-r3"></script>
-<script src="abd-artclip.js?v=20261227-c3"></script>
+<script src="abd-repo.js?v=20261227-r4"></script>
+<script src="abd-artclip.js?v=20261227-c4"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -143,6 +147,7 @@ footer input{width:120px;vertical-align:middle}
     ['bk', 'Kind of books', 0, 0, 11, '0 = by the seed; 1 home mix, 2 matching sets, 3 leather collection, 4 library bound, 5 special editions, 6 children’s books, 7 paperbacks and spiral, 8 binders, 9 magazines and folders, 10 office organiser, 11 old book recycler', ['shelf']],
     ['arr', 'Arrangement', 0, 0, 4, '0 = by the seed; 1 spines out, 2 some pages out, 3 lying in piles, 4 mixed', ['shelf']],
     ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter', ['shelf']],
+    ['pho', 'Photo look', 0, 0, 100, 'Photo-real books: 0 = drawn; more = rounded spines in real light, rubbed edges, scuffed leather, glossy jackets, pebbled grain and a shadow on the shelf', ['shelf']],
     ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather, raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, stripes)', ['shelf']],
     ['veg', 'Kitchen', 0, 0, 1, '1 = a kitchen shelf (vegetables, bottles, herbs)', ['shelf']],
     ['look', 'Look', 0, 0, 5, '0 = the style’s own colours; walls: 1 red brick / granite, 2 yellow stock / sandstone, 3 whitewashed / blue-grey, 4 dark clinker / mossy, 5 sand / river stones; streets: 1 bright, 2 pastel, 3 brick and stone, 4 earthy, 5 coastal', ['wall', 'street']],
@@ -179,6 +184,7 @@ footer input{width:120px;vertical-align:middle}
     ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed (off in black and white)', ['shelf', 'masonry', 'sky', 'peaks', 'dunes', 'town', 'collect'].concat(ROWS)]];
   const pick = {}; FAMS.forEach((f) => { pick[f.id] = new Set(f.id === 'shelf' ? [1, 4, 6] : f.id === 'masonry' ? [1, 2, 8] : f.id === 'town' ? [2, 3, 6] : f.id === 'collect' ? [1, 2, 4, 5, 7] : f.id === 'peaks' ? [1, 2] : [1]); });
   const val = {}; SL.forEach((s) => { val[s[0]] = s[3]; });
+  const vf = {}, getV = (f, k) => (vf[f] && vf[f][k] != null ? vf[f][k] : val[k]), openF = new Set();   // each family's own settings, shown under the family
   let mode = 'c', list = [], bigI = null, timer;
 
   // one-click family buttons at the top (the long list below holds every style)
@@ -187,45 +193,51 @@ footer input{width:120px;vertical-align:middle}
     ['sky', '☁ Sky', ['clouds', 'sky'], 'Clouds and sky'], ['peaks', '⛰ Mountains', ['mountains', 'peaks'], 'Mountains and hills'], ['desert', '🏜 Desert', ['desert', 'dunes'], 'Dunes, desert and cactus gardens']];
   const topicOn = (T) => T[2].some((id) => pick[id] && pick[id].size);
   function drawChips() { $('famchips').innerHTML = TOPICS.map((T) => { const fs = FAMS.filter((f) => T[2].includes(f.id)), n = fs.reduce((a, f) => a + f.styles.length, 0); return `<button data-chip="${T[0]}" class="${topicOn(T) ? 'on' : ''}" title="${T[3]}: ${n} styles (Ctrl+click adds or removes)">${T[1]}</button>`; }).join(''); }
+  // the settings of one family, right under it (open while the family is picked, or when opened by hand)
+  function famSet(f) { const L = SL.filter((q) => q[6].includes(f.id)); if (!L.length) return ''; const own = vf[f.id] && Object.keys(vf[f.id]).length;
+    return `<details class="fs" data-ff="${f.id}" ${openF.has(f.id) || (pick[f.id].size && FAMS.filter((q) => pick[q.id].size).length <= 2 && !openF.has('-' + f.id)) ? 'open' : ''}><summary title="The settings for ${f.l} only">⚙ Settings <small>${L.length}${own ? ' · changed' : ''}</small>${own ? ` <button type="button" data-fr="${f.id}" title="Put this family’s settings back">↺</button>` : ''}</summary>`
+      + L.map((q) => `<div class="row"><span title="${q[5]}">${q[1]}</span><input type="range" data-sf="${f.id}" data-k="${q[0]}" min="${q[2]}" max="${q[4]}" value="${getV(f.id, q[0])}" title="${q[5]}"><output>${getV(f.id, q[0])}</output></div>`).join('') + '</details>'; }
   function drawFams() { if ($('famchips')) drawChips();
     $('fams').innerHTML = FAMS.map((f) => { const n = pick[f.id].size;
       return `<div class="fam"><label title="Tick or untick every style of ${f.l}"><input type="checkbox" data-f="${f.id}" ${n === f.styles.length ? 'checked' : ''}>${f.l} <small style="color:#8a93a3;font-weight:400">${n}/${f.styles.length}</small></label>
-      <div class="st">${f.styles.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-f="${f.id}" data-s="${k}" ${pick[f.id].has(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>`; }).join('');
+      <div class="st">${f.styles.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-f="${f.id}" data-s="${k}" ${pick[f.id].has(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>${famSet(f)}</div>`; }).join('');
     $('fams').querySelectorAll('input[data-f]:not([data-s])').forEach((el) => { const f = FAMS.find((q) => q.id === el.dataset.f); el.indeterminate = pick[f.id].size > 0 && pick[f.id].size < f.styles.length; });
   }
-  function drawSliders() {
-    const on = new Set(FAMS.filter((f) => pick[f.id].size).map((f) => f.id));
-    $('sliders').innerHTML = SL.filter((s) => s[6].some((f) => on.has(f))).map((s) =>
-      `<div class="row"><span title="${s[5]}">${s[1]}</span><input type="range" data-k="${s[0]}" min="${s[2]}" max="${s[4]}" value="${val[s[0]]}" title="${s[5]}"><output>${val[s[0]]}</output></div>`).join('') || '<div style="color:#8a93a3">Pick something above to get its settings.</div>';
-  }
+  function drawSliders() { $('sliders').innerHTML = '<div style="color:#8a93a3">Each family’s settings are under its name in the list above (⚙).</div>'; }
+
   // a recipe: the engine, the family, only the settings that family uses, and the seed
-  function recipe(f, st, seed, ov) { const o = {}; SL.forEach((s) => { if (s[6].includes(f)) o[s[0]] = ov && ov[s[0]] != null ? ov[s[0]] : val[s[0]]; }); if (f === 'shelf') o.theme = st; else if (f === 'masonry') o.mat = st; else if (f === 'town') o.flav = st; else if (f === 'collect') o.kind = st; else o.style = st; if (LANDK[f]) o.kind = LANDK[f];
+  function recipe(f, st, seed, ov) { const o = {}; SL.forEach((s) => { if (s[6].includes(f)) o[s[0]] = ov && ov[s[0]] != null ? ov[s[0]] : getV(f, s[0]); }); if (f === 'shelf') o.theme = st; else if (f === 'masonry') o.mat = st; else if (f === 'town') o.flav = st; else if (f === 'collect') o.kind = st; else o.style = st; if (LANDK[f]) o.kind = LANDK[f];
     return f === 'shelf' ? { eng: 'shelf', o, seed } : f === 'masonry' ? { eng: 'masonry', o, seed } : f === 'town' ? { eng: 'town', o, seed } : f === 'collect' ? { eng: 'collect', o, seed } : LANDK[f] ? { eng: 'land', o, seed } : { eng: 'rows', fam: f, o, seed }; }
   const LANDK = { sky: 'clouds', peaks: 'mountains', dunes: 'dunes' }, KLAND = { clouds: 'sky', mountains: 'peaks', dunes: 'dunes' };
   const place = { role: 'sep', width: 'full', align: 'centre' };
-  function svgFor(f, st, seed, bw, uid, pl, ov) { return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 110">${ABD_strips.draw(recipe(f, st, seed, ov), pl, uid, bw)}</svg>`; }
+  function svgFor(f, st, seed, bw, uid, pl, ov) { const b = ABD_strips.box(pl); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${b[0]} ${b[1]}">${ABD_strips.draw(recipe(f, st, seed, ov), pl, uid, bw)}</svg>`; }
   // one card; the grid can be rebuilt (render) or grown (more)
   // a card: marks before the heading (what it is), the picture untouched, then a bottom row: seed + icons (what you can do); right click = the same as a tree
   const MARKS = () => (window.ABD_marks ? (ABD_marks.css(), ABD_marks.html(['seg', 'math'])) : '');
-  if (window.ABDG_tile) Object.assign(ABDG_tile.TIP, { keep: 'Keep: add to My strips (with its recipe and placement)', edit: 'Edit: place it on a page, use its settings, or roll more like it', send: 'Send to ClipArtCraft (with its recipe)' });
+  if (window.ABDG_tile) Object.assign(ABDG_tile.TIP, { keep: 'Keep: add to My strips (with its recipe and placement)', edit: 'Edit: tweak this one strip’s own settings, place it on a page, or roll more like it', send: 'Send to ClipArtCraft (with its recipe)' });
+  const attr = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  function recipeTip(it) { const rc = recipe(it.f, it.st, it.seed, it.ov), L = SL.filter((q) => q[6].includes(it.f));
+    return ['Recipe: remade exactly from these', `Family: ${it.fl}`, `Style: ${it.l}`, `Seed: ${it.seed}`, `Engine: ${rc.eng}${rc.fam ? ' · ' + rc.fam : ''}`, `Look: ${it.bw ? 'black and white' : 'colour'}`]
+      .concat(L.map((q) => `${q[1]}: ${rc.o[q[0]]}${it.ov && it.ov[q[0]] != null ? ' (own)' : ''}`)).join('\n'); }
+  const MARKS_FOR = (it) => MARKS().replace(/(<i class="[^"]*" title=")[^"]*(">∑)/, (m, a, b) => a + attr(recipeTip(it)) + b);
   const ACTS = () => (window.ABDG_tile ? ABDG_tile.acts(['view', 'edit', 'save', 'keep', 'send']) : '');
   const card = (it, i) => { let svg; try { svg = svgFor(it.f, it.st, it.seed, it.bw, it.uid, null, it.ov); } catch (e) { svg = `<div class="empty">Error: ${e.message}</div>`; }
-    return `<div class="card" data-i="${i}" data-tile="1" title="Click to place and keep it; right click for everything"><div class="cap">${MARKS()}<span>${it.ov ? '🎲 ' : ''}<b>${it.fl.replace(/ \(.*\)/, '')}</b> · ${it.l}${it.bw ? ' · B&amp;W' : ''}</span></div>${svg}<div class="foot"><code title="Same seed and settings = the same picture">seed ${it.seed}</code>${ACTS()}</div></div>`; };
+    return `<div class="card" data-i="${i}" data-tile="1" title="Click to place and keep it; right click for everything"><div class="cap">${MARKS_FOR(it)}<span>${it.ov ? '🎲 ' : ''}<b>${it.fl.replace(/ \(.*\)/, '')}</b> · ${it.l}${it.bw ? ' · B&amp;W' : ''}</span></div>${svg}<div class="foot"><code title="Same seed and settings = the same picture">seed ${it.seed}</code>${ACTS()}</div></div>`; };
   const itemOf = (i) => { const it = list[i]; return { svg: ABD_strips.draw(recipe(it.f, it.st, it.seed, it.ov), null, 'v' + i, it.bw), vb: [0, 0, 400, 110], label: it.l.replace(/^\d+ /, '') + ' ' + it.fl.replace(/ \(.*\)/, '').toLowerCase() + ' ' + it.seed }; };
   async function sendClip(i) { const it = list[i], rc = recipe(it.f, it.st, it.seed, it.ov), name = itemOf(i).label;
     if (!confirm(`Send “${name}” to ClipArtCraft with its recipe? (A strip already there is updated, not copied.)`)) return;
     try { const S = await ABD_repo.server(), h = await ABD_repo.headers(S.url), A = ABD_artclip.APP, key = 'strip-' + rc.eng + '-' + (rc.fam || '') + '-' + JSON.stringify(rc.o).replace(/[^\w]+/g, '') + '-' + rc.seed + (it.bw ? '-bw' : '');
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 110" width="2400" height="660">${itemOf(i).svg}</svg>`, fam = it.fl.replace(/ \(.*\)/, '');
       const body = { name, category: 'Segments · ' + fam, form: it.bw ? 'line art' : 'colour', style: it.bw ? 'black and white' : 'colour', tags: ['abdgcraft', 'segment', fam, it.l.replace(/^\d+ /, '')].map(ABD_artclip.tagSafe), description: `${name} · strip made in Generation (recipe and seed kept)`, source: 'ABDGCraft', author: 'ABDGCraft', licence: 'Own work', svg,
-        meta: { [A]: { key, label: name, kind: 'segment', recipe: rc, marks: ['seg', 'math'] } }, facets: { app: 'abdgcraft', part: 'segment', art: it.bw ? 'svg-bw' : 'svg-colour', set: 'Generation strips', marks: 'seg,math', math: 'yes' } };
-      const have = await ABD_artclip.known(S.url, h), j = await ABD_artclip.put(S.url, h, body, have); alert('ClipArtCraft: ' + (j.made ? 'sent' : 'updated') + ' “' + name + '”'); } catch (e) { alert('ClipArtCraft could not be reached: ' + e.message); } }
+        meta: { [A]: { key, label: name, kind: 'segment', recipe: rc, marks: ['seg', 'math'] } }, facets: { app: 'abdgcraft', part: 'segment', art: it.bw ? 'svg-bw' : 'svg-colour', set: 'Generation strips', subject: fam.toLowerCase(), marks: ['seg', 'math'] } };
+      const have = await ABD_artclip.known(S.url, h), j = await ABD_artclip.put(S.url, h, body, have); alert('ClipArtCraft: ' + (j.made ? 'sent' : 'updated') + ' “' + name + '”'); } catch (e) { alert(ABD_repo.why ? ABD_repo.why(e) : 'ClipArtCraft: ' + e.message); } }
   const keepIt = (i) => { showBig(i); $('keep').click(); };
   if (window.ABDG_tile) ABDG_tile.bind($('grid'), (el) => { if (!el || el.dataset.i == null) return null; const i = +el.dataset.i, I = ABDG_tile.ICON;
     const tree = [{ icon: I.view, label: 'View large', tip: 'Large and scalable', act: 'view', run: () => ABDG_tile.view(itemOf(i)) },
-      { icon: I.edit, label: 'Edit', act: 'edit', kids: [{ icon: '📐', label: 'Place it on a page and keep', run: () => showBig(i) }, { icon: '🎛', label: 'Use its settings (sliders and seed)', run: () => loadRecipe({ rc: recipe(list[i].f, list[i].st, list[i].seed, list[i].ov), bw: list[i].bw }) }, { icon: '🎲', label: 'Roll more like this', run: () => { const it = list[i]; FAMS.forEach((g) => pick[g.id].clear()); pick[it.f].add(it.st); drawFams(); render('dice', 'roll'); } }] },
+      { icon: I.edit, label: 'Edit', act: 'edit', kids: [{ icon: '🎛', label: 'Tweak this one (its own settings)', run: () => showBig(i) }, { icon: '📐', label: 'Place it on a page and keep', run: () => showBig(i) }, { icon: '🎛', label: 'Use its settings (sliders and seed)', run: () => loadRecipe({ rc: recipe(list[i].f, list[i].st, list[i].seed, list[i].ov), bw: list[i].bw }) }, { icon: '🎲', label: 'Roll more like this', run: () => { const it = list[i]; FAMS.forEach((g) => pick[g.id].clear()); pick[it.f].add(it.st); drawFams(); render('dice', 'roll'); } }] },
       { icon: I.save, label: 'Save', act: 'save', kids: ABDG_tile.saveKids(() => itemOf(i)) }, '-',
       { icon: I.keep, label: 'Keep (My strips)', run: () => keepIt(i) }, { icon: I.send, label: 'Send to ClipArtCraft (with its recipe)', run: () => sendClip(i) }];
-    return { title: itemOf(i).label, tree, run: (a) => (a === 'view' ? ABDG_tile.view(itemOf(i)) : a === 'keep' ? keepIt(i) : a === 'send' ? sendClip(i) : null) }; });
+    return { title: itemOf(i).label, tree, run: (a) => (a === 'view' ? ABDG_tile.view(itemOf(i)) : a === 'edit' ? showBig(i) : a === 'keep' ? keepIt(i) : a === 'send' ? sendClip(i) : null) }; });
   let lastAct = 'grid', nextSeed = 0, uidN = 0;
   const picked = () => { const P = []; FAMS.forEach((f) => f.styles.forEach(([k, l]) => { if (pick[f.id].has(k)) P.push([f, k, l]); })); return P; };
   function batch(kind) { const modes = mode === 'both' ? [false, true] : [mode === 'bw'], out = [];
@@ -268,12 +280,16 @@ footer input{width:120px;vertical-align:middle}
 
   function showBig(i) { const it = list[i]; if (!it) { closeBig(); return; } bigI = i;
     $('big').style.display = 'block'; $('bigT').textContent = `${it.fl} · ${it.l}${it.bw ? ' · black and white' : ''} · seed ${it.seed}`;
-    $('bigS').innerHTML = svgFor(it.f, it.st, it.seed, it.bw, 'big', place, it.ov); if (!$('kname').dataset.own) $('kname').value = it.l.replace(/^\d+ /, '') + ' ' + it.fl.split(' ')[0].toLowerCase() + ' · ' + it.seed; drawPage(); $('big').scrollIntoView({ block: 'nearest' }); }
-  function drawPage() { const it = list[bigI]; if (!it) return; const sv = svgFor(it.f, it.st, it.seed, it.bw, 'pg', place, it.ov).replace('<svg ', '<svg width="100%" '), L = (n) => '<i style="width:' + [92, 100, 84, 96, 70][n % 5] + '%"></i>';
+    $('bigS').innerHTML = svgFor(it.f, it.st, it.seed, it.bw, 'big', place, it.ov); if (!$('kname').dataset.own) $('kname').value = it.l.replace(/^\d+ /, '') + ' ' + it.fl.split(' ')[0].toLowerCase() + ' · ' + it.seed; drawPage(); drawTweak(i); $('big').scrollIntoView({ block: 'nearest' }); }
+  function borderPage(it) { const out = (place.face || 'out') === 'out', T = 22, PW = 170, PH = 220, k = T / 110, rc = recipe(it.f, it.st, it.seed, it.ov);
+    const E = (side, len, turn, x, y) => { const p = { len: Math.round(len / k), turn }, b = ABD_strips.box(p); return `<svg style="position:absolute;left:${x}px;top:${y}px;width:${b[0] * k}px;height:${b[1] * k}px;max-width:none" width="${b[0] * k}" height="${b[1] * k}" viewBox="0 0 ${b[0]} ${b[1]}">${ABD_strips.draw(rc, p, 'bd' + side, it.bw)}</svg>`; };
+    const L = (n) => '<i style="width:' + [92, 100, 84, 96, 70][n % 5] + '%"></i>'; let ln = ''; for (let i = 0; i < 9; i++) ln += L(i);
+    return `<div style="position:relative;width:${PW}px;height:${PH}px">${E('t', PW, out ? 'up' : 'down', 0, 0)}${E('b', PW, out ? 'down' : 'up', 0, PH - T)}${E('l', PH - 2 * T, out ? 'left' : 'right', 0, T)}${E('r', PH - 2 * T, out ? 'right' : 'left', PW - T, T)}<div style="position:absolute;left:${T + 6}px;right:${T + 6}px;top:${T + 8}px;display:flex;flex-direction:column;gap:5px">${ln}</div></div>`; }
+  function drawPage() { const it = list[bigI]; if (!it) return; if (place.role === 'border') { $('page').innerHTML = borderPage(it); $('page').style.padding = '0'; return; } $('page').style.padding = ''; const sv = svgFor(it.f, it.st, it.seed, it.bw, 'pg', place, it.ov).replace('<svg ', '<svg width="100%" '), L = (n) => '<i style="width:' + [92, 100, 84, 96, 70][n % 5] + '%"></i>';
     const lines = (a, b) => { let h = ''; for (let i = a; i < b; i++) h += L(i); return h; };
     $('page').innerHTML = place.role === 'top' ? sv + lines(0, 12) : place.role === 'bottom' ? lines(0, 12) + '<span style="flex:1"></span>' + sv : lines(0, 6) + sv + lines(6, 11); }
-  ['prole', 'pwidth', 'palign'].forEach((id, j) => { $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; place[['role', 'width', 'align'][j]] = b.dataset.v; $(id).querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); if (bigI != null) showBig(bigI); }); });
-  const setSeg = () => [['prole', place.role], ['pwidth', place.width], ['palign', place.align]].forEach(([id, v]) => $(id).querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.v === v)));
+  ['prole', 'pwidth', 'palign', 'pturn', 'pface'].forEach((id, j) => { $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; place[['role', 'width', 'align', 'turn', 'face'][j]] = b.dataset.v; $(id).querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); if (bigI != null) showBig(bigI); }); });
+  const setSeg = () => [['prole', place.role], ['pwidth', place.width], ['palign', place.align], ['pturn', place.turn || 'down'], ['pface', place.face || 'out']].forEach(([id, v]) => $(id).querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.v === v)));
   $('kname').addEventListener('input', () => { $('kname').dataset.own = $('kname').value ? '1' : ''; });
   // keep: the recipe, the placement and a frozen copy of the picture, in this browser (the Art library shows them under My strips)
   $('keep').onclick = async () => { const it = list[bigI]; if (!it) return; const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), rc = recipe(it.f, it.st, it.seed, it.ov);
@@ -285,12 +301,21 @@ footer input{width:120px;vertical-align:middle}
   let KEPT = [];
   // open a recipe (✎ on a kept strip, or ✨ Make more like this in the library)
   function loadRecipe(r) { const rc = r.rc, f = rc.eng === 'shelf' ? 'shelf' : rc.eng === 'masonry' ? 'masonry' : rc.eng === 'town' ? 'town' : rc.eng === 'collect' ? 'collect' : rc.eng === 'land' ? KLAND[rc.o.kind] : rc.fam, st = rc.eng === 'shelf' ? rc.o.theme || 1 : rc.eng === 'masonry' ? rc.o.mat || 1 : rc.eng === 'town' ? rc.o.flav || 1 : rc.eng === 'collect' ? rc.o.kind || 1 : rc.o.style || 1;
-    SL.forEach((s) => { val[s[0]] = s[3]; }); Object.keys(rc.o).forEach((k) => { if (k in val) val[k] = rc.o[k]; });
+    vf[f] = {}; Object.keys(rc.o).forEach((k) => { if (k in val) vf[f][k] = rc.o[k]; }); openF.add(f);
     FAMS.forEach((q) => { pick[q.id] = new Set(q.id === f ? [st] : []); }); Object.assign(place, { role: 'sep', width: 'full', align: 'centre' }, r.place || {}); setSeg();
     $('seed').value = rc.seed; $('seedO').textContent = rc.seed; $('vars').value = 4; $('varsO').textContent = 4; if (r.bw != null) { mode = r.bw ? 'bw' : 'c'; $('modes').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.m === mode)); }
     drawFams(); drawSliders(); render(); showBig(0); if (r.name) { $('kname').value = r.name; $('kname').dataset.own = '1'; } }
   $('kept').addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; const k = KEPT.find((q) => q.id === (b.dataset.load || b.dataset.del)); if (!k) return;
     if (b.dataset.load) loadRecipe(k); else if (confirm('Remove “' + k.name + '” from the kept strips? This cannot be undone.')) { await ABD_strips.del(k.id); drawKept(); } });
+  function drawTweak(i) { const it = list[i], L = SL.filter((q) => q[6].includes(it.f)); if (!L.length) { $('bigSet').innerHTML = ''; return; }
+    const cur = (k) => (it.ov && it.ov[k] != null ? it.ov[k] : getV(it.f, k)), own = it.ov && Object.keys(it.ov).length;
+    $('bigSet').innerHTML = `<details class="fs" open><summary title="Change this one strip only; the family settings stay as they are">🎛 This strip’s own settings <small>${L.length} · starts from how it was made</small>${own ? ' <button type="button" id="twR" title="Back to the family settings">↺</button>' : ''}</summary><div class="twg">`
+      + L.map((q) => `<div class="row"><span title="${q[5]}">${q[1]}</span><input type="range" data-tk="${q[0]}" min="${q[2]}" max="${q[4]}" value="${cur(q[0])}" title="${q[5]}"><output>${cur(q[0])}</output></div>`).join('') + '</div></details>'; }
+  function redrawCard(i) { const el = document.querySelector('#grid .card[data-i="' + i + '"]'); if (el) el.outerHTML = card(list[i], i); }
+  let twT = 0;
+  $('bigSet').addEventListener('input', (e) => { const el = e.target; if (!el.dataset.tk || bigI == null) return; const it = list[bigI]; it.ov = Object.assign({}, it.ov, { [el.dataset.tk]: +el.value }); el.nextElementSibling.textContent = el.value;
+    clearTimeout(twT); twT = setTimeout(() => { $('bigS').innerHTML = svgFor(it.f, it.st, it.seed, it.bw, 'big', place, it.ov); drawPage(); redrawCard(bigI); }, 60); });
+  $('bigSet').addEventListener('click', (e) => { if (e.target.id !== 'twR' || bigI == null) return; e.preventDefault(); list[bigI].ov = null; showBig(bigI); redrawCard(bigI); });
   function closeBig() { bigI = null; $('big').style.display = 'none'; }
   const soon = () => { clearTimeout(timer); timer = setTimeout(render, 60); };
 
@@ -298,7 +323,10 @@ footer input{width:120px;vertical-align:middle}
     if (e.ctrlKey || e.metaKey) { const on = topicOn(T); fs.forEach((f) => { pick[f.id].clear(); if (!on) f.styles.forEach(([k]) => pick[f.id].add(k)); }); }
     else { FAMS.forEach((g) => pick[g.id].clear()); fs.forEach((f) => f.styles.forEach(([k]) => pick[f.id].add(k))); }
     drawFams(); render(); const el = $('fams').querySelector(`input[data-f="${fs[0].id}"]:not([data-s])`); if (el) el.closest('.fam').scrollIntoView({ block: 'nearest' }); });
-  $('fams').addEventListener('change', (e) => { const el = e.target, f = FAMS.find((q) => q.id === el.dataset.f); if (!f) return;
+  $('fams').addEventListener('input', (e) => { const el = e.target; if (!el.dataset.sf) return; const f = el.dataset.sf; (vf[f] = vf[f] || {})[el.dataset.k] = +el.value; el.nextElementSibling.textContent = el.value; soon(); });
+  $('fams').addEventListener('toggle', (e) => { const d = e.target; if (!d.dataset || !d.dataset.ff) return; const f = d.dataset.ff; if (d.open) { openF.add(f); openF.delete('-' + f); } else { openF.delete(f); openF.add('-' + f); } }, true);
+  $('fams').addEventListener('click', (e) => { const b = e.target.closest('[data-fr]'); if (!b) return; e.preventDefault(); delete vf[b.dataset.fr]; drawFams(); soon(); });
+  $('fams').addEventListener('change', (e) => { const el = e.target; if (el.dataset.sf) return; const f = FAMS.find((q) => q.id === el.dataset.f); if (!f) return;
     if (el.dataset.s) { const k = +el.dataset.s; el.checked ? pick[f.id].add(k) : pick[f.id].delete(k); }
     else pick[f.id] = new Set(el.checked ? f.styles.map((s) => s[0]) : []);
     drawFams(); drawSliders(); closeBig(); soon(); });
@@ -338,7 +366,7 @@ footer input{width:120px;vertical-align:middle}
   $('more').onclick = () => render(lastAct, true);
   let sheetSet = null; const srcList = () => list.filter((q) => !q.gone && (sheetSet == null || q.set === sheetSet));
   $('reseed').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 999); $('seedO').textContent = $('seed').value; render(); };
-  $('reset').onclick = () => { SL.forEach((s) => { val[s[0]] = s[3]; }); drawSliders(); render(); };
+  $('reset').onclick = () => { SL.forEach((s) => { val[s[0]] = s[3]; }); Object.keys(vf).forEach((k) => delete vf[k]); drawFams(); render(); };
   $('size').oninput = () => { $('grid').style.setProperty('--w', $('size').value + 'px'); };
   $('grid').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) showBig(+c.dataset.i); });
   $('close').onclick = closeBig;
@@ -348,5 +376,5 @@ footer input{width:120px;vertical-align:middle}
 })();
 </script>
 <script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
-<script src="../shared/abdg-suite.js?v=20261227b"></script>
+<script src="../shared/abdg-suite.js?v=20261227c"></script>
 </body></html>

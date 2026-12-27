@@ -50,7 +50,7 @@
       description: `${r.label} · ${r.subject} (${r.grp}) · ${r.set.name}${r.source ? ' · from ' + r.source.name : ''}`, source: r.source ? r.source.name : 'ABDGCraft', author: r.source ? r.source.name : 'ABDGCraft',
       licence: r.licence || 'Own work', hash: r.master ? r.master.sha256 : null, svg, meta: { [APP]: r },
       // the clip-art library's look-ups: app, part, kind of art (line art = svg-bw; the artist drawings are photo-like pictures kept as SVG), set
-      facets: { app: 'abdgcraft', part: 'artwork', art: r.kind === 'line' ? 'svg-bw' : /^Artist drawings/.test(r.grp || '') ? 'svg-picture' : 'svg-colour', set: r.set.name, marks: (r.marks || []).join(','), math: (r.marks || []).includes('math') ? 'yes' : 'no' } };
+      facets: { app: 'abdgcraft', part: 'artwork', art: r.kind === 'line' ? 'svg-bw' : /^Artist drawings/.test(r.grp || '') ? 'svg-picture' : 'svg-colour', set: r.set.name, subject: String(r.grp || '').replace(/^Artist drawings: /, '').toLowerCase(), marks: r.marks || [] } };
     if (png) { body.png = png; body.pngExt = 'png'; }
     return body;
   }

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book skins — ABDGCraft</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css?v=20261226a">
+<style>
+body{margin:0;font:14px/1.35 system-ui,Segoe UI,sans-serif;background:#eef1f6;color:#1f2633;display:flex;flex-direction:column;height:100vh}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 10px;background:linear-gradient(#ffb347,#ff8a00);color:#2a1600}
+header h1{font-size:15px;margin:0}header button,aside button{font:inherit;font-size:12px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:4px;padding:3px 8px;cursor:pointer}
+header button:hover,aside button:hover{background:#e6ecf7}
+.wrap{flex:1;display:flex;min-height:0}
+aside{width:290px;flex:none;overflow:auto;background:#fff;border-right:1px solid #d3dae6;padding:8px 10px}
+aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#a85a00;margin:10px 0 4px}
+.row{display:grid;grid-template-columns:96px 1fr 34px;gap:4px;align-items:center;font-size:12px;margin:2px 0}.row input[type=range]{width:100%}
+.row select,.row input[type=text],.row input[type=number]{font:inherit;font-size:12px;width:100%;box-sizing:border-box}
+.seg{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}.seg button.on{background:#ff8a00;color:#fff;border-color:#c96a00}
+main{flex:1;overflow:auto;padding:8px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw,300px),1fr));gap:8px}
+.card{background:#fff;border:1px solid #d3dae6;border-radius:4px;padding:1px;cursor:zoom-in}.card:hover{border-color:#ff8a00;box-shadow:0 0 0 2px #ffd08a}
+.card .cap,.card .foot{display:flex;align-items:center;gap:4px;font-size:12px;line-height:16px;color:#4b5567}.card .cap span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card .cap .mk{flex:none;position:static}.card .foot code{flex:1;color:#8a93a3;font-size:11px;padding-left:2px}.card .foot .acts{position:static;gap:1px}
+.card svg{width:100%;height:auto;display:block;background:#e9e4da}
+#big{display:none;background:#fff;border:2px solid #ff8a00;border-radius:8px;padding:8px;margin-bottom:10px}
+#big .bar{display:flex;gap:8px;align-items:center;margin-bottom:6px}#big .bar b{flex:1}
+#bigS svg{width:100%;height:auto;display:block;max-height:70vh;background:#e9e4da}
+#math{font:11px/1.35 Consolas,monospace;background:#f6f8fb;border:1px solid #d3dae6;border-radius:4px;padding:6px;max-height:220px;overflow:auto;white-space:pre}
+footer{padding:3px 10px;font-size:12px;background:#f5f7fb;border-top:1px solid #d3dae6;display:flex;gap:16px}
+small.hint{color:#8a93a3;display:block;margin:2px 0}
+</style></head><body>
+<header><h1 title="One recipe per book: the math (sizes in millimetres) and four layers: body, material, art, gilding, plus colour">📚 Book skins: covers, spines and wraps</h1>
+<button id="roll" title="New designs: every card from a new random start">🎲 New designs</button><button id="more" title="More designs, added below">➕ More</button><button id="reset" title="Put every setting back">↺ Reset</button></header>
+<div class="wrap"><aside>
+<h2 title="What it is and how it is shown">1 · What</h2>
+<div class="seg" id="kind" title="Books now; magazines, binders, spiral notebooks and folded notes use the same model next"><button data-v="book" class="on" title="A case-bound book (hardcover)">Book</button><button data-v="mini" title="A mini book (pocket size, thin)">Mini book</button></div>
+<div class="seg" id="view" title="How it is shown"><button data-v="front" class="on" title="The front cover">Front</button><button data-v="spine" title="The spine only">Spine</button><button data-v="wrap" title="A printable wrap: back, spine and front with turn-ins, bleed and crop marks">Wrap</button></div>
+<div class="seg" id="setb" title="One design for every card, or a matching set of volumes"><button data-v="0" class="on" title="Every card its own design">Designs</button><button data-v="1" title="A matching set: one design, volumes I, II, III …">Matching set</button></div>
+<h2 title="Layer 0: the math (millimetres)">2 · Size (math)</h2>
+<div class="row"><span title="A standard size, or type your own below">Size</span><select id="size"><option value="trade">Trade 152 × 229</option><option value="pocket">Pocket 108 × 175</option><option value="royal">Royal 156 × 234</option><option value="quarto">Quarto 189 × 246</option><option value="letter">Letter 216 × 279</option><option value="legal">Legal 216 × 356</option><option value="folio">Folio 254 × 330</option><option value="custom">Custom</option></select><span></span></div>
+<div class="row"><span title="Cover width and height in millimetres (Custom)">W × H mm</span><span style="display:flex;gap:3px"><input type="number" id="w" value="152" min="40" max="600"><input type="number" id="h" value="229" min="40" max="800"></span><span></span></div>
+<div class="row"><span title="Pages: the spine width comes from this (pages ÷ 2 × paper thickness + the boards)">Pages</span><input type="range" id="pages" min="16" max="1200" step="8" value="400"><output id="pagesO">400</output></div>
+<div class="row"><span title="The sheet a wrap is printed on (Auto = the smallest that fits)">Paper</span><select id="paper"><option value="">Auto</option><option>letter</option><option>legal</option><option>tabloid</option><option>a4</option><option>a3</option><option>super-b</option></select><span></span></div>
+<h2 title="Layers 1–4 and the colour">3 · Layers</h2>
+<div class="row"><span title="Layer 2: what the cover is made of (0 = by the seed)">Material</span><select id="mat"></select><span></span></div>
+<div class="row"><span title="The colour of the material (0 = by the seed)">Colour</span><select id="col"></select><span></span></div>
+<div class="row"><span title="Layer 3: the design (0 = by the seed)">Art</span><select id="art"></select><span></span></div>
+<div class="row"><span title="Layer 4: the finish of the design (0 = by the seed)">Gilding</span><select id="gild"></select><span></span></div>
+<div class="row"><span title="Wear: rubbed edges, bumped corners, scuffs and foil worn away">Wear</span><input type="range" id="wear" min="0" max="100" value="25"><output id="wearO">25</output></div>
+<div class="row"><span title="How rounded the spine is (light across it)">Spine round</span><input type="range" id="round" min="0" max="100" value="60"><output id="roundO">60</output></div>
+<div class="row"><span title="Raised bands across the spine">Bands</span><input type="range" id="bands" min="0" max="7" value="5"><output id="bandsO">5</output></div>
+<div class="row"><span title="Colour layer: a tint over everything">Tint</span><input type="range" id="tint" min="0" max="100" value="0"><input type="color" id="tintc" value="#7a3010" title="Tint colour"></div>
+<div class="row"><span title="A title on the spine label (your own words); empty = lines that stand for type">Title</span><input type="text" id="title" maxlength="40" placeholder="(lines)"><span></span></div>
+<label style="font-size:12px" title="Crop marks on a wrap (trim, spine folds)"><input type="checkbox" id="marks" checked> Crop marks on wraps</label>
+<h2>4 · Grid</h2>
+<div class="row"><span title="How many designs to show">How many</span><input type="range" id="n" min="2" max="24" value="8"><output id="nO">8</output></div>
+<div class="row"><span title="Card size">Card size</span><input type="range" id="cw" min="160" max="900" value="300"><output id="cwO">300</output></div>
+<small class="hint">Each card is one recipe (its math, layers and seed): hover ∑ for it all; ✎ opens it big with the math as JSON. Two formats for every case: the drawn books in Generation stay as they are; these are the photo- and art-realistic ones.</small>
+</aside><main>
+<div id="big"><div class="bar"><b id="bigT"></b><button id="bigSvg" title="Copy this skin as SVG text (millimetres, every layer a named group)">📋 Copy SVG</button><button id="bigClose" title="Close">✕</button></div><div id="bigS"></div><h2 style="font-size:12px;color:#a85a00;margin:8px 0 4px" title="Layer 0: the math the drawing is made from">The math (JSON)</h2><div id="math"></div></div>
+<div id="grid"></div></main></div>
+<footer><span id="st">—</span><span id="ms"></span></footer>
+<script src="abd-marks.js?v=20261227-mk2"></script>
+<script src="../shared/abdg-tile.js?v=20261227-t3"></script>
+<script src="abd-bookskin.js?v=20261227-b1"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), B = window.ABD_bookskin;
+  const opt = (el, list, zero) => { el.innerHTML = `<option value="0">${zero}</option>` + list.map((l, i) => (i && l ? `<option value="${i}">${l}</option>` : '')).join(''); };
+  opt($('mat'), B.MATS, 'By the seed'); opt($('art'), B.ARTS, 'By the seed'); opt($('gild'), B.GILDS, 'By the seed');
+  $('col').innerHTML = '<option value="0">By the seed</option>' + B.LEATHER.map((l, i) => `<option value="${i + 1}">${l[0]}</option>`).join('');
+  $('gild').value = '1';
+  const S = { kind: 'book', view: 'front', set: 0 }; let seed0 = 1 + Math.floor(Math.random() * 90000), list = [], bigI = null;
+  ['kind', 'view', 'setb'].forEach((id) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S[id === 'setb' ? 'set' : id] = id === 'setb' ? +b.dataset.v : b.dataset.v; $(id).querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); draw(); }));
+  const num = (id) => +$(id).value;
+  function opts() { const sz = $('size').value, mini = S.kind === 'mini';
+    return { kind: 'book', view: S.view, size: sz === 'custom' ? null : mini ? 'pocket' : sz, w: sz === 'custom' ? num('w') : null, h: sz === 'custom' ? num('h') : null, pages: mini ? Math.min(160, num('pages')) : num('pages'),
+      paper: $('paper').value || null, mat: num('mat'), col: num('col'), art: num('art'), gild: num('gild'), wear: num('wear'), round: num('round'), bands: num('bands'), tint: num('tint'), tintc: $('tintc').value, title: $('title').value.trim(), marks: $('marks').checked ? 1 : 0 }; }
+  const MK = () => (window.ABD_marks ? (ABD_marks.css(), ABD_marks.html(['deco', 'math'])) : '');
+  const attr = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const tipOf = (it) => ['Recipe: remade exactly from these', 'Seed: ' + it.seed, 'Material: ' + it.res.mat, 'Colour: ' + it.res.colour, 'Art: ' + it.res.art, 'Gilding: ' + it.res.gild,
+    `Cover: ${it.res.geom.cover.w} × ${it.res.geom.cover.h} mm`, `Spine: ${it.res.geom.spine.w} mm (${it.res.geom.pages.count} pages)`, `Outer: ${it.res.geom.outer.w} × ${it.res.geom.outer.h} mm`, 'Paper: ' + it.res.geom.paper].join('\n');
+  const ACTS = () => (window.ABDG_tile ? ABDG_tile.acts(['view', 'edit', 'save']) : '');
+  function card(it, i) { return `<div class="card" data-i="${i}" data-tile="1" title="Click to open it big; right click for everything"><div class="cap">${MK().replace(/(<i class="[^"]*" title=")[^"]*(">∑)/, (m, a, b) => a + attr(tipOf(it)) + b)}<span><b>${it.res.mat}</b> · ${it.res.art} · ${it.res.gild}${it.o.vol ? ' · vol. ' + it.o.vol : ''}</span></div>`
+    + it.res.svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, '') + `<div class="foot"><code>seed ${it.seed} · ${it.res.geom.outer.w} × ${it.res.geom.outer.h} mm</code>${ACTS()}</div></div>`; }
+  function make(k, seed) { const o = opts(); if (S.set) { o.vol = k + 1; } return { o, seed, res: B.render(o, seed, 'bs' + seed + '_' + k + '_' + (++uidN)) }; }
+  let uidN = 0;
+  function draw(append) { const t0 = performance.now(), n = num('n'); if (!append) list = [];
+    const start = list.length; for (let k = start; k < start + n; k++) list.push(make(k, S.set ? seed0 : seed0 + k * 37));
+    $('grid').innerHTML = list.map(card).join(''); $('st').textContent = `${list.length} ${S.set ? 'volumes of one design' : 'designs'} · ${S.view}`; $('ms').textContent = `drawn in ${Math.round(performance.now() - t0)} ms`; if (bigI != null) showBig(Math.min(bigI, list.length - 1)); }
+  function showBig(i) { const it = list[i]; if (!it) return; bigI = i; $('big').style.display = 'block'; $('bigT').textContent = `${it.res.mat} · ${it.res.colour} · ${it.res.art} · ${it.res.gild} · seed ${it.seed}`;
+    $('bigS').innerHTML = B.render(it.o, it.seed, 'big' + i).svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, ''); $('math').textContent = JSON.stringify(it.res.geom, null, 1); $('big').scrollIntoView({ block: 'nearest' }); }
+  const itemOf = (i) => { const it = list[i], g = it.res.geom; return { svg: B.render(it.o, it.seed, 'sv' + i).body, vb: [0, 0, g.outer.w, g.outer.h], label: `book ${it.res.mat} ${it.res.art} ${it.seed}` }; };
+  if (window.ABDG_tile) { Object.assign(ABDG_tile.TIP, { edit: 'Edit: open it big with its math (JSON)' });
+    ABDG_tile.bind($('grid'), (el) => { if (!el || el.dataset.i == null) return null; const i = +el.dataset.i, I = ABDG_tile.ICON;
+      return { title: itemOf(i).label, tree: [{ icon: I.view, label: 'View large', act: 'view', run: () => ABDG_tile.view(itemOf(i)) }, { icon: I.edit, label: 'Open big with its math', run: () => showBig(i) }, { icon: '📚', label: 'Make a matching set of this design', run: () => { seed0 = list[i].seed; S.set = 1; $('setb').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.v === '1')); draw(); } }, { icon: I.save, label: 'Save', act: 'save', kids: ABDG_tile.saveKids(() => itemOf(i)) }],
+        run: (a) => (a === 'view' ? ABDG_tile.view(itemOf(i)) : a === 'edit' ? showBig(i) : null) }; }); }
+  $('grid').addEventListener('click', (e) => { if (e.target.closest('.acts')) return; const c = e.target.closest('.card'); if (c) showBig(+c.dataset.i); });
+  $('bigClose').onclick = () => { bigI = null; $('big').style.display = 'none'; };
+  $('bigSvg').onclick = async () => { const it = list[bigI]; if (!it) return; try { await navigator.clipboard.writeText(B.render(it.o, it.seed, 'cp').svg); $('ms').textContent = 'SVG copied'; } catch (e) { $('ms').textContent = 'Could not copy: ' + e.message; } };
+  let tm = 0; const soon = () => { clearTimeout(tm); tm = setTimeout(() => draw(), 120); };
+  ['pages', 'wear', 'round', 'bands', 'n', 'cw'].forEach((id) => $(id).addEventListener('input', () => { $(id + 'O').textContent = $(id).value; if (id === 'cw') document.documentElement.style.setProperty('--cw', $(id).value + 'px'); else soon(); }));
+  ['size', 'w', 'h', 'paper', 'mat', 'col', 'art', 'gild', 'tint', 'tintc', 'title', 'marks'].forEach((id) => $(id).addEventListener(id === 'title' || id === 'tint' ? 'input' : 'change', soon));
+  $('size').addEventListener('change', () => { const z = B.SIZES[$('size').value]; if (z) { $('w').value = z[0]; $('h').value = z[1]; } });
+  $('roll').onclick = () => { seed0 = 1 + Math.floor(Math.random() * 90000); draw(); };
+  $('more').onclick = () => { if (!S.set) seed0 += 0; draw(true); };
+  $('reset').onclick = () => { ['mat', 'col', 'art'].forEach((id) => { $(id).value = '0'; }); $('gild').value = '1'; [['wear', 25], ['round', 60], ['bands', 5], ['tint', 0], ['pages', 400]].forEach(([id, v]) => { $(id).value = v; const o = $(id + 'O'); if (o) o.textContent = v; }); $('title').value = ''; draw(); };
+  draw();
+})();
+</script>
+<script src="../shared/abdg-suite.js?v=20261227c"></script>
+</body></html>

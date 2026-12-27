@@ -54,16 +54,18 @@
   const tidy = (u) => String(u || '').trim().replace(/\/+$/, '');
   let cdb = null; const cRead = async (k) => { cdb = cdb || new Promise((ok, no) => { const r = indexedDB.open('craft-clipart', 1); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('items')) d.createObjectStore('items', { keyPath: 'id' }); if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
     const d = await cdb; return new Promise((ok) => { try { const q = d.transaction('meta', 'readonly').objectStore('meta').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch (e) { ok(null); } }); };
-  async function answers(u) { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 3000), r = await fetch(u + '/api/info', { signal: c.signal }); clearTimeout(t); const j = await r.json(); return j && j.server ? j : null; } catch (e) { return null; } }
+  async function answers(u) { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000), r = await fetch(u + '/api/info', { signal: c.signal }); clearTimeout(t); const j = await r.json(); return j && j.server ? j : null; } catch (e) { return null; } }
   let SRV = null;
   async function server() {
     if (SRV) return SRV; const tries = [], s = tidy(await cRead('server')); if (s) tries.push(s);
     if (/^https?:$/.test(location.protocol)) tries.push(tidy(new URL('../../../clipartcraft/server/clipart-server.php', location.href).href), tidy(new URL('/craft/clipartcraft/server/clipart-server.php', location.href).href));
-    for (const u of tries) { const i = await answers(u); if (i) return (SRV = { url: u, info: i }); }
+    for (let pass = 0; pass < 2; pass++) for (const u of tries) { const i = await answers(u); if (i) return (SRV = { url: u, info: i }); }   // twice: a server waking up can miss the first call
     throw new Error('No clip-art server answers. Open ClipArtCraft and connect it to its server, then try again.');
   }
+  const loggedIn = () => { try { const s = JSON.parse(localStorage.getItem('craft-account') || 'null'); return !!(s && s.token); } catch (e) { return false; } };
   async function headers(u) {
-    const h = {}; try { const A = window.CraftAccount, s = JSON.parse(localStorage.getItem('craft-account') || 'null'); if (A && A.user && A.user() && s && s.token && new URL(u, location.href).origin === new URL(A.server(), location.href).origin) h['x-craft-token'] = s.token; } catch (e) { /* no login */ }
+    const h = {}; try { const s = JSON.parse(localStorage.getItem('craft-account') || 'null'), A = window.CraftAccount, as = (A && A.server && A.server()) || (s && s.server) || '';   // the Craft login every app on this site shares (no account script needed)
+      if (s && s.token && as && new URL(u, location.href).origin === new URL(as, location.href).origin) h['x-craft-token'] = s.token; } catch (e) { /* no login */ }
     if (tidy(await cRead('server')) === tidy(u)) { const k = await cRead('serverKey'); if (k) h['x-craft-key'] = k; } return h;
   }
   const SENTK = 'abdcraft-sent', sent = () => { try { return JSON.parse(localStorage.getItem(SENTK) || '{}'); } catch (e) { return {}; } };
@@ -75,6 +77,8 @@
     const art = def.artKind || (/^painting/.test(g.fam || '') ? 'svg-picture' : /^(bw|line)/.test(g.mode || '') || (/line art/i.test(def.style || '') && !inks(def.art && def.art.body).size) ? 'svg-bw' : inks(def.art && def.art.body).size ? 'svg-colour' : 'svg-bw');
     const F = { app: ['abdgcraft', ...(def.apps || [])], part, art };
     if (def.size) F.size = String(def.size); if (g.fx && g.fx.art) F.stroke = g.fx.art; if (def.stroke) F.stroke = def.stroke; if (def.packName) F.set = def.packName;
+    { const sh = g.fam && window.ABD_geo && ABD_geo.shapes && ABD_geo.shapes[g.fam], sub = def.subject || (sh && sh.grp) || ''; if (sub) F.subject = String(sub).toLowerCase(); }   // what it shows (network hardware, office, holidays …)
+    F.marks = (def.marks || ['seg' === kind || part === 'segment' ? 'seg' : part === 'corner' ? 'corner' : 'deco']).concat(g.fam ? ['math'] : []);
     return F;
   }
   const sentOf = (d) => sent()[d.id] || (d.art && d.art.cc && d.art.cc.id ? { server: d.art.cc.server, id: d.art.cc.id, name: d.name, at: d.art.cc.at || '' } : null);   // sent from here, or brought in from there
@@ -193,5 +197,6 @@
   }
   // another clip-art server than the one ClipArtCraft uses (its address, e.g. http://192.168.1.20:8790); '' = back to ClipArtCraft's
   async function useServer(u) { SRV = null; if (!u) return null; const i = await answers(tidy(u)); if (!i) throw new Error('That clip-art server does not answer.'); return (SRV = { url: tidy(u), info: i }); }
-  window.ABD_repo = { record, facetsOf, send, list, bringIn, note, history, restore, open, artOfSvg, server, headers, useServer };
+  window.ABD_repo = { record, facetsOf, send, list, bringIn, note, history, restore, open, artOfSvg, server, headers, useServer, loggedIn,
+    why: (e) => (/login|key|right|403/i.test(String(e && e.message)) ? 'ClipArtCraft needs your Craft login to add pictures. Log in once in any Craft app on this site (the Log in button in ClipArtCraft or AccountCraft), then send again.\n\n(' + e.message + ')' : 'ClipArtCraft: ' + (e && e.message)) };
 })();
