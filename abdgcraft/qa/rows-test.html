@@ -58,8 +58,8 @@ footer input{width:120px;vertical-align:middle}
 <main><div id="big"><div class="bar"><b id="bigT"></b><button id="copy" title="Copy this strip as SVG text to the clipboard">📋 Copy SVG</button><button id="close" title="Close the big view">✕</button></div><div id="bigS"></div></div><div id="grid"></div></main>
 <footer><span id="count">0 strips</span><span id="time"></span><span class="sp"></span><label title="Picture size in the grid">Size <input id="size" type="range" min="240" max="900" value="380"></label><span>Click a strip to see it big</span></footer>
 </div>
-<script src="../abdcraft/abd-shapes-rows.js?v=20261227-r1"></script>
-<script src="../abdcraft/abd-shapes-shelves.js?v=20261227-h1"></script>
+<script src="../abdcraft/abd-shapes-rows.js?v=20261227-r2"></script>
+<script src="../abdcraft/abd-shapes-shelves.js?v=20261227-h2"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -67,8 +67,8 @@ footer input{width:120px;vertical-align:middle}
   const T = ABD_shelf.THEMES;
   const FAMS = [
     { id: 'shelf', l: 'Shelf (books and things)', styles: Object.keys(T).filter((k) => T[k] && T[k].n).map((k) => [+k, k + " " + T[k].n]) },
-    { id: 'wall', l: 'Wall', styles: ['brick wall', 'dry stone', 'pebbles', 'rock pile', 'standing stones', 'slate'] },
-    { id: 'street', l: 'Street', styles: ['row houses', 'village', 'old town', 'night skyline', 'western'] },
+    { id: 'wall', l: 'Wall', styles: ['brick wall', 'dry stone', 'pebbles', 'rock pile', 'standing stones', 'slate', 'fieldstone', 'garden wall', 'cairns', 'concrete blocks'] },
+    { id: 'street', l: 'Street', styles: ['row houses', 'village', 'old town', 'night skyline', 'western', 'snowy village', 'classic', 'modern city', 'cottages', 'Victorian row'] },
     { id: 'clouds', l: 'Clouds', styles: ['soft', 'rain', 'storm'] },
     { id: 'mountains', l: 'Mountains', styles: ['misty', 'snowy peaks', 'rolling hills', 'desert mesas'] },
     { id: 'desert', l: 'Cactus garden', styles: ['cactus garden'] }];
@@ -81,8 +81,13 @@ footer input{width:120px;vertical-align:middle}
     ['dens', 'Books', 20, 70, 100, 'How full the shelf is', ['shelf']],
     ['props', 'Things', 0, 50, 100, 'Plants, lamps, mugs, frames between the books', ['shelf']],
     ['lean', 'Leaning', 0, 40, 100, 'Books leaning and lying in stacks', ['shelf']],
-    ['ends', 'Ends', 0, 1, 2, 'At the two ends: 0 books, 1 plants, 2 lamps', ['shelf']],
+    ['ends', 'Ends', 0, 1, 3, 'At the two ends: 0 books right to the ends, 1 plants, 2 lamps, 3 bookends', ['shelf']],
+    ['plants', 'Plants', 0, 6, 6, '0 no plants at all; 1 snake plant, 2 pothos, 3 succulents, 4 fern, 5 monstera; 6 a mix', ['shelf']],
+    ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter', ['shelf']],
+    ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather, raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, stripes)', ['shelf']],
     ['veg', 'Kitchen', 0, 0, 1, '1 = a kitchen shelf (vegetables, bottles, herbs)', ['shelf']],
+    ['look', 'Look', 0, 0, 5, '0 = the style’s own colours; walls: 1 red brick / granite, 2 yellow stock / sandstone, 3 whitewashed / blue-grey, 4 dark clinker / mossy, 5 sand / river stones; streets: 1 bright, 2 pastel, 3 brick and stone, 4 earthy, 5 coastal', ['wall', 'street']],
+    ['age', 'Age', -100, 0, 100, '0 in the middle = as drawn; left = old (worn, moss, ivy, timber frames); right = new (crisp, flat roofs, big glass)', ['wall', 'street']],
     ['amt', 'How many', 0, 60, 100, 'How many pieces (bricks, houses, clouds, plants)', ROWS],
     ['rough', 'Rough', 0, 50, 100, 'How worn and uneven', ROWS],
     ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed (off in black and white)', ['shelf'].concat(ROWS)]];
