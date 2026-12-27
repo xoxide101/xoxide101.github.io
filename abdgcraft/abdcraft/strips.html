@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strip composer — ABDGCraft</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:13px "Segoe UI",system-ui,sans-serif;background:#eef1f6;color:#1d2430}
+#app{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:270px 1fr;height:100%}
+header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:8px 12px;background:linear-gradient(#ffb02e,#ff8a00);color:#231300;font-weight:600}
+header h1{font-size:15px;margin:0}
+header .sp{flex:1}
+header button{font:inherit;font-weight:600;border:1px solid #a85a00;background:#fff4dc;border-radius:5px;padding:4px 10px;cursor:pointer}
+header button:hover{background:#fff}
+aside{overflow:auto;background:#fff;border-right:1px solid #cfd6e2;padding:8px 10px}
+aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#6a7486;margin:12px 0 4px}
+.fam{border:1px solid #dde3ec;border-radius:6px;margin:4px 0;padding:4px 6px}
+.fam>label{font-weight:600;display:flex;gap:6px;align-items:center;cursor:pointer}
+.fam .st{display:grid;grid-template-columns:1fr 1fr;gap:1px 6px;padding:3px 0 2px 20px}
+.fam .st label{display:flex;gap:4px;align-items:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:grid;grid-template-columns:78px 1fr 34px;gap:6px;align-items:center;margin:3px 0}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.btns button,#big button{font:inherit;font-size:12px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:4px;padding:3px 8px;cursor:pointer}
+.btns button:hover,#big button:hover{background:#e6ecf7}
+.btns button.on{background:#ff9d1a;border-color:#a85a00;color:#231300;font-weight:600}
+main{overflow:auto;padding:10px 12px}
+#big{display:none;background:#fff;border:2px solid #ff8a00;border-radius:8px;padding:8px;margin-bottom:12px}
+#big .bar{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+#big .bar b{flex:1}
+#big svg{width:100%;height:auto;display:block;background:#fff}
+#keepbar{display:grid;grid-template-columns:1fr 170px;gap:10px;margin-top:8px;align-items:start}
+#keepbar .opts{display:flex;flex-direction:column;gap:5px}
+#keepbar .opts>div{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+#keepbar .opts>div>span{width:52px;color:#4b5567}
+#keepbar input[type=text]{font:inherit;flex:1;min-width:120px;padding:3px 6px;border:1px solid #b9c3d3;border-radius:4px}
+#keepbar .seg button.on{background:#ff9d1a;border-color:#a85a00;color:#231300;font-weight:600}
+#keep{font:inherit;font-weight:700;font-size:14px!important;background:linear-gradient(#ffd35a,#ffb02e)!important;border:1px solid #a85a00!important;padding:5px 16px!important}
+#page{width:170px;height:220px;background:#fff;border:1px solid #c3ccda;box-shadow:0 2px 6px #0002;display:flex;flex-direction:column;padding:10px 8px;gap:5px}
+#page i{display:block;height:4px;background:#d9dee8;border-radius:2px}
+#page svg{flex:none}
+#kept .k{display:flex;gap:4px;align-items:center;border:1px solid #e3e8f0;border-radius:5px;padding:3px 4px;margin:3px 0}
+#kept .k svg{width:90px;height:auto;flex:none;background:#fff}
+#kept .k span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+#kept .k button{font:inherit;font-size:11px;border:1px solid #c3ccda;background:#f5f7fb;border-radius:4px;padding:1px 5px;cursor:pointer}
+header a{color:#231300;font-weight:600;text-decoration:none;background:#fff4dc;border:1px solid #a85a00;border-radius:5px;padding:4px 10px}
+#grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(var(--w,380px),1fr))}
+.card{background:#fff;border:1px solid #d3dae6;border-radius:6px;padding:4px 6px 6px;cursor:zoom-in}
+.card:hover{border-color:#ff8a00;box-shadow:0 0 0 2px #ffd08a}
+.card .cap{font-size:12px;color:#4b5567;display:flex;gap:6px;margin-bottom:3px}
+.card .cap span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card .cap code{color:#8a93a3;font-size:11px}
+.card svg{width:100%;height:auto;display:block}
+footer{grid-column:1/3;display:flex;gap:14px;align-items:center;padding:4px 10px;background:#dfe5ee;border-top:1px solid #c3ccda;font-size:12px}
+footer .sp{flex:1}
+footer input{width:120px;vertical-align:middle}
+.empty{padding:40px;text-align:center;color:#6a7486;font-size:15px}
+@media (max-width:700px){#app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}aside{max-height:42vh;border-right:0;border-bottom:1px solid #cfd6e2}header,footer{grid-column:1}}
+</style></head>
+<body><div id="app">
+<header><h1 title="Make new versions of strips (shelves, walls, streets, clouds, mountains, cactus gardens), play with them, keep the ones you like">✨ Strip composer</h1><span class="sp"></span>
+<a href="artdb.html" title="The Art library: the baseline strips and My strips (kept) are under Segments">📚 Art library</a>
+<button id="reseed" title="New seed: every picked strip is drawn again from a new random start">🎲 New seed</button>
+<button id="reset" title="Put every slider back to its starting value">↺ Reset sliders</button></header>
+<aside>
+<h2>1 · Pick what to test</h2>
+<div class="btns"><button id="all" title="Tick every family and every style">Select all</button><button id="none" title="Untick everything">Clear selected</button></div>
+<div id="fams"></div>
+<h2>2 · Settings</h2>
+<div class="btns" id="modes" title="Colour, black and white, or both side by side"><button data-m="c" class="on">Colour</button><button data-m="bw" title="Black and white">B&amp;W</button><button data-m="both">Both</button></div>
+<div id="sliders"></div>
+<h2>3 · How many of each</h2>
+<div class="row"><span title="How many seeds of each picked style">Variations</span><input id="vars" type="range" min="1" max="8" value="2"><output id="varsO">2</output></div>
+<div class="row"><span title="The starting seed (same seed = same picture)">Seed</span><input id="seed" type="range" min="1" max="999" value="42"><output id="seedO">42</output></div>
+<h2 title="Strips you kept: saved in this browser with their recipe and placement; they also show in the Art library under Segments › My strips (kept)">4 · Kept strips <small id="keptN" style="font-weight:400"></small></h2>
+<div id="kept"><div style="color:#8a93a3">Click a strip, set where it goes, then ✓ Keep.</div></div>
+</aside>
+<main><div id="big"><div class="bar"><b id="bigT"></b><button id="copy" title="Copy this strip as SVG text to the clipboard">📋 Copy SVG</button><button id="close" title="Close the big view">✕</button></div><div id="bigS"></div>
+<div id="keepbar"><div class="opts">
+<div><span>Name</span><input type="text" id="kname" placeholder="A name for it" title="The name it gets in My strips"></div>
+<div class="seg" id="prole" title="What the strip is for on a page"><span>Use as</span><button data-v="sep" class="on" title="A line across the middle of a page">Separator</button><button data-v="top" title="The top of a page">Top section</button><button data-v="bottom" title="The bottom of a page">Bottom section</button></div>
+<div class="seg" id="pwidth" title="How wide: a narrower strip is made at that width (fewer books or houses), not squashed"><span>Width</span><button data-v="full" class="on">Full</button><button data-v="3/4" title="Three quarters of the width">¾</button><button data-v="1/2" title="Half the width">½</button><button data-v="1/3" title="A third: a mini shelf">⅓ mini</button></div>
+<div class="seg" id="palign" title="Where a narrower strip sits"><span>Align</span><button data-v="left">Left</button><button data-v="centre" class="on">Centre</button><button data-v="right">Right</button></div>
+<div><span></span><button id="keep" title="Keep this strip: saved in this browser with its recipe, its placement and a frozen copy of the picture">✓ Keep</button><small id="kmsg" style="color:#2a7a3a"></small></div>
+</div><div id="page" title="Where it sits on a page"></div></div></div><div id="grid"></div></main>
+<footer><span id="count">0 strips</span><span id="time"></span><span class="sp"></span><label title="Picture size in the grid">Size <input id="size" type="range" min="240" max="900" value="380"></label><span>Click a strip to place it and keep it</span></footer>
+</div>
+<script src="abd-shapes-rows.js?v=20261227-r2"></script>
+<script src="abd-shapes-shelves.js?v=20261227-h4"></script>
+<script src="abd-strips.js?v=20261227-k1"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  if (!window.ABD_rows || !window.ABD_shelf) { $('grid').innerHTML = '<div class="empty">The scene engines did not load (abd-shapes-rows.js / abd-shapes-shelves.js).</div>'; return; }
+  const T = ABD_shelf.THEMES;
+  const FAMS = [
+    { id: 'shelf', l: 'Shelf (books and things)', styles: Object.keys(T).filter((k) => T[k] && T[k].n).map((k) => [+k, k + " " + T[k].n]) },
+    { id: 'wall', l: 'Wall', styles: ['brick wall', 'dry stone', 'pebbles', 'rock pile', 'standing stones', 'slate', 'fieldstone', 'garden wall', 'cairns', 'concrete blocks'] },
+    { id: 'street', l: 'Street', styles: ['row houses', 'village', 'old town', 'night skyline', 'western', 'snowy village', 'classic', 'modern city', 'cottages', 'Victorian row'] },
+    { id: 'clouds', l: 'Clouds', styles: ['soft', 'rain', 'storm'] },
+    { id: 'mountains', l: 'Mountains', styles: ['misty', 'snowy peaks', 'rolling hills', 'desert mesas'] },
+    { id: 'desert', l: 'Cactus garden', styles: ['cactus garden'] }];
+  FAMS.forEach((f) => { f.styles = f.styles.map((s, i) => Array.isArray(s) ? s : [i + 1, (i + 1) + ' ' + s]); });
+  const ROWS = ['wall', 'street', 'clouds', 'mountains', 'desert'];
+  // [key, label, min, start, max, tip, families]
+  const SL = [
+    ['tiers', 'Tiers', 1, 1, 2, '1 an open shelf; 2 a top with a row below', ['shelf']],
+    ['cab', 'Cabinet', 0, 0, 1, 'With two tiers: 0 open, 1 a box with a back wall and dividers', ['shelf']],
+    ['dens', 'Books', 20, 70, 100, 'How full the shelf is', ['shelf']],
+    ['props', 'Things', 0, 50, 100, 'Plants, lamps, mugs, frames between the books', ['shelf']],
+    ['lean', 'Leaning', 0, 40, 100, 'Books leaning and lying in stacks', ['shelf']],
+    ['ends', 'Ends', 0, 1, 3, 'At the two ends: 0 books right to the ends, 1 plants, 2 lamps, 3 bookends', ['shelf']],
+    ['plants', 'Plants', 0, 6, 6, '0 no plants at all; 1 snake plant, 2 pothos, 3 succulents, 4 fern, 5 monstera; 6 a mix', ['shelf']],
+    ['sh', 'Shelf style', 0, 0, 8, '0 = by the seed; 1 wood, 2 light oak, 3 dark walnut, 4 white painted, 5 black metal, 6 grey library steel (these two get side uprights only when mini), 7 rustic crate, 8 white cubbies', ['shelf']],
+    ['bk', 'Kind of books', 0, 0, 11, '0 = by the seed; 1 home mix, 2 matching sets, 3 leather collection, 4 library bound, 5 special editions, 6 children’s books, 7 paperbacks and spiral, 8 binders, 9 magazines and folders, 10 office organiser, 11 old book recycler', ['shelf']],
+    ['arr', 'Arrangement', 0, 0, 4, '0 = by the seed; 1 spines out, 2 some pages out, 3 lying in piles, 4 mixed', ['shelf']],
+    ['pvar', 'Plant look', 0, 0, 5, '0 = by the seed; 1 terracotta, 2 white ceramic, 3 glazed bowl, 4 basket, 5 tall planter', ['shelf']],
+    ['era', 'Book age', -100, 0, 100, '0 in the middle = a mix; left = old school (leather, raised bands, gilt, cloth, vellum); right = contemporary (paperbacks, jackets, stripes)', ['shelf']],
+    ['veg', 'Kitchen', 0, 0, 1, '1 = a kitchen shelf (vegetables, bottles, herbs)', ['shelf']],
+    ['look', 'Look', 0, 0, 5, '0 = the style’s own colours; walls: 1 red brick / granite, 2 yellow stock / sandstone, 3 whitewashed / blue-grey, 4 dark clinker / mossy, 5 sand / river stones; streets: 1 bright, 2 pastel, 3 brick and stone, 4 earthy, 5 coastal', ['wall', 'street']],
+    ['age', 'Age', -100, 0, 100, '0 in the middle = as drawn; left = old (worn, moss, ivy, timber frames); right = new (crisp, flat roofs, big glass)', ['wall', 'street']],
+    ['amt', 'How many', 0, 60, 100, 'How many pieces (bricks, houses, clouds, plants)', ROWS],
+    ['rough', 'Rough', 0, 50, 100, 'How worn and uneven', ROWS],
+    ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed (off in black and white)', ['shelf'].concat(ROWS)]];
+  const pick = {}; FAMS.forEach((f) => { pick[f.id] = new Set(f.id === 'shelf' ? [1, 4, 6] : [1]); });
+  const val = {}; SL.forEach((s) => { val[s[0]] = s[3]; });
+  let mode = 'c', list = [], bigI = null, timer;
+
+  function drawFams() {
+    $('fams').innerHTML = FAMS.map((f) => { const n = pick[f.id].size;
+      return `<div class="fam"><label title="Tick or untick every style of ${f.l}"><input type="checkbox" data-f="${f.id}" ${n === f.styles.length ? 'checked' : ''}>${f.l} <small style="color:#8a93a3;font-weight:400">${n}/${f.styles.length}</small></label>
+      <div class="st">${f.styles.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-f="${f.id}" data-s="${k}" ${pick[f.id].has(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>`; }).join('');
+    $('fams').querySelectorAll('input[data-f]:not([data-s])').forEach((el) => { const f = FAMS.find((q) => q.id === el.dataset.f); el.indeterminate = pick[f.id].size > 0 && pick[f.id].size < f.styles.length; });
+  }
+  function drawSliders() {
+    const on = new Set(FAMS.filter((f) => pick[f.id].size).map((f) => f.id));
+    $('sliders').innerHTML = SL.filter((s) => s[6].some((f) => on.has(f))).map((s) =>
+      `<div class="row"><span title="${s[5]}">${s[1]}</span><input type="range" data-k="${s[0]}" min="${s[2]}" max="${s[4]}" value="${val[s[0]]}" title="${s[5]}"><output>${val[s[0]]}</output></div>`).join('') || '<div style="color:#8a93a3">Pick something above to get its settings.</div>';
+  }
+  // a recipe: the engine, the family, only the settings that family uses, and the seed
+  function recipe(f, st, seed) { const o = {}; SL.forEach((s) => { if (s[6].includes(f)) o[s[0]] = val[s[0]]; }); if (f === 'shelf') o.theme = st; else o.style = st; return f === 'shelf' ? { eng: 'shelf', o, seed } : { eng: 'rows', fam: f, o, seed }; }
+  const place = { role: 'sep', width: 'full', align: 'centre' };
+  function svgFor(f, st, seed, bw, uid, pl) { return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 110">${ABD_strips.draw(recipe(f, st, seed), pl, uid, bw)}</svg>`; }
+  function render() {
+    const t0 = performance.now(), nv = +$('vars').value, s0 = +$('seed').value, modes = mode === 'both' ? [false, true] : [mode === 'bw'];
+    list = []; let u = 0;
+    FAMS.forEach((f) => f.styles.forEach(([k, l]) => { if (!pick[f.id].has(k)) return;
+      for (let v = 0; v < nv; v++) modes.forEach((bw) => list.push({ f: f.id, fl: f.l, st: k, l, seed: s0 + v * 17, bw, uid: 'u' + (u++) })); }));
+    if (!list.length) { $('grid').innerHTML = '<div class="empty">Nothing picked — tick a family or a style on the left.</div>'; $('count').textContent = '0 strips'; $('time').textContent = ''; closeBig(); return; }
+    $('grid').innerHTML = list.map((it, i) => { let svg; try { svg = svgFor(it.f, it.st, it.seed, it.bw, it.uid); } catch (e) { svg = `<div class="empty">Error: ${e.message}</div>`; }
+      return `<div class="card" data-i="${i}" title="Click to see it big"><div class="cap"><span><b>${it.fl}</b> · ${it.l}${it.bw ? ' · B&amp;W' : ''}</span><code>seed ${it.seed}</code></div>${svg}</div>`; }).join('');
+    $('count').textContent = list.length + ' strips'; $('time').textContent = 'drawn in ' + Math.round(performance.now() - t0) + ' ms';
+    if (bigI != null) showBig(bigI);
+  }
+  function showBig(i) { const it = list[i]; if (!it) { closeBig(); return; } bigI = i;
+    $('big').style.display = 'block'; $('bigT').textContent = `${it.fl} · ${it.l}${it.bw ? ' · black and white' : ''} · seed ${it.seed}`;
+    $('bigS').innerHTML = svgFor(it.f, it.st, it.seed, it.bw, 'big', place); if (!$('kname').dataset.own) $('kname').value = it.l.replace(/^\d+ /, '') + ' ' + it.fl.split(' ')[0].toLowerCase() + ' · ' + it.seed; drawPage(); $('big').scrollIntoView({ block: 'nearest' }); }
+  function drawPage() { const it = list[bigI]; if (!it) return; const sv = svgFor(it.f, it.st, it.seed, it.bw, 'pg', place).replace('<svg ', '<svg width="100%" '), L = (n) => '<i style="width:' + [92, 100, 84, 96, 70][n % 5] + '%"></i>';
+    const lines = (a, b) => { let h = ''; for (let i = a; i < b; i++) h += L(i); return h; };
+    $('page').innerHTML = place.role === 'top' ? sv + lines(0, 12) : place.role === 'bottom' ? lines(0, 12) + '<span style="flex:1"></span>' + sv : lines(0, 6) + sv + lines(6, 11); }
+  ['prole', 'pwidth', 'palign'].forEach((id, j) => { $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; place[['role', 'width', 'align'][j]] = b.dataset.v; $(id).querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); if (bigI != null) showBig(bigI); }); });
+  const setSeg = () => [['prole', place.role], ['pwidth', place.width], ['palign', place.align]].forEach(([id, v]) => $(id).querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.v === v)));
+  $('kname').addEventListener('input', () => { $('kname').dataset.own = $('kname').value ? '1' : ''; });
+  // keep: the recipe, the placement and a frozen copy of the picture, in this browser (the Art library shows them under My strips)
+  $('keep').onclick = async () => { const it = list[bigI]; if (!it) return; const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), rc = recipe(it.f, it.st, it.seed);
+    const rec = { id, name: $('kname').value.trim() || it.l, made: new Date().toISOString(), rc, bw: it.bw, place: Object.assign({}, place), svg: ABD_strips.draw(rc, place, 'k' + id, it.bw) };
+    try { await ABD_strips.put(rec); $('kmsg').textContent = '✓ Kept: ' + rec.name; $('kname').dataset.own = ''; setTimeout(() => { $('kmsg').textContent = ''; }, 2500); drawKept(); } catch (e) { $('kmsg').textContent = '⚠ Could not keep it: ' + e.message; } };
+  async function drawKept() { const L = await ABD_strips.all(); $('keptN').textContent = L.length ? '(' + L.length + ')' : '';
+    $('kept').innerHTML = L.length ? L.map((k) => `<div class="k" title="${k.name} · ${ABD_strips.placeText(k.place)}"><svg viewBox="0 0 400 110">${k.svg}</svg><span>${k.name}</span><button data-load="${k.id}" title="Open it here again: its family, style, settings, seed and placement">✎</button><button data-del="${k.id}" title="Remove it from the kept strips (this browser)">✕</button></div>`).join('')
+      : '<div style="color:#8a93a3">Click a strip, set where it goes, then ✓ Keep.</div>'; KEPT = L; }
+  let KEPT = [];
+  // open a recipe (✎ on a kept strip, or ✨ Make more like this in the library)
+  function loadRecipe(r) { const rc = r.rc, f = rc.eng === 'shelf' ? 'shelf' : rc.fam, st = rc.eng === 'shelf' ? rc.o.theme || 1 : rc.o.style || 1;
+    SL.forEach((s) => { val[s[0]] = s[3]; }); Object.keys(rc.o).forEach((k) => { if (k in val) val[k] = rc.o[k]; });
+    FAMS.forEach((q) => { pick[q.id] = new Set(q.id === f ? [st] : []); }); Object.assign(place, { role: 'sep', width: 'full', align: 'centre' }, r.place || {}); setSeg();
+    $('seed').value = rc.seed; $('seedO').textContent = rc.seed; $('vars').value = 4; $('varsO').textContent = 4; if (r.bw != null) { mode = r.bw ? 'bw' : 'c'; $('modes').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.m === mode)); }
+    drawFams(); drawSliders(); render(); showBig(0); if (r.name) { $('kname').value = r.name; $('kname').dataset.own = '1'; } }
+  $('kept').addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; const k = KEPT.find((q) => q.id === (b.dataset.load || b.dataset.del)); if (!k) return;
+    if (b.dataset.load) loadRecipe(k); else if (confirm('Remove “' + k.name + '” from the kept strips? This cannot be undone.')) { await ABD_strips.del(k.id); drawKept(); } });
+  function closeBig() { bigI = null; $('big').style.display = 'none'; }
+  const soon = () => { clearTimeout(timer); timer = setTimeout(render, 60); };
+
+  $('fams').addEventListener('change', (e) => { const el = e.target, f = FAMS.find((q) => q.id === el.dataset.f); if (!f) return;
+    if (el.dataset.s) { const k = +el.dataset.s; el.checked ? pick[f.id].add(k) : pick[f.id].delete(k); }
+    else pick[f.id] = new Set(el.checked ? f.styles.map((s) => s[0]) : []);
+    drawFams(); drawSliders(); closeBig(); soon(); });
+  $('sliders').addEventListener('input', (e) => { const el = e.target; if (!el.dataset.k) return; val[el.dataset.k] = +el.value; el.nextElementSibling.textContent = el.value; soon(); });
+  $('all').onclick = () => { FAMS.forEach((f) => { pick[f.id] = new Set(f.styles.map((s) => s[0])); }); drawFams(); drawSliders(); soon(); };
+  $('none').onclick = () => { FAMS.forEach((f) => { pick[f.id] = new Set(); }); drawFams(); drawSliders(); soon(); };
+  $('modes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; $('modes').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); soon(); });
+  $('vars').oninput = () => { $('varsO').textContent = $('vars').value; soon(); };
+  $('seed').oninput = () => { $('seedO').textContent = $('seed').value; soon(); };
+  $('reseed').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 999); $('seedO').textContent = $('seed').value; render(); };
+  $('reset').onclick = () => { SL.forEach((s) => { val[s[0]] = s[3]; }); drawSliders(); render(); };
+  $('size').oninput = () => { $('grid').style.setProperty('--w', $('size').value + 'px'); };
+  $('grid').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) showBig(+c.dataset.i); });
+  $('close').onclick = closeBig;
+  $('copy').onclick = () => { if (!navigator.clipboard) return; navigator.clipboard.writeText($('bigS').innerHTML).then(() => { $('copy').textContent = '✓ Copied'; setTimeout(() => { $('copy').textContent = '📋 Copy SVG'; }, 1200); }); };
+  drawFams(); drawSliders(); render(); drawKept();
+  try { const q = new URLSearchParams(location.search).get('r'); if (q) loadRecipe(JSON.parse(q)); } catch (e) { console.warn('recipe', e); }
+})();
+</script>
+</body></html>
