@@ -7,7 +7,7 @@ header{background:#2b313b;color:#fff;padding:6px 10px;display:flex;gap:12px;alig
 main{padding:12px 16px} h2{font-size:15px;margin:16px 0 6px}
 .row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .cell{background:#fffdf8;border:1px solid #ddd5c6;border-radius:8px;padding:6px;text-align:center}
-.cell svg{width:100%;height:auto;display:block}.cell{position:relative}.cell .x{position:absolute;top:3px;right:3px;border:0;background:#0000;cursor:pointer;color:#a33;font-size:13px;opacity:.5}.cell .x:hover{opacity:1}
+.cell svg{width:100%;height:auto;display:block}.cell{position:relative}.cell .x{z-index:1;position:absolute;top:3px;right:3px;border:0;background:#0000;cursor:pointer;color:#a33;font-size:13px;opacity:.5}.cell .x:hover{opacity:1}
 .cell b{display:block;font-size:12px}
 table.cmp{border-collapse:collapse;background:#fffdf8}table.cmp td,table.cmp th{border:1px solid #e3dccf;padding:2px;text-align:center;font-size:11px;font-weight:normal}
 table.cmp th{background:#efe9dd;max-width:90px}table.cmp svg{width:84px;height:84px;display:block}#cmpwrap{overflow:auto;max-height:80vh}.cell i{font-size:11px;color:#7a6f60}
@@ -54,9 +54,13 @@ const OBJ = {
 };
 Object.entries(OBJ).forEach(([k, v]) => { SHAPES[k] = v[1]; });
 // left off the list: fuzzy (spray or air paint), tiny speck stamps, and pictures too detailed to read small; ✕ on a box hides more (kept in this browser)
-const HIDE = new Set(JSON.parse(localStorage.getItem('abd-pack-hide') || '[]').concat(['Tattoo|Heavy Stipple #4', 'Berries|Cowberry']));
+const HIDE = new Set(JSON.parse(localStorage.getItem('abd-pack-hide') || '[]').concat(['Tattoo|Heavy Stipple #4', 'Berries|Cowberry', 'Traditional Tattoo Brushes EP|Dot Shader', 'Mini Tattoos|60', 'Stamp ElenBushe|Lips 11-1', 'Geometric Stamps|6', 'Berries|Currant', 'Snake Stamps|3']));
 const okBrush = (J, b) => !HIDE.has(J.set + '|' + b.n) && !/cowberr|stencil/i.test(b.n + ' ' + J.set);
-const okStamp = (J, b) => okBrush(J, b) && b.d.length >= 2500 && b.d.length <= 20000;
+// ink a stamp lays down: its tip drawn at 48 px, share of the square covered (thin wispy tips read faint)
+const inkC = document.createElement('canvas'); inkC.width = inkC.height = 48; const inkG = inkC.getContext('2d', { willReadFrequently: true });
+function inkOf(d) { inkG.setTransform(1, 0, 0, 1, 0, 0); inkG.clearRect(0, 0, 48, 48); inkG.setTransform(44, 0, 0, 44, 24, 24); try { inkG.fill(new Path2D(d), 'evenodd'); } catch (e) { return 0; }
+  const px = inkG.getImageData(0, 0, 48, 48).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 100) n++; return n / (48 * 48); }
+const okStamp = (J, b) => okBrush(J, b) && b.d.length >= 2500 && b.d.length <= 20000 && (b.s.stamp.spacing || 1) <= 2.5 && inkOf(b.d) >= 0.16;
 // the sets to draw from: brushes = pens, inks, paints; stamps = picture sets
 const BR = /pen|ink|charcoal|pencil|water|marker|paint|gouache|oil|sketch|chalk|calligra|brush/i, ST = /stamp|botanical|butterfl|berr|flower|floral|leaf|leaves|christmas|tattoo|star|heart|feather|cloud|snow/i;
 let IX = null, sets = {}, pick = { b: [], s: [] }, seed = 1;
