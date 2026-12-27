@@ -128,7 +128,7 @@
     // gabion: the wire cages over the stones
     if (MD[mat].k === 'round' && MD[mat].gab) { const s = ch * 1.4, wc = bw ? ink : '#6a6e72'; let d = ''; for (let x = -((yB - yT)); x < W; x += s) d += `M${r(x)} ${r(yB)}L${r(x + (yB - yT))} ${r(yT)}M${r(x + (yB - yT))} ${r(yB)}L${r(x)} ${r(yT)}`;
       over += `<clipPath id="${uid}gc"><rect x="0" y="${r(yT)}" width="${r(W)}" height="${r(ySplit - yT)}"/></clipPath><path d="${d}" clip-path="url(#${uid}gc)" fill="none" stroke="${wc}" stroke-width=".35" opacity=".85"/>`;
-      for (let x = 0; x <= W; x += W / Math.max(1, Math.round(W / 130))) over += `<line x1="${r(x)}" y1="${r(yT)}" x2="${r(x)}" y2="${r(ySplit)}" stroke="${wc}" stroke-width=".9"/>`;
+      // no upright cage edges: they read as seams across the strip (2026-12-27); only the top and bottom wires frame it
       over += `<line x1="0" y1="${r(yT)}" x2="${r(W)}" y2="${r(yT)}" stroke="${wc}" stroke-width=".9"/><line x1="0" y1="${r(ySplit)}" x2="${r(W)}" y2="${r(ySplit)}" stroke="${wc}" stroke-width=".9"/>`; }
     // old and weathered: cracks, moss, a white salt bloom low down
     if (cond === 4) { for (let i = 0; i < Math.max(1, W / 140); i++) { let x = R(10, W - 10), y = yT + (yB - yT) * R(0, 0.3), d = `M${r(x)} ${r(y)}`; for (let k = 0; k < 7; k++) { x += R(-3, 3); y += (yB - yT) * R(0.04, 0.1); d += `L${r(x)} ${r(Math.min(yB, y))}`; } over += `<path d="${d}" fill="none" stroke="${bw ? ink : '#2a2420'}" stroke-width=".5" opacity=".75"/>`; }

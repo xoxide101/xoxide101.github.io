@@ -5,7 +5,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font:13px "Segoe UI",system-ui,sans-serif;background:#eef1f6;color:#1d2430}
 #app{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:270px 1fr;height:100%}
-header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:8px 12px;background:linear-gradient(#ffb02e,#ff8a00);color:#231300;font-weight:600}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;background:linear-gradient(#ffb02e,#ff8a00);color:#231300;font-weight:600}
 header h1{font-size:15px;margin:0}
 header .sp{flex:1}
 header button{font:inherit;font-weight:600;border:1px solid #a85a00;background:#fff4dc;border-radius:5px;padding:4px 10px;cursor:pointer}
@@ -55,12 +55,13 @@ footer input{width:120px;vertical-align:middle}
 .empty{padding:40px;text-align:center;color:#6a7486;font-size:15px}
 @media (max-width:700px){#app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}aside{max-height:42vh;border-right:0;border-bottom:1px solid #cfd6e2}header,footer{grid-column:1}}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.chips button{font-size:12px;padding:3px 7px;border-radius:12px}.chips button.on{background:#ffb347;border-color:#c86a00;font-weight:600}.embed .abdg-suite{display:none}.abdg-suite a.abdg-part:not(.on){color:#1d2330;background:#fff4dc;border-color:#d8b070}
+#sheetD{border:2px solid #c86a00;border-radius:8px;padding:12px;max-width:min(960px,94vw);width:94vw}.sd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px}.sd>b{width:100%;font-size:15px}.sdv{width:100%;max-height:58vh;overflow:auto;border:1px solid #d5dbe5;background:#eef1f6}.sdv svg{display:block;width:100%;height:auto;background:#fff}.sdb{width:100%;display:flex;gap:6px;justify-content:flex-end}.sdb button{font:inherit;padding:4px 10px;border:1px solid #b9c3d3;border-radius:4px;background:#f5f7fb;cursor:pointer}
 </style><link rel="stylesheet" href="../shared/abdg-theme.css?v=20261227b">
 </head>
 <body><div id="app">
 <header><h1 title="Make new versions of strips (shelves, walls, streets, clouds, mountains, cactus gardens), play with them, keep the ones you like">✨ Generation · strips</h1><span class="sp"></span>
 <a href="artdb.html" title="The Art library: the baseline strips and My strips (kept) are under Segments">📚 Art library</a>
-<button id="reseed" title="New seed: every picked strip is drawn again from a new random start">🎲 New seed</button>
+<button id="dice" title="Roll the dice: 12 strips from what you picked (or from everything when nothing is picked), each with its own random settings and seed; ➕ More rolls again and adds them">🎲 Dice</button><button id="more" title="Make more: the next seeds of what you picked (or another roll of the dice), added below; keep going for variety">➕ More</button><button id="reseed" title="New seed: every picked strip is drawn again from a new random start">🔀 New seed</button><button id="sheet" title="Make a sheet of the strips shown: a test sheet with each one’s recipe (the maths: settings and seed), or a promo sheet; save as SVG, PNG or JPG">🧾 Sheet</button>
 <button id="reset" title="Put every slider back to its starting value">↺ Reset sliders</button></header>
 <aside>
 <h2>1 · Pick what to test</h2>
@@ -84,14 +85,22 @@ footer input{width:120px;vertical-align:middle}
 <div class="seg" id="palign" title="Where a narrower strip sits"><span>Align</span><button data-v="left">Left</button><button data-v="centre" class="on">Centre</button><button data-v="right">Right</button></div>
 <div><span></span><button id="keep" title="Keep this strip: saved in this browser with its recipe, its placement and a frozen copy of the picture">✓ Keep</button><small id="kmsg" style="color:#2a7a3a"></small></div>
 </div><div id="page" title="Where it sits on a page"></div></div></div><div id="grid"></div></main>
+<dialog id="sheetD"><form method="dialog" class="sd"><b>🧾 Sheet</b>
+<label title="What the sheet is for">Layout <select id="sdL"><option value="test">Test sheet: each strip with its recipe (settings + seed)</option><option value="promo">Promo sheet: title and strips, no maths</option><option value="square">Square promo (1080 × 1080)</option></select></label>
+<label title="Strips side by side">Columns <select id="sdC"><option>1</option><option selected>2</option><option>3</option></select></label>
+<label title="Title at the top of the sheet">Title <input id="sdT" value="ABDGCraft strips"></label>
+<label title="Which strips go on the sheet">Strips <select id="sdW"><option value="all">All shown</option><option value="24">First 24</option><option value="12">First 12</option><option value="6">First 6</option></select></label>
+<div class="sdv" id="sdV"></div>
+<div class="sdb"><button type="button" data-x="svg" title="Save the sheet as SVG (the master: every strip stays vector)">💾 SVG</button><button type="button" data-x="png" title="Save as PNG, made from the SVG at 2× size">PNG</button><button type="button" data-x="jpg" title="Save as JPG, made from the SVG at 2× size on white">JPG</button><button type="button" data-x="json" title="Save the recipes (family, style, settings, seed) as JSON, to make every strip again">{ } Recipes</button><button value="close" title="Close">✕ Close</button></div></form></dialog>
 <footer><span id="count">0 strips</span><span id="time"></span><span class="sp"></span><label title="Picture size in the grid">Size <input id="size" type="range" min="240" max="900" value="380"></label><span>Click a strip to place it and keep it</span></footer>
 </div>
 <script src="abd-shapes-rows.js?v=20261227-r2"></script>
 <script src="abd-shapes-shelves.js?v=20261227-h4"></script>
-<script src="abd-shapes-masonry.js?v=20261227-m1"></script>
+<script src="abd-shapes-masonry.js?v=20261227-m2"></script>
 <script src="abd-shapes-land.js?v=20261227-l1"></script>
-<script src="abd-shapes-town.js?v=20261227-t1"></script>
-<script src="abd-strips.js?v=20261227-k3"></script>
+<script src="abd-shapes-town.js?v=20261227-t2"></script>
+<script src="abd-shapes-collect.js?v=20261227-c1"></script>
+<script src="abd-strips.js?v=20261227-k4"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -108,7 +117,8 @@ footer input{width:120px;vertical-align:middle}
     { id: 'sky', l: 'Clouds and sky', styles: ['fair-weather cumulus', 'towering anvil', 'stratus layers', 'cirrus wisps', 'mackerel sky', 'lenticular', 'storm with rain', 'fog bank', 'sunset-lit', 'storybook puffs'] },
     { id: 'peaks', l: 'Mountains and hills', styles: ['alpine snow peaks', 'layered ranges', 'rolling hills', 'mesas and buttes', 'volcano', 'karst towers in mist', 'fjord cliffs', 'glacier', 'autumn hills', 'low-poly'] },
     { id: 'dunes', l: 'Dunes and desert', styles: ['rolling dunes', 'crescent dunes', 'sand sea', 'rippled dunes', 'star dune', 'oasis', 'white gypsum', 'caravan on the ridge', 'coastal dunes', 'red desert rocks'] },
-    { id: 'town', l: 'Homes and towns (style = flavour)', styles: ['suburban', 'French', 'Italian', 'Dutch canal', 'Tudor', 'Greek island', 'Scandinavian', 'Japanese', 'colonial', 'Victorian', 'Spanish mission', 'modern', 'thatched cottage', 'alpine chalet'] }];
+    { id: 'town', l: 'Homes and towns (style = flavour)', styles: ['suburban', 'French', 'Italian', 'Dutch canal', 'Tudor', 'Greek island', 'Scandinavian', 'Japanese', 'colonial', 'Victorian', 'Spanish mission', 'modern', 'thatched cottage', 'alpine chalet'] },
+    { id: 'collect', l: 'Collector shelves (style = what is on them)', styles: ['kitchen', 'dish display', 'glassware', 'picture frames', 'collectables', 'toy cars', 'board games', 'board games and books', 'flowers and plants', 'lamps and candles', 'curio mix'] }];
   FAMS.forEach((f) => { f.styles = f.styles.map((s, i) => Array.isArray(s) ? s : [i + 1, (i + 1) + ' ' + s]); });
   const ROWS = ['wall', 'street', 'clouds', 'mountains', 'desert'];
   // [key, label, min, start, max, tip, families]
@@ -150,13 +160,20 @@ footer input{width:120px;vertical-align:middle}
     ['tall', 'Height', 0, 50, 100, 'Low … tall (storeys, towers)', ['town']],
     ['green', 'Trees', 0, 50, 100, 'Trees and bushes between buildings', ['town']],
     ['vary', 'Variety', 0, 50, 100, 'Townhouses: all alike … all different', ['town']],
-    ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed (off in black and white)', ['shelf', 'masonry', 'sky', 'peaks', 'dunes', 'town'].concat(ROWS)]];
-  const pick = {}; FAMS.forEach((f) => { pick[f.id] = new Set(f.id === 'shelf' ? [1, 4, 6] : f.id === 'masonry' ? [1, 2, 8] : f.id === 'town' ? [2, 3, 6] : f.id === 'peaks' ? [1, 2] : [1]); });
+    ['cart', 'Art in frames', 0, 0, 8, '0 = a mix; 1 landscapes, 2 portraits, 3 abstract, 4 botanical, 5 still life, 6 seascapes, 7 line drawings, 8 bright pop', ['collect']],
+    ['cpat', 'Dish pattern', 0, 0, 12, '0 = a mix; 1 plain, 2 blue and white, 3 floral, 4 stripes, 5 gold rim, 6 polka dots, 7 Delft windmill, 8 rose bouquet, 9 blue willow scene, 10 folk peacock eyes, 11 painted fruit, 12 geometric border', ['collect']],
+    ['csh', 'Shelf board', 0, 0, 8, '0 = by the seed; 1 wood, 2 light oak, 3 dark walnut, 4 white painted, 5 black metal, 6 glass, 7 rustic crate, 8 floating white', ['collect']],
+    ['cpal', 'Colours', 0, 0, 5, '0 = the kind’s own; 1 warm, 2 cool, 3 pastel, 4 earthy, 5 bright', ['collect']],
+    ['ctiers', 'Shelves', 1, 1, 3, 'How many shelves, one above the other', ['collect']],
+    ['cdens', 'Density', 0, 55, 100, 'Sparse … packed', ['collect']],
+    ['hang', 'Hanging plants', 0, 0, 100, 'Plants hanging from the shelf above (flowers and plants start at 60)', ['collect']],
+    ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed (off in black and white)', ['shelf', 'masonry', 'sky', 'peaks', 'dunes', 'town', 'collect'].concat(ROWS)]];
+  const pick = {}; FAMS.forEach((f) => { pick[f.id] = new Set(f.id === 'shelf' ? [1, 4, 6] : f.id === 'masonry' ? [1, 2, 8] : f.id === 'town' ? [2, 3, 6] : f.id === 'collect' ? [1, 2, 4, 5, 7] : f.id === 'peaks' ? [1, 2] : [1]); });
   const val = {}; SL.forEach((s) => { val[s[0]] = s[3]; });
   let mode = 'c', list = [], bigI = null, timer;
 
   // one-click family buttons at the top (the long list below holds every style)
-  const CHIP = { shelf: '📚 Shelves', wall: '🧱 Walls', street: '🏘 Streets', clouds: '☁ Clouds', mountains: '⛰ Mountains', desert: '🌵 Cactus', masonry: '🧱 Masonry', sky: '🌤 Sky', peaks: '🏔 Mountains and hills', dunes: '🏜 Dunes', town: '🏡 Homes and towns' };
+  const CHIP = { shelf: '📚 Shelves', wall: '🧱 Walls', street: '🏘 Streets', clouds: '☁ Clouds', mountains: '⛰ Mountains', desert: '🌵 Cactus', masonry: '🧱 Masonry', sky: '🌤 Sky', peaks: '🏔 Mountains and hills', dunes: '🏜 Dunes', town: '🏡 Homes and towns', collect: '🫖 Collector shelves' };
   function drawChips() { $('famchips').innerHTML = FAMS.map((f) => { const on = pick[f.id].size > 0 && FAMS.every((g) => g === f || !pick[g.id].size); return `<button data-chip="${f.id}" class="${on ? 'on' : ''}" title="Show every style of ${f.l} (${f.styles.length}), nothing else">${CHIP[f.id] || f.l}</button>`; }).join(''); }
   function drawFams() { if ($('famchips')) drawChips();
     $('fams').innerHTML = FAMS.map((f) => { const n = pick[f.id].size;
@@ -170,33 +187,44 @@ footer input{width:120px;vertical-align:middle}
       `<div class="row"><span title="${s[5]}">${s[1]}</span><input type="range" data-k="${s[0]}" min="${s[2]}" max="${s[4]}" value="${val[s[0]]}" title="${s[5]}"><output>${val[s[0]]}</output></div>`).join('') || '<div style="color:#8a93a3">Pick something above to get its settings.</div>';
   }
   // a recipe: the engine, the family, only the settings that family uses, and the seed
-  function recipe(f, st, seed) { const o = {}; SL.forEach((s) => { if (s[6].includes(f)) o[s[0]] = val[s[0]]; }); if (f === 'shelf') o.theme = st; else if (f === 'masonry') o.mat = st; else if (f === 'town') o.flav = st; else o.style = st; if (LANDK[f]) o.kind = LANDK[f];
-    return f === 'shelf' ? { eng: 'shelf', o, seed } : f === 'masonry' ? { eng: 'masonry', o, seed } : f === 'town' ? { eng: 'town', o, seed } : LANDK[f] ? { eng: 'land', o, seed } : { eng: 'rows', fam: f, o, seed }; }
+  function recipe(f, st, seed, ov) { const o = {}; SL.forEach((s) => { if (s[6].includes(f)) o[s[0]] = ov && ov[s[0]] != null ? ov[s[0]] : val[s[0]]; }); if (f === 'shelf') o.theme = st; else if (f === 'masonry') o.mat = st; else if (f === 'town') o.flav = st; else if (f === 'collect') o.kind = st; else o.style = st; if (LANDK[f]) o.kind = LANDK[f];
+    return f === 'shelf' ? { eng: 'shelf', o, seed } : f === 'masonry' ? { eng: 'masonry', o, seed } : f === 'town' ? { eng: 'town', o, seed } : f === 'collect' ? { eng: 'collect', o, seed } : LANDK[f] ? { eng: 'land', o, seed } : { eng: 'rows', fam: f, o, seed }; }
   const LANDK = { sky: 'clouds', peaks: 'mountains', dunes: 'dunes' }, KLAND = { clouds: 'sky', mountains: 'peaks', dunes: 'dunes' };
   const place = { role: 'sep', width: 'full', align: 'centre' };
-  function svgFor(f, st, seed, bw, uid, pl) { return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 110">${ABD_strips.draw(recipe(f, st, seed), pl, uid, bw)}</svg>`; }
-  function render() {
-    const t0 = performance.now(), nv = +$('vars').value, s0 = +$('seed').value, modes = mode === 'both' ? [false, true] : [mode === 'bw'];
-    list = []; let u = 0;
-    FAMS.forEach((f) => f.styles.forEach(([k, l]) => { if (!pick[f.id].has(k)) return;
-      for (let v = 0; v < nv; v++) modes.forEach((bw) => list.push({ f: f.id, fl: f.l, st: k, l, seed: s0 + v * 17, bw, uid: 'u' + (u++) })); }));
-    if (!list.length) { $('grid').innerHTML = '<div class="empty">Nothing picked — tick a family or a style on the left.</div>'; $('count').textContent = '0 strips'; $('time').textContent = ''; closeBig(); return; }
-    $('grid').innerHTML = list.map((it, i) => { let svg; try { svg = svgFor(it.f, it.st, it.seed, it.bw, it.uid); } catch (e) { svg = `<div class="empty">Error: ${e.message}</div>`; }
-      return `<div class="card" data-i="${i}" title="Click to see it big"><div class="cap"><span><b>${it.fl}</b> · ${it.l}${it.bw ? ' · B&amp;W' : ''}</span><code>seed ${it.seed}</code></div>${svg}</div>`; }).join('');
+  function svgFor(f, st, seed, bw, uid, pl, ov) { return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 110">${ABD_strips.draw(recipe(f, st, seed, ov), pl, uid, bw)}</svg>`; }
+  // one card; the grid can be rebuilt (render) or grown (more)
+  const card = (it, i) => { let svg; try { svg = svgFor(it.f, it.st, it.seed, it.bw, it.uid, null, it.ov); } catch (e) { svg = `<div class="empty">Error: ${e.message}</div>`; }
+    return `<div class="card" data-i="${i}" title="Click to see it big"><div class="cap"><span>${it.ov ? '🎲 ' : ''}<b>${it.fl}</b> · ${it.l}${it.bw ? ' · B&amp;W' : ''}</span><code>seed ${it.seed}</code></div>${svg}</div>`; };
+  let lastAct = 'grid', nextSeed = 0, uidN = 0;
+  const picked = () => { const P = []; FAMS.forEach((f) => f.styles.forEach(([k, l]) => { if (pick[f.id].has(k)) P.push([f, k, l]); })); return P; };
+  function batch(kind) { const modes = mode === 'both' ? [false, true] : [mode === 'bw'], out = [];
+    if (kind === 'dice') { let P = picked(); if (!P.length) FAMS.forEach((f) => f.styles.forEach(([k, l]) => P.push([f, k, l])));   // nothing picked: the dice rolls over everything
+      for (let n = 0; n < 12; n++) { const [f, k, l] = P[Math.floor(Math.random() * P.length)], ov = {}, seed = 1 + Math.floor(Math.random() * 99999);
+        SL.forEach((q) => { if (!q[6].includes(f.id)) return; const lo = q[2], hi = q[4], step = hi - lo > 20 ? 5 : 1; ov[q[0]] = Math.min(hi, lo + Math.round(Math.random() * (hi - lo) / step) * step); /* [key, label, min, start, max, tip, families] */ });
+        modes.forEach((bw) => out.push({ f: f.id, fl: f.l, st: k, l, seed, bw, ov, uid: 'u' + (uidN++) })); } }
+    else { const nv = +$('vars').value, s0 = nextSeed; picked().forEach(([f, k, l]) => { for (let v = 0; v < nv; v++) modes.forEach((bw) => out.push({ f: f.id, fl: f.l, st: k, l, seed: s0 + v * 17, bw, uid: 'u' + (uidN++) })); }); nextSeed = s0 + nv * 17; }
+    return out; }
+  function render(kind, append) { const t0 = performance.now(); kind = kind === 'dice' ? 'dice' : 'grid';
+    if (!append) { list = []; uidN = 0; nextSeed = +$('seed').value; } lastAct = kind;
+    const add = batch(kind);
+    if (!list.length && !add.length) { $('grid').innerHTML = '<div class="empty">Nothing picked — tick a family or a style on the left, or roll the 🎲 dice.</div>'; $('count').textContent = '0 strips'; $('time').textContent = ''; closeBig(); return; }
+    const from = list.length; list = list.concat(add); const html = add.map((it, j) => card(it, from + j)).join('');
+    if (append) $('grid').insertAdjacentHTML('beforeend', html); else $('grid').innerHTML = html;
     $('count').textContent = list.length + ' strips'; $('time').textContent = 'drawn in ' + Math.round(performance.now() - t0) + ' ms';
-    if (bigI != null) showBig(bigI);
+    if (append && add[0]) { const c = $('grid').querySelector(`.card[data-i="${from}"]`); if (c) c.scrollIntoView({ block: 'nearest' }); }
+    if (bigI != null && !append) showBig(bigI);
   }
   function showBig(i) { const it = list[i]; if (!it) { closeBig(); return; } bigI = i;
     $('big').style.display = 'block'; $('bigT').textContent = `${it.fl} · ${it.l}${it.bw ? ' · black and white' : ''} · seed ${it.seed}`;
-    $('bigS').innerHTML = svgFor(it.f, it.st, it.seed, it.bw, 'big', place); if (!$('kname').dataset.own) $('kname').value = it.l.replace(/^\d+ /, '') + ' ' + it.fl.split(' ')[0].toLowerCase() + ' · ' + it.seed; drawPage(); $('big').scrollIntoView({ block: 'nearest' }); }
-  function drawPage() { const it = list[bigI]; if (!it) return; const sv = svgFor(it.f, it.st, it.seed, it.bw, 'pg', place).replace('<svg ', '<svg width="100%" '), L = (n) => '<i style="width:' + [92, 100, 84, 96, 70][n % 5] + '%"></i>';
+    $('bigS').innerHTML = svgFor(it.f, it.st, it.seed, it.bw, 'big', place, it.ov); if (!$('kname').dataset.own) $('kname').value = it.l.replace(/^\d+ /, '') + ' ' + it.fl.split(' ')[0].toLowerCase() + ' · ' + it.seed; drawPage(); $('big').scrollIntoView({ block: 'nearest' }); }
+  function drawPage() { const it = list[bigI]; if (!it) return; const sv = svgFor(it.f, it.st, it.seed, it.bw, 'pg', place, it.ov).replace('<svg ', '<svg width="100%" '), L = (n) => '<i style="width:' + [92, 100, 84, 96, 70][n % 5] + '%"></i>';
     const lines = (a, b) => { let h = ''; for (let i = a; i < b; i++) h += L(i); return h; };
     $('page').innerHTML = place.role === 'top' ? sv + lines(0, 12) : place.role === 'bottom' ? lines(0, 12) + '<span style="flex:1"></span>' + sv : lines(0, 6) + sv + lines(6, 11); }
   ['prole', 'pwidth', 'palign'].forEach((id, j) => { $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; place[['role', 'width', 'align'][j]] = b.dataset.v; $(id).querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); if (bigI != null) showBig(bigI); }); });
   const setSeg = () => [['prole', place.role], ['pwidth', place.width], ['palign', place.align]].forEach(([id, v]) => $(id).querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.v === v)));
   $('kname').addEventListener('input', () => { $('kname').dataset.own = $('kname').value ? '1' : ''; });
   // keep: the recipe, the placement and a frozen copy of the picture, in this browser (the Art library shows them under My strips)
-  $('keep').onclick = async () => { const it = list[bigI]; if (!it) return; const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), rc = recipe(it.f, it.st, it.seed);
+  $('keep').onclick = async () => { const it = list[bigI]; if (!it) return; const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), rc = recipe(it.f, it.st, it.seed, it.ov);
     const rec = { id, name: $('kname').value.trim() || it.l, made: new Date().toISOString(), rc, bw: it.bw, place: Object.assign({}, place), svg: ABD_strips.draw(rc, place, 'k' + id, it.bw) };
     try { await ABD_strips.put(rec); $('kmsg').textContent = '✓ Kept: ' + rec.name; $('kname').dataset.own = ''; setTimeout(() => { $('kmsg').textContent = ''; }, 2500); drawKept(); } catch (e) { $('kmsg').textContent = '⚠ Could not keep it: ' + e.message; } };
   async function drawKept() { const L = await ABD_strips.all(); $('keptN').textContent = L.length ? '(' + L.length + ')' : '';
@@ -204,7 +232,7 @@ footer input{width:120px;vertical-align:middle}
       : '<div style="color:#8a93a3">Click a strip, set where it goes, then ✓ Keep.</div>'; KEPT = L; }
   let KEPT = [];
   // open a recipe (✎ on a kept strip, or ✨ Make more like this in the library)
-  function loadRecipe(r) { const rc = r.rc, f = rc.eng === 'shelf' ? 'shelf' : rc.eng === 'masonry' ? 'masonry' : rc.eng === 'town' ? 'town' : rc.eng === 'land' ? KLAND[rc.o.kind] : rc.fam, st = rc.eng === 'shelf' ? rc.o.theme || 1 : rc.eng === 'masonry' ? rc.o.mat || 1 : rc.eng === 'town' ? rc.o.flav || 1 : rc.o.style || 1;
+  function loadRecipe(r) { const rc = r.rc, f = rc.eng === 'shelf' ? 'shelf' : rc.eng === 'masonry' ? 'masonry' : rc.eng === 'town' ? 'town' : rc.eng === 'collect' ? 'collect' : rc.eng === 'land' ? KLAND[rc.o.kind] : rc.fam, st = rc.eng === 'shelf' ? rc.o.theme || 1 : rc.eng === 'masonry' ? rc.o.mat || 1 : rc.eng === 'town' ? rc.o.flav || 1 : rc.eng === 'collect' ? rc.o.kind || 1 : rc.o.style || 1;
     SL.forEach((s) => { val[s[0]] = s[3]; }); Object.keys(rc.o).forEach((k) => { if (k in val) val[k] = rc.o[k]; });
     FAMS.forEach((q) => { pick[q.id] = new Set(q.id === f ? [st] : []); }); Object.assign(place, { role: 'sep', width: 'full', align: 'centre' }, r.place || {}); setSeg();
     $('seed').value = rc.seed; $('seedO').textContent = rc.seed; $('vars').value = 4; $('varsO').textContent = 4; if (r.bw != null) { mode = r.bw ? 'bw' : 'c'; $('modes').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.m === mode)); }
@@ -226,6 +254,34 @@ footer input{width:120px;vertical-align:middle}
   $('modes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; $('modes').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); soon(); });
   $('vars').oninput = () => { $('varsO').textContent = $('vars').value; soon(); };
   $('seed').oninput = () => { $('seedO').textContent = $('seed').value; soon(); };
+  $('dice').onclick = () => render('dice');
+  // ── sheet: the strips shown, laid out for testing (with the maths) or for promotion; SVG is the master, PNG and JPG are made from it
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const recTxt = (rc) => Object.entries(rc.o).map(([k, v]) => k + ' ' + v).join(' · ') + ' · seed ' + rc.seed;
+  function sheetSVG() { const L = $('sdL').value, sq = L === 'square', W = sq ? 1080 : 1200, cols = sq ? 2 : +$('sdC').value, m = 30, g = 18, test = L === 'test';
+    const n = $('sdW').value === 'all' ? list.length : Math.min(list.length, +$('sdW').value), its = list.slice(0, sq ? Math.min(n, 10) : n);
+    const cw = (W - 2 * m - (cols - 1) * g) / cols, ch = cw * 110 / 400, capH = test ? 34 : 16, top = sq ? 150 : 96;
+    let y = top, body = '';
+    its.forEach((it, i) => { const c = i % cols, x = m + c * (cw + g); if (c === 0 && i) y += ch + capH + g; const rc = recipe(it.f, it.st, it.seed, it.ov);
+      const inner = ABD_strips.draw(rc, null, 'sh' + i, it.bw);
+      body += `<g transform="translate(${x} ${y})"><rect width="${cw}" height="${ch}" fill="#fff" stroke="#d5dbe5"/><svg width="${cw}" height="${ch}" viewBox="0 0 400 110">${inner}</svg>`
+        + `<text x="2" y="${ch + 14}" font-size="12" font-weight="700" fill="#1d2330">${esc(it.fl.replace(/ \(.*\)/, ''))} · ${esc(it.l)}${it.bw ? ' · B&amp;W' : ''}</text>`
+        + (test ? `<text x="2" y="${ch + 28}" font-size="9.5" fill="#5a6474" font-family="Consolas,monospace">${esc(recTxt(rc)).slice(0, Math.round(cw / 5.4))}</text>` : '') + '</g>'; });
+    const H = sq ? 1080 : y + ch + capH + m + 24, day = new Date().toISOString().slice(0, 10);
+    const head = sq ? `<rect width="${W}" height="120" fill="#ff9d1a"/><text x="${W / 2}" y="78" text-anchor="middle" font-size="46" font-weight="800" fill="#231300">${esc($('sdT').value)}</text>`
+      : `<rect width="${W}" height="70" fill="${test ? '#1d2330' : '#ff9d1a'}"/><text x="${m}" y="45" font-size="28" font-weight="800" fill="${test ? '#facc15' : '#231300'}">${esc($('sdT').value)}</text><text x="${W - m}" y="45" text-anchor="end" font-size="13" fill="${test ? '#d5dbe5' : '#4a2a00'}">${test ? its.length + ' strips · recipes under each · ' + day : 'original designs'}</text>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Math.round(H)}" width="${W}" height="${Math.round(H)}" font-family="Segoe UI,Arial,sans-serif"><rect width="100%" height="100%" fill="#fafbfd"/>${head}${body}<text x="${W - m}" y="${Math.round(H) - 12}" text-anchor="end" font-size="11" fill="#8a93a3">ABDGCraft · Generation</text></svg>`; }
+  const drawSheet = () => { $('sdV').innerHTML = list.length ? sheetSVG() : '<p style="padding:12px">Nothing on the grid yet: pick something or roll the 🎲 dice first.</p>'; };
+  ['sdL', 'sdC', 'sdT', 'sdW'].forEach((id) => $(id).addEventListener('input', drawSheet));
+  $('sheet').onclick = () => { drawSheet(); $('sheetD').showModal(); };
+  const save = (blob, ext) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'abdg-strips-' + $('sdL').value + '-' + Date.now().toString(36) + '.' + ext; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  $('sheetD').addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (!b || !list.length) return; const x = b.dataset.x, sv = sheetSVG();
+    if (x === 'svg') return save(new Blob([sv], { type: 'image/svg+xml' }), 'svg');
+    if (x === 'json') return save(new Blob([JSON.stringify(list.slice(0, $('sdW').value === 'all' ? list.length : +$('sdW').value).map((it) => ({ family: it.fl, style: it.l, bw: it.bw, recipe: recipe(it.f, it.st, it.seed, it.ov) })), null, 1)], { type: 'application/json' }), 'json');
+    const im = new Image(), w = +sv.match(/width="(\d+)"/)[1], h = +sv.match(/height="(\d+)"/)[1];
+    im.onload = () => { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); c.toBlob((bl) => save(bl, x), x === 'jpg' ? 'image/jpeg' : 'image/png', 0.92); };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv); });
+  $('more').onclick = () => render(lastAct, true);
   $('reseed').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 999); $('seedO').textContent = $('seed').value; render(); };
   $('reset').onclick = () => { SL.forEach((s) => { val[s[0]] = s[3]; }); drawSliders(); render(); };
   $('size').oninput = () => { $('grid').style.setProperty('--w', $('size').value + 'px'); };
