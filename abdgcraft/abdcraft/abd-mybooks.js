@@ -100,18 +100,36 @@
     let it = await M.addBook(o); if (info.mat) it = await M.setMaterial(it.id, info.mat); if (info.gild) it = await M.setGilding(it.id, info.gild); return it; };
   // MANY books at once: loose files, a book ZIP, or a pack ZIP of book ZIPs (ZIPs inside ZIPs are opened); files are grouped by book name
   // (name.jpg, name.front.jpg, name.bump.png, name.json …); catalog.json, contact sheets and SVG previews are skipped. onStep(done, total, title)
-  M.importMany = async (input, onStep) => { const unzip = window.ABDG_packin && ABDG_packin.unzip; let F = [];
+  M.importMany = async (input, onStep) => { const unzip = window.ABDG_packin && ABDG_packin.unzip; let F = []; const SV = [], INFO = {};
     const take = async (name, blob) => { const base = name.split('/').pop(); if (/\.zip$/i.test(base)) { if (!unzip) throw new Error('ZIP reading needs shared/abdg-packin.js'); for (const z of await unzip(blob)) await take(z.name, new Blob([z.data])); return; }
-      if (/\.(jpe?g|png|webp|json)$/i.test(base) && !/^(catalog|recipes)\.json$|contact-sheet|\.lit\./i.test(base)) F.push(new File([blob], base)); };
+      if (/^(recipes|catalog)\.json$/i.test(base)) { try { const j = JSON.parse(await blob.text()); (j.items || j.books || []).forEach((x) => { const k = String(x.file || x.slug || '').replace(/\.svg$/i, '').toLowerCase(); if (k) INFO[k] = x; }); } catch (e) { /* not a list */ } return; }
+      if (/\.svg$/i.test(base) && !/\.lit\.svg$/i.test(base)) { SV.push({ name: base, text: await blob.text() }); return; }
+      if (/\.(jpe?g|png|webp|json)$/i.test(base) && !/contact-sheet/i.test(base)) F.push(new File([blob], base)); };
     for (const f of input) await take(f.name, f);
     const key = (n) => n.replace(/\.(back|spine|front|bump|texture|gloss|foil|normal|height)\.[a-z0-9]+$/i, '').replace(/\.[a-z0-9]+$/i, '').toLowerCase();
     const G = new Map(); F.forEach((f) => { const k = key(f.name); if (!G.has(k)) G.set(k, []); G.get(k).push(f); });
-    const groups = [...G.values()].filter((g) => g.some((f) => !/\.json$/i.test(f.name))), out = [];
-    for (let i = 0; i < groups.length; i++) { try { const it = await M.importBook(groups[i]); out.push(it); onStep && onStep(i + 1, groups.length, it.title); } catch (e) { onStep && onStep(i + 1, groups.length, 'skipped: ' + groups[i][0].name); } }
+    const groups = [...G.values()].filter((g) => g.some((f) => !/\.json$/i.test(f.name))), out = [], total = groups.length + SV.length;
+    for (let i = 0; i < SV.length; i++) { try { const it = await M.importSVG(SV[i].text, INFO[SV[i].name.replace(/\.svg$/i, '').toLowerCase()]); if (it) out.push(it); onStep && onStep(i + 1, total, it ? it.title : 'skipped: ' + SV[i].name); } catch (e) { onStep && onStep(i + 1, total, 'skipped: ' + SV[i].name); } }
+    for (let i = 0; i < groups.length; i++) { try { const it = await M.importBook(groups[i]); out.push(it); onStep && onStep(SV.length + i + 1, total, it.title); } catch (e) { onStep && onStep(SV.length + i + 1, total, 'skipped: ' + groups[i][0].name); } }
     return out; };
+  // OUR LAYERED BOOK SVG: <svg data-abdg-book data-title> with groups back / spine / front (the parts) and, if there, bump / texture /
+  // gloss / foil (the maps, over the whole wrap) — each an embedded <image>. info (from recipes.json): title, author, year, category, mm, mat, gild
+  M.importSVG = async (text, info) => { info = info || {}; const doc = new DOMParser().parseFromString(text, 'image/svg+xml'), sv = doc.documentElement; if (!sv || sv.nodeName !== 'svg') return null;
+    const img = async (id) => { const g = doc.getElementById(id), im = g && (g.nodeName === 'image' ? g : g.querySelector('image')); const h = im && (im.getAttribute('href') || im.getAttribute('xlink:href')); return h ? load(h) : null; };
+    const parts = {}; for (const k of ['back', 'spine', 'front']) { const m = await img(k); if (m) parts[k] = m; } if (!Object.keys(parts).length) return null;
+    const maps = {}; for (const k of ['bump', 'texture', 'gloss', 'foil']) { const m = await img(k); if (m) maps[k] = m; }
+    const md = sv.querySelector('metadata'); let meta = {}; if (md) { try { meta = JSON.parse(md.textContent); } catch (e) { /* not ours */ } } info = Object.assign({}, meta, info);
+    let it = await M.addBook({ parts, maps, title: info.title || sv.getAttribute('data-title') || '', mm: info.mm || null });
+    if (info.mat) it = await M.setMaterial(it.id, info.mat); if (info.gild) it = await M.setGilding(it.id, info.gild);
+    const extra = {}; ['author', 'year', 'category', 'source'].forEach((k) => { if (info[k] != null) extra[k] = info[k]; }); if (Object.keys(extra).length) it = await M.setInfo(it.id, extra); return it; };
+  M.bookSVG = (it) => { const W = it.wrap.w, H = it.wrap.h, xs = [0, it.cuts[0] * W, it.cuts[1] * W, W], P = ['back', 'spine', 'front'], r = (v) => Math.round(v * 10) / 10, e = (t) => String(t || '').replace(/[&<"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '"': '&quot;' })[c]);
+    const parts = P.map((k, i) => (it.parts[k] ? `<g id="${k}"><image href="${it.parts[k].src}" x="${r(xs[i])}" y="0" width="${r(xs[i + 1] - xs[i])}" height="${H}" preserveAspectRatio="none"/></g>` : '')).join('');
+    const maps = ['bump', 'texture', 'gloss', 'foil'].map((k) => (it.maps[k] ? `<g id="${k}" display="none"><image href="${it.maps[k].src}" width="${W}" height="${H}" preserveAspectRatio="none"/></g>` : '')).join('');
+    const mm = it.mm || [], info = { format: 'abdg-book', version: 1, title: it.title, author: it.author, year: it.year, category: it.category, mm: it.mm, cuts: it.cuts, mat: it.mat || 0, gild: it.gild || 'photo' };
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"${mm[0] ? ` width="${mm[0] * 2 + mm[2]}mm" height="${mm[1]}mm"` : ''} data-abdg-book="${e(it.id)}" data-title="${e(it.title)}"><title>${e(it.title)}</title>${parts}${maps}<metadata>${JSON.stringify(info).replace(/</g, '\\u003c')}</metadata></svg>`; };
   M.exportBook = async (id) => { const it = await get(id), b64 = (u) => Uint8Array.from(atob(u.split(',')[1]), (c) => c.charCodeAt(0)), nm = (it.title || 'book').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'book';
     const files = [{ name: nm + '.jpg', data: b64(it.wrap.src) }, { name: nm + '.json', data: JSON.stringify({ format: 'abdg-book', version: 1, title: it.title, mm: it.mm, cuts: it.cuts, mat: it.mat || 0, gild: it.gild || 'photo' }, null, 1) }];
-    for (const k of ['bump', 'texture', 'gloss', 'foil']) if (it.maps[k]) files.push({ name: `${nm}.${k}.png`, data: b64(it.maps[k].src) }); files.push({ name: nm + '.lit.svg', data: M.litSVG(it) }); return { name: nm, files }; };
+    for (const k of ['bump', 'texture', 'gloss', 'foil']) if (it.maps[k]) files.push({ name: `${nm}.${k}.png`, data: b64(it.maps[k].src) }); files.push({ name: nm + '.svg', data: M.bookSVG(it) }); files.push({ name: nm + '.lit.svg', data: M.litSVG(it) }); return { name: nm, files }; };
   // the book drawn flat with its layers lit (SVG filters: the bump map as a lit surface, gloss and foil as shine); o: { light (deg), depth 0–100, shine 0–100 }
   M.litSVG = (it, o) => { o = o || {}; const W = it.wrap.w, H = it.wrap.h, u = 'mbl' + it.id, a = (o.light == null ? 135 : o.light), dp = (o.depth == null ? 50 : o.depth) / 100, sh = (o.shine == null ? 50 : o.shine) / 100, m = it.maps || {}, fe = (k, r) => `<feImage href="${m[k].src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="${r}"/>`;
     const layers = [m.bump ? `${fe('bump', 'b')}<feColorMatrix in="b" type="luminanceToAlpha" result="ba"/><feDiffuseLighting in="ba" surfaceScale="${(dp * 6).toFixed(2)}" diffuseConstant="1.15" lighting-color="#fff" result="lit"><feDistantLight azimuth="${a}" elevation="52"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="lit" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="s1"/>` : '<feOffset in="SourceGraphic" result="s1"/>',

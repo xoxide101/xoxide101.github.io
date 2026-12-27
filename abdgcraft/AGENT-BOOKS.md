@@ -32,6 +32,11 @@ One book = the wrap laid flat (back | spine | front) + layer maps that line up w
 | `name.foil.png` | the SHAPE of the gilding/stamping (white = stamped); the gilding setting colours and lights it |
 | `name.json` | `{ "title", "mm": [w, h, thick], "cuts": [0.46, 0.54], "mat": 0–9, "gild": "photo|gold|silver|copper|blind" }` |
 
+Or one **layered book SVG** per book (best for packs): `<svg data-abdg-book="slug" data-title="…">` with groups
+`<g id="back">`, `<g id="spine">`, `<g id="front">` (each an embedded `<image>` placed side by side), and optionally `<g id="bump">`,
+`texture`, `gloss`, `foil` (each an `<image>` over the whole wrap), plus a `recipes.json` listing `{ file, title, author, year,
+category, mm, mat, gild }`. 💾 Export book writes this same SVG.
+
 Missing layers are made from the photo; the material makes the texture. In code:
 `ABD_mybooks.importBook(files)`, `.addBook({ wrap, cuts } | { parts })`, `.setMapFrom(id, 'foil', urlOrBlob)`,
 `.setMaterial(id, 3)`, `.setGilding(id, 'gold')`, `.exportBook(id)`. In the page: My books → 📥 Book files… (a ZIP works too).
