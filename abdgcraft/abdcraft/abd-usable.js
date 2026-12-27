@@ -20,8 +20,15 @@
   const ROOT = packBase();
   async function packIndex() { if (PACK.index) return PACK.index; try { const r = await fetch(ROOT + 'packs/procreate/index.json', { cache: 'no-store' }); PACK.index = r.ok ? await r.json() : { index: [] }; } catch (e) { PACK.index = { index: [] }; } return PACK.index; }
   async function packSet(f) { if (PACK.sets[f]) return PACK.sets[f]; const j = await (await fetch(ROOT + 'packs/procreate/' + f)).json(); PACK.sets[f] = j; cache = null; return j; }
+  // the pack look: Procreate's soft spray reads as blur here, so it is drawn crisper (dry skip if textured, else solid; airbrush as ink),
+  // and weight is kept moderate: lines (brushes, and stamps packed into a solid line) get a lower top size; picture stamps keep theirs.
+  // raw = true gives Procreate's settings as converted (for comparing)
+  function packSpec(b, o = {}) { const sp = Object.assign({}, b.s, b.d && o.tip !== false ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp; if (o.raw) return sp;
+    if (sp.deposit === 'spray') sp.deposit = sp.texture && sp.texture !== 'none' ? 'dryskip' : 'solid'; if (sp.medium === 'air') sp.medium = 'ink'; if (sp.art === 'softink') sp.art = 'inktaper';
+    if (!sp.stamp) sp.size = Math.min(+sp.size || 1, 1.2); else if ((sp.stamp.spacing || 1) < 1) sp.size = Math.min(+sp.size || 1, 0.9);
+    return sp; }
   function packed(out) {
-    Object.entries(PACK.sets).forEach(([f, j]) => (j.brushes || []).forEach((b, i) => { const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) { delete sp.stamp; }
+    Object.entries(PACK.sets).forEach(([f, j]) => (j.brushes || []).forEach((b, i) => { const sp = packSpec(b);
       let svg = ''; try { svg = window.ABD_strokes ? ABD_strokes.render([S_CURVE], sp, { seed: 3, gid: 'pk' + f.length + '_' + i + '_' }) : ''; } catch (e) { svg = ''; }
       const base = { grp: 'Procreate: ' + j.set, tip: 'From the Procreate bundle, set ' + j.set + (b.b ? ' (built-in tip ' + b.b.replace(/\.(jpg|png)$/i, '') + ')' : ''), info: { Set: j.set, Pressure: sp.pressure, Technique: sp.technique, Texture: sp.texture, Deposit: sp.deposit, Medium: sp.medium, Shape: b.d ? 'traced tip (vector)' : 'stroke shape ' + (sp.art || '') }, pack: { f, i, b, spec: sp, set: j.set } };
       out.push(Object.assign({ kind: 'brush', key: 'brush:pc:' + f + ':' + i, label: b.n, vb: [0, 0, 200, 120], svg }, base));
@@ -56,5 +63,5 @@
   }
   function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
   window.addEventListener('abd-brushlib', () => { cache = null; });
-  window.ABD_usable = { KINDS, items, esc, packIndex, packSet, get pack() { return PACK; } };
+  window.ABD_usable = { KINDS, items, esc, packIndex, packSet, packSpec, get pack() { return PACK; } };
 })();

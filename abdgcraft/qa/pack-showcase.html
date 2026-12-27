@@ -1,37 +1,69 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Brush pack showcase: one shape, 10 brushes, 10 stamps</title>
+<html lang="en"><head><meta charset="utf-8"><title>Brush and stamp tests: the Procreate pack</title>
 <link rel="stylesheet" href="../shared/abdg-theme.css">
 <style>
 body{margin:0;font:13px system-ui,sans-serif;background:#f4f1ea;color:#2b2620}
 header{background:#2b313b;color:#fff;padding:6px 10px;display:flex;gap:12px;align-items:center}
-main{padding:12px 16px} h2{font-size:15px;margin:16px 0 6px}
-.row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.cell{background:#fffdf8;border:1px solid #ddd5c6;border-radius:8px;padding:6px;text-align:center}
-.cell svg{width:100%;height:auto;display:block}.cell{position:relative}.cell .x{z-index:1;position:absolute;top:3px;right:3px;border:0;background:#0000;cursor:pointer;color:#a33;font-size:13px;opacity:.5}.cell .x:hover{opacity:1}
-.cell b{display:block;font-size:12px}
+main{padding:10px 16px} h2{font-size:15px;margin:14px 0 6px;display:flex;gap:10px;align-items:center}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:5px 0}.bar+.bar{border-top:1px solid #e3dccf}
+.bar label{white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw,170px),1fr));gap:10px}
+.cell{position:relative;background:#fffdf8;border:1px solid #ddd5c6;border-radius:8px;padding:6px;text-align:center}
+.cell svg{width:100%;height:auto;display:block}.cell b{display:block;font-size:12px}.cell i{font-size:11px;color:#7a6f60}
+.cell .x,.cell .f{z-index:1;position:absolute;top:3px;border:0;background:#0000;cursor:pointer;font-size:13px;opacity:.5}.cell .x{right:3px;color:#a33}.cell .f{left:3px}.cell .x:hover,.cell .f:hover{opacity:1}
 table.cmp{border-collapse:collapse;background:#fffdf8}table.cmp td,table.cmp th{border:1px solid #e3dccf;padding:2px;text-align:center;font-size:11px;font-weight:normal}
-table.cmp th{background:#efe9dd;max-width:90px}table.cmp svg{width:84px;height:84px;display:block}#cmpwrap{overflow:auto;max-height:80vh}.cell i{font-size:11px;color:#7a6f60}
-#bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+table.cmp th{background:#efe9dd;max-width:90px}table.cmp svg{width:84px;height:84px;display:block}#cmpwrap{overflow:auto;max-height:80vh}
+#focus{display:none;background:#fff8e6;border:2px solid #e8a33a;border-radius:10px;padding:8px;margin:8px 0}#focus.on{display:block}
+#focus .grid{--cw:150px}
+#sheetbox{position:fixed;inset:0;background:#000a;z-index:20;display:none;flex-direction:column;align-items:center;padding:14px;gap:8px}#sheetbox.on{display:flex}
+#sheetbox .tools{background:#fff;border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#sheetbox .paper{background:#fff;overflow:auto;max-width:96vw;max-height:84vh;border-radius:6px}#sheetbox .paper svg{display:block;width:min(92vw,1100px);height:auto}
+button.big{font-weight:600}
 </style></head><body>
-<header><span id="suite"></span><b>🎨 Brush pack showcase</b><span>one shape, drawn by 10 brushes and 10 stamps from the Procreate pack</span></header>
+<header><span id="suite"></span><b>🧪 Brush and stamp tests</b><span>the Procreate pack (and My brushes) on shapes and objects, side by side, as sheets</span></header>
 <main>
-<div id="bar">
-  <label title="The one shape every brush draws">Shape <select id="shape"><option value="heart">Heart</option><option value="circle">Circle</option><option value="star">Star</option><option value="leaf">Leaf</option><option value="wave">Wave line</option><optgroup label="Objects"></optgroup></select></label>
-  <label title="Ink colour">Ink <input type="color" id="ink" value="#1d1a17"></label>
-  <label title="Size: 0 = normal, left smaller, right bigger">Size <input type="range" id="size" min="-100" max="100" value="0"></label>
-  <button id="again" title="Pick another 10 brushes and 10 stamps">🎲 Pick others</button>
+<div class="bar">
+  <label title="Where the brushes come from: a random mix from across the pack, one set (every brush, page by page), or the ones kept in My brushes">From <select id="src"><option value="mix">🎲 Random mix</option><option value="set">One set…</option><option value="my">My brushes</option></select></label>
+  <label id="setl" style="display:none" title="The set to test">Set <select id="set"></select></label>
+  <label title="Brushes (lines), stamps (pictures repeated along the line), or both">Show <select id="kind"><option value="both">Brushes and stamps</option><option value="brush">Brushes only</option><option value="stamp">Stamps only</option></select></label>
+  <label title="How many of each kind on a page">How many <select id="count"><option>10</option><option>20</option><option>50</option><option value="9999">All</option></select></label>
+  <span id="pager"><button id="prev" title="The page before">‹</button> <span id="pg"></span> <button id="next" title="The next page">›</button></span>
+  <button id="again" title="Pick others (random mix)">🎲 Pick others</button>
   <span id="st">loading the pack…</span>
 </div>
-<h2>10 brushes</h2><div class="row" id="brushes"></div>
-<h2>10 stamps</h2><div class="row" id="stamps"></div>
-<h2>Compare: 10 objects × every brush and stamp above <label style="font-weight:normal;font-size:12px" title="Turn the table: objects across the top, or brushes across the top"><input type="checkbox" id="turn"> brushes across the top</label>
+<div class="bar">
+  <label title="The one shape every brush draws in the rows above">Shape <select id="shape"><option value="heart">Heart</option><option value="circle">Circle</option><option value="star">Star</option><option value="leaf">Leaf</option><option value="wave">Wave line</option><optgroup label="Objects"></optgroup></select></label>
+  <label title="Ink colour">Ink <input type="color" id="ink" value="#1d1a17"></label>
+  <label title="Size: 0 = normal, left smaller, right bigger">Size <input type="range" id="size" min="-100" max="100" value="0"></label>
+  <label title="Box size on screen">Boxes <input type="range" id="cw" min="110" max="320" value="170"></label>
+  <label title="Our pack look: Procreate’s soft spray drawn crisper and heavy lines lighter. Off = Procreate’s settings exactly as converted"><input type="checkbox" id="look" checked> Pack look (crisper, lighter)</label>
+  <label title="Leave out faint stamps (little ink), tiny specks, over-detailed pictures, very wide spacing and the ones taken off with ✕"><input type="checkbox" id="good" checked> Leave out faint ones</label>
+  <label title="Show the comparison table: every brush on 10 objects"><input type="checkbox" id="cmpon" checked> Comparison table</label>
+  <button class="big" id="sheet" title="One sheet (SVG) of what is shown: each brush and stamp drawing the shape, with names; then save it as SVG, PNG or JPG">📄 Make sheet</button>
+</div>
+<div id="focus"><h2 style="margin-top:0"><span id="fname"></span> <button id="fclose" title="Close this brush">✕ close</button> <button id="fsheet" title="A sheet of this one brush on every shape and object">📄 Sheet of this brush</button></h2>
+  <div id="finfo" style="font-size:12px;color:#7a6f60;margin-bottom:6px"></div><div class="grid" id="fgrid"></div></div>
+<section id="bsec"><h2 id="bh">Brushes</h2><div class="grid" id="brushes"></div></section>
+<section id="ssec"><h2 id="sh">Stamps</h2><div class="grid" id="stamps"></div></section>
+<section id="csec"><h2>Compare: 10 objects × the brushes and stamps above <label style="font-weight:normal;font-size:12px" title="Turn the table: objects across the top, or brushes across the top"><input type="checkbox" id="turn"> brushes across the top</label>
   <span id="hidn" style="font-weight:normal;font-size:12px"></span></h2>
-<div id="cmpwrap"><table class="cmp" id="cmp"></table></div>
+<div id="cmpwrap"><table class="cmp" id="cmp"></table></div></section>
 </main>
+<div id="sheetbox"><div class="tools"><b id="shtitle">Sheet</b>
+  <label title="Columns on the sheet">Columns <select id="shcols"><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select></label>
+  <label title="Names under each brush"><input type="checkbox" id="shnames" checked> Names</label>
+  <button id="shsvg" title="Save the sheet as an SVG file (vector: every mark stays sharp at any size)">Save SVG</button>
+  <button id="shpng" title="Save the sheet as a PNG picture, made from the SVG (2400 px wide)">Save PNG</button>
+  <button id="shjpg" title="Save the sheet as a JPG picture, made from the SVG (2400 px wide, white paper)">Save JPG</button>
+  <button id="shclose" title="Close the sheet">✕ Close</button></div>
+  <div class="paper" id="paper"></div></div>
 <script src="../abdcraft/abd-strokes.js?v=20261226-ab8"></script>
+<script src="../abdcraft/abd-brushlib.js?v=20261226-bl1"></script>
+<script src="../abdcraft/abd-usable.js?v=20261226-u6"></script>
 <script src="../shared/abdg-suite.js"></script>
 <script>
-const S = ABD_strokes, $ = (id) => document.getElementById(id), PB = '../abdcraft/packs/procreate/';
+const S = ABD_strokes, U = ABD_usable, $ = (id) => document.getElementById(id), PB = '../abdcraft/packs/procreate/';
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SHAPES = {
   heart: 'M100 172 C40 128 18 98 18 68 C18 42 38 24 62 24 C80 24 93 34 100 50 C107 34 120 24 138 24 C162 24 182 42 182 68 C182 98 160 128 100 172 Z',
   circle: 'M100 22 A78 78 0 1 1 99.9 22 Z',
@@ -53,55 +85,132 @@ const OBJ = {
   key: ['Key', 'M60 70 A30 30 0 1 0 60.1 70 M60 82 A12 12 0 1 0 60.1 82 M88 100 L176 100 L176 122 M150 100 L150 116 M126 100 L126 112']
 };
 Object.entries(OBJ).forEach(([k, v]) => { SHAPES[k] = v[1]; });
-// left off the list: fuzzy (spray or air paint), tiny speck stamps, and pictures too detailed to read small; ✕ on a box hides more (kept in this browser)
+const SHAPE_NAMES = { heart: 'Heart', circle: 'Circle', star: 'Star', leaf: 'Leaf', wave: 'Wave line' }; Object.entries(OBJ).forEach(([k, v]) => { SHAPE_NAMES[k] = v[0]; });
+
+// left off: faint stamps (little ink), tiny specks, over-detailed pictures, very wide spacing, and the ones taken off with ✕ (kept in this browser)
 const HIDE = new Set(JSON.parse(localStorage.getItem('abd-pack-hide') || '[]').concat(['Tattoo|Heavy Stipple #4', 'Berries|Cowberry', 'Traditional Tattoo Brushes EP|Dot Shader', 'Mini Tattoos|60', 'Stamp ElenBushe|Lips 11-1', 'Geometric Stamps|6', 'Berries|Currant', 'Snake Stamps|3']));
-const okBrush = (J, b) => !HIDE.has(J.set + '|' + b.n) && !/cowberr|stencil/i.test(b.n + ' ' + J.set);
-// ink a stamp lays down: its tip drawn at 48 px, share of the square covered (thin wispy tips read faint)
 const inkC = document.createElement('canvas'); inkC.width = inkC.height = 48; const inkG = inkC.getContext('2d', { willReadFrequently: true });
 function inkOf(d) { inkG.setTransform(1, 0, 0, 1, 0, 0); inkG.clearRect(0, 0, 48, 48); inkG.setTransform(44, 0, 0, 44, 24, 24); try { inkG.fill(new Path2D(d), 'evenodd'); } catch (e) { return 0; }
   const px = inkG.getImageData(0, 0, 48, 48).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 100) n++; return n / (48 * 48); }
-const okStamp = (J, b) => okBrush(J, b) && b.d.length >= 2500 && b.d.length <= 20000 && (b.s.stamp.spacing || 1) <= 2.5 && inkOf(b.d) >= 0.16;
-// the sets to draw from: brushes = pens, inks, paints; stamps = picture sets
+const isStamp = (b) => !!(b.d && b.s.stamp);
+const okBrush = (set, b) => !$('good').checked || (!HIDE.has(set + '|' + b.n) && !/cowberr|stencil/i.test(b.n + ' ' + set));
+const okStamp = (set, b) => okBrush(set, b) && (!$('good').checked || (b.d.length >= 2500 && b.d.length <= 20000 && (b.s.stamp.spacing || 1) <= 2.5 && inkOf(b.d) >= 0.16));
+const ok = (p) => (isStamp(p.b) ? okStamp(p.set, p.b) : okBrush(p.set, p.b));
+
 const BR = /pen|ink|charcoal|pencil|water|marker|paint|gouache|oil|sketch|chalk|calligra|brush/i, ST = /stamp|botanical|butterfl|berr|flower|floral|leaf|leaves|christmas|tattoo|star|heart|feather|cloud|snow/i;
-let IX = null, sets = {}, pick = { b: [], s: [] }, seed = 1;
+let IX = null, pick = { b: [], s: [] }, seed = 1, page = 0, total = 0, focus = null;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-async function set(f) { return sets[f] || (sets[f] = await (await fetch(PB + f)).json()); }
+const N = () => +$('count').value;
 async function choose() {
-  $('st').textContent = 'picking…'; const shuf = (a) => a.map((x) => [rnd(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
-  const bs = shuf(IX.index.filter((x) => BR.test(x.name) && !ST.test(x.name))), ss = shuf(IX.index.filter((x) => ST.test(x.name) && x.stamps > 0));
-  pick = { b: [], s: [] };
-  for (const x of bs) { if (pick.b.length >= 10) break; const J = await set(x.f), L = J.brushes.filter((b) => !(b.d && b.s.stamp) && okBrush(J, b)); if (L.length) pick.b.push({ set: J.set, b: L[Math.floor(rnd() * L.length)] }); }
-  for (const x of ss) { if (pick.s.length >= 10) break; const J = await set(x.f), L = J.brushes.filter((b) => b.d && b.s.stamp && okStamp(J, b)); if (L.length) pick.s.push({ set: J.set, b: L[Math.floor(rnd() * L.length)] }); }
+  $('st').textContent = 'picking…'; const src = $('src').value, n = N();
+  $('setl').style.display = src === 'set' ? '' : 'none'; $('again').style.display = src === 'mix' ? '' : 'none';
+  pick = { b: [], s: [] }; total = 0;
+  if (src === 'mix') {
+    const shuf = (a) => a.map((x) => [rnd(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+    const bs = shuf(IX.index.filter((x) => BR.test(x.name) && !ST.test(x.name))), ss = shuf(IX.index.filter((x) => ST.test(x.name) && x.stamps > 0));
+    // round after round: one from each set per round, so a few big sets can’t fill the page
+    for (let round = 0; round < 6 && pick.b.length < Math.min(n, 60); round++) for (const x of bs) { if (pick.b.length >= Math.min(n, 60)) break; const J = await U.packSet(x.f), L = J.brushes.map((b, i) => ({ set: J.set, f: x.f, i, b })).filter((p) => !isStamp(p.b) && ok(p) && !pick.b.some((q) => q.f === p.f && q.i === p.i)); if (L.length) pick.b.push(L[Math.floor(rnd() * L.length)]); }
+    for (let round = 0; round < 6 && pick.s.length < Math.min(n, 60); round++) for (const x of ss) { if (pick.s.length >= Math.min(n, 60)) break; const J = await U.packSet(x.f), L = J.brushes.map((b, i) => ({ set: J.set, f: x.f, i, b })).filter((p) => isStamp(p.b) && ok(p) && !pick.s.some((q) => q.f === p.f && q.i === p.i)); if (L.length) pick.s.push(L[Math.floor(rnd() * L.length)]); }
+  } else {
+    let L = [];
+    if (src === 'set') { const f = $('set').value, J = await U.packSet(f); L = J.brushes.map((b, i) => ({ set: J.set, f, i, b })); }
+    else L = ABD_brushlib.list().map((x) => ({ set: x.set || 'My brushes', f: 'my', i: x.id, b: { n: x.name, s: x.spec || {}, d: x.tipD || (x.tip && x.tip.d) || null, t: x.thumb } }));
+    L = L.filter(ok); const bl = L.filter((p) => !isStamp(p.b)), sl = L.filter((p) => isStamp(p.b));
+    total = Math.max(bl.length, sl.length); const pages = Math.max(1, Math.ceil(total / n)); page = Math.min(page, pages - 1);
+    pick.b = bl.slice(page * n, page * n + n); pick.s = sl.slice(page * n, page * n + n);
+    $('pg').textContent = `page ${page + 1} of ${pages}`;
+  }
+  $('pager').style.display = src === 'mix' || total <= n ? 'none' : '';
   draw();
 }
-// Procreate's soft spray settings read as blur here: draw them crisper (dry skip if textured, else solid), airbrush as ink
-function spec(b) { const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp;
-  if (sp.deposit === 'spray') sp.deposit = sp.texture && sp.texture !== 'none' ? 'dryskip' : 'solid'; if (sp.medium === 'air') sp.medium = 'ink'; if (sp.art === 'softink') sp.art = 'inktaper';
-  // weight: not so thick. Lines (brushes, and stamps packed into a solid line) get a lower top size; picture stamps keep theirs
-  if (!sp.stamp) sp.size = Math.min(+sp.size || 1, 1.2); else if ((sp.stamp.spacing || 1) < 1) sp.size = Math.min(+sp.size || 1, 0.9);
-  return sp; }
-function art(p, shp, px) {
+function spec(b) { return U.packSpec(b, { raw: !$('look').checked }); }
+function art(b, shp) {
   const body = `<path d="${SHAPES[shp]}" fill="none" stroke="#000"/>`;
-  try { return S.over(body, [0, 0, 200, 200], spec(p.b), { bare: true, ink: $('ink').value, size: Math.pow(2, +$('size').value / 50) }); } catch (e) { return ''; } }
-function cell(p, i) {
-  const body = `<path d="${SHAPES[$('shape').value]}" fill="none" stroke="#000"/>`; let art;
-  try { art = S.over(body, [0, 0, 200, 200], spec(p.b), { bare: true, ink: $('ink').value, size: Math.pow(2, +$('size').value / 50) }); } catch (e) { art = `<text x="100" y="100" text-anchor="middle" font-size="10">${e.message}</text>`; }
-  return `<div class="cell" title="${p.set} › ${p.b.n}"><button class="x" data-k="${p.set}|${p.b.n}" title="Take this one off the list (kept in this browser) and pick another">✕</button><svg viewBox="0 0 200 200">${art}</svg><b>${p.b.n}</b><i>${p.set}</i></div>`;
+  try { return S.over(body, [0, 0, 200, 200], spec(b), { bare: true, ink: $('ink').value, size: Math.pow(2, +$('size').value / 50) }); } catch (e) { return `<text x="100" y="100" text-anchor="middle" font-size="10">${esc(e.message)}</text>`; } }
+const pid = (p) => p.f + ':' + p.i;
+function cell(p) {
+  return `<div class="cell" title="${esc(p.set)} › ${esc(p.b.n)}"><button class="f" data-p="${esc(pid(p))}" title="Test this one on its own: every shape and object">🔍</button>${p.f === 'my' ? '' : `<button class="x" data-k="${esc(p.set + '|' + p.b.n)}" title="Take this one off the list (kept in this browser)">✕</button>`}<svg viewBox="0 0 200 200">${art(p.b, $('shape').value)}</svg><b>${esc(p.b.n)}</b><i>${esc(p.set)}</i></div>`;
 }
 function compare() {
-  const all = pick.b.concat(pick.s), ob = Object.keys(OBJ), nm = (p) => `<th title="${p.set}">${p.b.n}<br><i>${p.set}</i></th>`, sv = (p, o) => `<td><svg viewBox="0 0 200 200">${art(p, o)}</svg></td>`;
+  $('csec').style.display = $('cmpon').checked ? '' : 'none'; if (!$('cmpon').checked) return;
+  const all = rows().slice(0, 40), ob = Object.keys(OBJ), nm = (p) => `<th title="${esc(p.set)}">${esc(p.b.n)}<br><i>${esc(p.set)}</i></th>`, sv = (p, o) => `<td><svg viewBox="0 0 200 200">${art(p.b, o)}</svg></td>`;
   $('cmp').innerHTML = $('turn').checked
     ? `<tr><th></th>${all.map(nm).join('')}</tr>` + ob.map((o) => `<tr><th>${OBJ[o][0]}</th>${all.map((p) => sv(p, o)).join('')}</tr>`).join('')
     : `<tr><th></th>${ob.map((o) => `<th>${OBJ[o][0]}</th>`).join('')}</tr>` + all.map((p) => `<tr>${nm(p)}${ob.map((o) => sv(p, o)).join('')}</tr>`).join('');
-  $('hidn').innerHTML = HIDE.size ? ` · ${HIDE.size} taken off <button id="unhide" title="Put every brush you took off back on the list">show them again</button>` : '';
+  const hidden = HIDE.size - 8; $('hidn').innerHTML = (rows().length > 40 ? ' · the first 40 shown' : '') + (hidden > 0 ? ` · ${hidden} taken off <button id="unhide" title="Put every brush you took off back on the list">show them again</button>` : '');
   const u = $('unhide'); if (u) u.onclick = () => { localStorage.removeItem('abd-pack-hide'); location.reload(); };
 }
-document.addEventListener('click', async (e) => { const x = e.target.closest('.x'); if (!x) return; HIDE.add(x.dataset.k); localStorage.setItem('abd-pack-hide', JSON.stringify([...HIDE])); await choose(); });
-$('turn').addEventListener('change', compare);
-function draw() { $('brushes').innerHTML = pick.b.map(cell).join(''); $('stamps').innerHTML = pick.s.map(cell).join(''); compare(); $('st').textContent = `${pick.b.length} brushes, ${pick.s.length} stamps`; }
-['shape', 'ink', 'size'].forEach((id) => $(id).addEventListener('input', draw));
+const kind = () => $('kind').value;
+const rows = () => (kind() !== 'stamp' ? pick.b : []).concat(kind() !== 'brush' ? pick.s : []);
+function draw() {
+  document.body.style.setProperty('--cw', $('cw').value + 'px');
+  $('bsec').style.display = kind() === 'stamp' ? 'none' : ''; $('ssec').style.display = kind() === 'brush' ? 'none' : '';
+  $('bh').textContent = `Brushes (${pick.b.length})`; $('sh').textContent = `Stamps (${pick.s.length})`;
+  $('brushes').innerHTML = pick.b.map(cell).join('') || '<i>none here</i>'; $('stamps').innerHTML = pick.s.map(cell).join('') || '<i>none here</i>';
+  compare(); drawFocus(); $('st').textContent = `${pick.b.length} brushes, ${pick.s.length} stamps` + (total ? ` (of ${total} per kind in this ${$('src').value === 'my' ? 'list' : 'set'})` : '');
+}
+// one brush on its own: every shape and object
+function drawFocus() {
+  $('focus').classList.toggle('on', !!focus); if (!focus) return; const b = focus.b, sp = spec(b);
+  $('fname').textContent = `🔍 ${b.n} · ${focus.set}`;
+  $('finfo').textContent = `${isStamp(b) ? 'Stamp (a picture repeated along the line)' : 'Brush (a line)'} · pressure ${sp.pressure || '–'} · deposit ${sp.deposit || '–'} · texture ${sp.texture || '–'} · medium ${sp.medium || '–'} · size ${(+sp.size || 1).toFixed(2)}` + (sp.stamp ? ` · spacing ${(+sp.stamp.spacing || 1).toFixed(2)}` : '') + ($('look').checked ? ' (pack look)' : ' (Procreate’s settings)');
+  $('fgrid').innerHTML = Object.keys(SHAPES).map((k) => `<div class="cell"><svg viewBox="0 0 200 200">${art(b, k)}</svg><i>${SHAPE_NAMES[k]}</i></div>`).join('')
+    + (b.t ? `<div class="cell"><img src="${b.t}" alt="" style="width:100%;background:#222;border-radius:6px"><i>Procreate’s own preview</i></div>` : '');
+}
+async function focusOn(id) {
+  const [f, i] = [id.slice(0, id.lastIndexOf(':')), id.slice(id.lastIndexOf(':') + 1)];
+  let p = rows().find((q) => pid(q) === id);
+  if (!p && f !== 'my') { const J = await U.packSet(f); p = { set: J.set, f, i: +i, b: J.brushes[+i] }; }
+  if (p && p.b) { focus = p; drawFocus(); $('focus').scrollIntoView({ behavior: 'smooth' }); }
+}
+document.addEventListener('click', async (e) => {
+  const x = e.target.closest('.x'); if (x) { HIDE.add(x.dataset.k); localStorage.setItem('abd-pack-hide', JSON.stringify([...HIDE])); await choose(); return; }
+  const f = e.target.closest('.f'); if (f) focusOn(f.dataset.p);
+});
+$('fclose').onclick = () => { focus = null; drawFocus(); };
+
+// ── sheets: one SVG of what is shown (like the picture sheets), saved as SVG, PNG or JPG ──
+let sheetItems = null, sheetTitle = '';
+function sheetSVG() {
+  const cols = +$('shcols').value, names = $('shnames').checked, W = 220, H = names ? 250 : 220, pad = 24, head = 54, list = sheetItems;
+  const rowsN = Math.ceil(list.length / cols), w = pad * 2 + cols * W, h = head + pad + rowsN * H;
+  let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/>`
+    + `<text x="${pad}" y="34" font-family="Georgia,serif" font-size="22" fill="#2b2620">${esc(sheetTitle)}</text>`
+    + `<text x="${w - pad}" y="34" text-anchor="end" font-family="system-ui,sans-serif" font-size="11" fill="#8a7f70">${list.length} · ${new Date().toISOString().slice(0, 10)}</text>`;
+  list.forEach((it, k) => {
+    const x = pad + (k % cols) * W, y = head + Math.floor(k / cols) * H;
+    out += `<g id="cell${k + 1}"><rect x="${x + 4}" y="${y + 4}" width="${W - 8}" height="${H - 8}" rx="8" fill="none" stroke="#e3dccf"/>`
+      + `<svg x="${x + 10}" y="${y + 8}" width="${W - 20}" height="${W - 20}" viewBox="0 0 200 200">${it.svg}</svg>`
+      + (names ? `<text x="${x + W / 2}" y="${y + W + 4}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="600" fill="#2b2620">${esc(it.a)}</text><text x="${x + W / 2}" y="${y + W + 19}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#8a7f70">${esc(it.b)}</text>` : '') + '</g>';
+  });
+  return out + '</svg>';
+}
+function openSheet(items, title) { sheetItems = items; sheetTitle = title; $('shtitle').textContent = title; $('paper').innerHTML = sheetSVG(); $('sheetbox').classList.add('on'); }
+['shcols', 'shnames'].forEach((id) => $(id).addEventListener('change', () => { $('paper').innerHTML = sheetSVG(); }));
+$('sheet').onclick = () => { const shp = $('shape').value; openSheet(rows().map((p) => ({ svg: art(p.b, shp), a: p.b.n, b: p.set })), `Brushes and stamps · ${SHAPE_NAMES[shp]}` + ($('src').value === 'set' ? ` · ${pick.b[0]?.set || pick.s[0]?.set || ''}` : '')); };
+$('fsheet').onclick = () => { if (focus) openSheet(Object.keys(SHAPES).map((k) => ({ svg: art(focus.b, k), a: SHAPE_NAMES[k], b: '' })), `${focus.b.n} · ${focus.set}`); };
+$('shclose').onclick = () => $('sheetbox').classList.remove('on');
+const fname = () => (sheetTitle.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'brush-sheet');
+function save(blob, ext) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname() + '.' + ext; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+$('shsvg').onclick = () => save(new Blob([sheetSVG()], { type: 'image/svg+xml' }), 'svg');
+function raster(type, ext) { const svg = sheetSVG(), m = svg.match(/viewBox="0 0 (\d+) (\d+)"/), W = 2400, H = Math.round(W * m[2] / m[1]), img = new Image();
+  img.onload = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H); c.toBlob((b) => save(b, ext), type, 0.92); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+$('shpng').onclick = () => raster('image/png', 'png'); $('shjpg').onclick = () => raster('image/jpeg', 'jpg');
+
+['shape', 'ink', 'size', 'cw', 'look', 'turn', 'cmpon', 'kind'].forEach((id) => $(id).addEventListener('input', draw));
+$('src').addEventListener('change', () => { $('good').checked = $('src').value === 'mix'; });   // a whole set or My brushes: show everything; the random mix leaves faint ones out
+['src', 'set', 'count', 'good'].forEach((id) => $(id).addEventListener('change', () => { page = 0; choose(); }));
+$('prev').onclick = () => { if (page > 0) { page--; choose(); } }; $('next').onclick = () => { page++; choose(); };
 $('again').onclick = () => { seed = (Date.now() % 100000) + 1; choose(); };
 document.querySelector('#shape optgroup').innerHTML = Object.entries(OBJ).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
-fetch(PB + 'index.json').then((r) => r.ok ? r.json() : Promise.reject(new Error('the brush pack is on the servers only'))).then((ix) => { IX = ix; choose(); }).catch((e) => { $('st').textContent = e.message; });
+fetch(PB + 'index.json').then((r) => r.ok ? r.json() : Promise.reject(new Error('the brush pack is on the servers only'))).then(async (ix) => {
+  IX = ix; $('set').innerHTML = ix.index.map((x) => `<option value="${x.f}">${esc(x.name)} (${x.n})</option>`).join('');
+  const q = new URLSearchParams(location.search);
+  if (q.get('set') || q.get('b')) $('good').checked = false;
+  if (q.get('set')) { $('src').value = 'set'; $('set').value = q.get('set'); $('count').value = '50'; }
+  if (q.get('b')) { const f = q.get('b').replace(/:\d+$/, ''); $('src').value = 'set'; $('set').value = f; }
+  await choose(); if (q.get('b')) focusOn(q.get('b'));
+}).catch((e) => { $('st').textContent = e.message; });
 </script>
 </body></html>

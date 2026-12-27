@@ -88,7 +88,7 @@
 <script src="abd-strokes.js?v=20261226-ab8"></script>
 <script src="abd-procreate.js?v=20261226-pc8"></script>
 <script src="abd-brushlib.js?v=20261226-bl1"></script>
-<script src="abd-usable.js?v=20261226-u5"></script>
+<script src="abd-usable.js?v=20261226-u6"></script>
 <script src="abd-repo.js?v=20261226-r3"></script>
 <script src="abd-artclip.js?v=20261226-c2"></script>
 <script>
@@ -131,9 +131,9 @@
       if (need.length) { $('cnt').textContent = `opening ${need.length} brush sets that match…`; Promise.all(need.map((x) => ABD_usable.packSet(x.f).catch(() => null))).then(() => show()); return; } }
     if (isU) { const k = ukind || kv, L = uItems().filter((x) => x.kind === k && (!ugrp || x.grp === ugrp) && uHit(x)); shown = []; $('ms').textContent = `query ${(performance.now() - t0).toFixed(1)} ms`;
       const PS = ugrp.startsWith('Procreate: ') && packIdx().find((x) => 'Procreate: ' + x.name === ugrp);
-      const bar = PS ? `<div class="empty" style="padding:4px 2px;display:flex;gap:8px;align-items:center"><b>${esc(PS.name)}</b> · ${PS.n} brushes, ${PS.stamps} picture stamps <button id="addset" title="Keep every brush of this set in My brushes (this browser): they then appear in the editor’s Lines over list">＋ Add the whole set to My brushes</button></div>` : '';
+      const bar = PS ? `<div class="empty" style="padding:4px 2px;display:flex;gap:8px;align-items:center"><b>${esc(PS.name)}</b> · ${PS.n} brushes, ${PS.stamps} picture stamps <a href="../qa/pack-showcase.html?set=${encodeURIComponent(PS.f)}" target="_blank" title="Open the brush test page with every brush and stamp of this set, page by page, with the comparison table"><button>🧪 Test this set</button></a> <button id="addset" title="Keep every brush of this set in My brushes (this browser): they then appear in the editor’s Lines over list">＋ Add the whole set to My brushes</button></div>` : '';
       $('cnt').textContent = `${L.length} shown`; $('grid').innerHTML = bar + (L.length ? L.map(uTile).join('') : '<div class="empty">Nothing of this kind matches.</div>');
-      const ab = $('addset'); if (ab) ab.onclick = async () => { const J = ABD_usable.pack.sets[PS.f]; ab.disabled = true; ab.textContent = 'Adding…'; const n = await ABD_brushlib.add(J.brushes.map((b) => ({ set: J.set, name: b.n, spec: b.s, tip: b.d ? { d: b.d } : null, thumb: b.t }))); ab.textContent = `✓ ${n} in My brushes`; };
+      const ab = $('addset'); if (ab) ab.onclick = async () => { const J = ABD_usable.pack.sets[PS.f]; ab.disabled = true; ab.textContent = 'Adding…'; const n = await ABD_brushlib.add(J.brushes.map((b) => ({ set: J.set, name: b.n, spec: ABD_usable.packSpec(b, { tip: false }), tip: b.d ? { d: b.d } : null, thumb: b.t }))); ab.textContent = `✓ ${n} in My brushes`; };
       return; }
     const o = { grp, kind: kv, fav: $('favs').checked, tag: $('tagsel').value, limit: 3000 };
     const r = $('q').value.trim() || !grp ? db.search($('q').value, o) : db.inGroup(grp, o);
@@ -152,9 +152,10 @@
       ${Object.entries(x.info || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
       ${x.kind === 'brush' ? '<p style="color:var(--dim);font-size:12px">Use it: the editor’s Finish › Lines over list (pens and My brushes), or the Stroke lab.</p>' : x.kind === 'segment' || x.kind === 'corner' ? '<p style="color:var(--dim);font-size:12px">Use it: Borders (ABDCraft) for strips and corners; Shape maker › Divider for line dividers.</p>' : ''}
       ${x.pack && x.pack.b.t ? `<p style="margin:6px 0 2px;color:var(--dim);font-size:12px">Procreate’s own preview:</p><img src="${x.pack.b.t}" alt="" style="width:100%;background:#222;border-radius:6px">` : ''}
+      ${x.pack ? `<div class="row"><a href="../qa/pack-showcase.html?b=${encodeURIComponent(x.pack.f + ':' + x.pack.i)}" target="_blank" title="Open the brush test page with this brush: every shape and object, sizes, ink, Procreate’s settings against ours"><button>🧪 Test this brush</button></a></div>` : ''}
       ${x.pack ? `<div class="row"><button id="uadd" title="Keep this brush in My brushes (this browser): it then appears in the editor’s Lines over list">＋ Add to My brushes</button></div>` : ''}
       ${x.key.startsWith('brush:my_') || x.key.startsWith('stamp:my_') ? `<div class="row"><button id="udel" title="Take this brush out of My brushes (this browser)">− Remove from My brushes</button></div>` : ''}`;
-    const add = $('uadd'); if (add) add.onclick = async () => { const P = x.pack; await ABD_brushlib.add([{ set: P.set, name: P.b.n, spec: P.b.s, tip: P.b.d ? { d: P.b.d } : null, thumb: P.b.t }]); add.textContent = '✓ In My brushes'; add.disabled = true; };
+    const add = $('uadd'); if (add) add.onclick = async () => { const P = x.pack; await ABD_brushlib.add([{ set: P.set, name: P.b.n, spec: ABD_usable.packSpec(P.b, { tip: false }), tip: P.b.d ? { d: P.b.d } : null, thumb: P.b.t }]); add.textContent = '✓ In My brushes'; add.disabled = true; };
     const del = $('udel'); if (del) del.onclick = async () => { await ABD_brushlib.remove(key.replace(/^(brush|stamp):my_/, '')); groups(); show(); $('side').innerHTML = ''; };
   }
   function side(key) {

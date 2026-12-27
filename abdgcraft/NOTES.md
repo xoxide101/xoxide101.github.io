@@ -718,3 +718,5 @@ Fixed by this run: blank shading paths on small paw prints in the drawing style;
 - An opened Procreate set has **＋ Add the whole set to My brushes**.
 - Brush tests page: **🎨 From the Procreate pack**, then Set and Brush.
 - Safety signs (ISO 7010) stay flat in every look (no light, gloss or photo sheen).
+- **Brush and stamp tests** (qa/pack-showcase.html): from a random mix, one set (page by page, 10/20/50/all) or My brushes; brushes, stamps or both; 15 shapes and objects; 🔍 one brush on every shape with its settings; ✕ takes one off; comparison table (turnable); **📄 Make sheet** like the picture sheets (SVG, PNG, JPG). "Pack look" on/off compares our crisper, lighter look with Procreate's settings.
+- Pack look shared in ABD_usable.packSpec (library tiles, My brushes, tests). Library: 🧪 Test this set / 🧪 Test this brush.
