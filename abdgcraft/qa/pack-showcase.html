@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Brush pack showcase: one shape, 10 brushes, 10 stamps</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css">
+<style>
+body{margin:0;font:13px system-ui,sans-serif;background:#f4f1ea;color:#2b2620}
+header{background:#2b313b;color:#fff;padding:6px 10px;display:flex;gap:12px;align-items:center}
+main{padding:12px 16px} h2{font-size:15px;margin:16px 0 6px}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.cell{background:#fffdf8;border:1px solid #ddd5c6;border-radius:8px;padding:6px;text-align:center}
+.cell svg{width:100%;height:auto;display:block}.cell b{display:block;font-size:12px}.cell i{font-size:11px;color:#7a6f60}
+#bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+</style></head><body>
+<header><span id="suite"></span><b>🎨 Brush pack showcase</b><span>one shape, drawn by 10 brushes and 10 stamps from the Procreate pack</span></header>
+<main>
+<div id="bar">
+  <label title="The one shape every brush draws">Shape <select id="shape"><option value="heart">Heart</option><option value="circle">Circle</option><option value="star">Star</option><option value="leaf">Leaf</option><option value="wave">Wave line</option></select></label>
+  <label title="Ink colour">Ink <input type="color" id="ink" value="#1d1a17"></label>
+  <label title="Size: 0 = normal, left smaller, right bigger">Size <input type="range" id="size" min="-100" max="100" value="0"></label>
+  <button id="again" title="Pick another 10 brushes and 10 stamps">🎲 Pick others</button>
+  <span id="st">loading the pack…</span>
+</div>
+<h2>10 brushes</h2><div class="row" id="brushes"></div>
+<h2>10 stamps</h2><div class="row" id="stamps"></div>
+</main>
+<script src="../abdcraft/abd-strokes.js?v=20261226-ab8"></script>
+<script src="../shared/abdg-suite.js"></script>
+<script>
+const S = ABD_strokes, $ = (id) => document.getElementById(id), PB = '../abdcraft/packs/procreate/';
+const SHAPES = {
+  heart: 'M100 172 C40 128 18 98 18 68 C18 42 38 24 62 24 C80 24 93 34 100 50 C107 34 120 24 138 24 C162 24 182 42 182 68 C182 98 160 128 100 172 Z',
+  circle: 'M100 22 A78 78 0 1 1 99.9 22 Z',
+  star: 'M100 18 L121 76 L182 78 L134 116 L151 176 L100 141 L49 176 L66 116 L18 78 L79 76 Z',
+  leaf: 'M30 170 C40 90 90 30 172 26 C168 108 118 160 30 170 Z M30 170 L120 80',
+  wave: 'M14 100 C44 40 74 40 100 100 S156 160 186 100'
+};
+// the sets to draw from: brushes = pens, inks, paints; stamps = picture sets
+const BR = /pen|ink|charcoal|pencil|water|marker|paint|gouache|oil|sketch|chalk|calligra|brush/i, ST = /stamp|botanical|butterfl|berr|flower|floral|leaf|leaves|christmas|tattoo|star|heart|feather|cloud|snow/i;
+let IX = null, sets = {}, pick = { b: [], s: [] }, seed = 1;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+async function set(f) { return sets[f] || (sets[f] = await (await fetch(PB + f)).json()); }
+async function choose() {
+  $('st').textContent = 'picking…'; const shuf = (a) => a.map((x) => [rnd(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+  const bs = shuf(IX.index.filter((x) => BR.test(x.name) && !ST.test(x.name))), ss = shuf(IX.index.filter((x) => ST.test(x.name) && x.stamps > 0));
+  pick = { b: [], s: [] };
+  for (const x of bs) { if (pick.b.length >= 10) break; const J = await set(x.f), L = J.brushes.filter((b) => !(b.d && b.s.stamp)); if (L.length) pick.b.push({ set: J.set, b: L[Math.floor(rnd() * L.length)] }); }
+  for (const x of ss) { if (pick.s.length >= 10) break; const J = await set(x.f), L = J.brushes.filter((b) => b.d && b.s.stamp); if (L.length) pick.s.push({ set: J.set, b: L[Math.floor(rnd() * L.length)] }); }
+  draw();
+}
+function spec(b) { const sp = Object.assign({}, b.s, b.d ? { tipD: b.d } : {}); if (!b.d) delete sp.stamp; return sp; }
+function cell(p) {
+  const body = `<path d="${SHAPES[$('shape').value]}" fill="none" stroke="#000"/>`; let art;
+  try { art = S.over(body, [0, 0, 200, 200], spec(p.b), { bare: true, ink: $('ink').value, size: Math.pow(2, +$('size').value / 50) }); } catch (e) { art = `<text x="100" y="100" text-anchor="middle" font-size="10">${e.message}</text>`; }
+  return `<div class="cell" title="${p.set} › ${p.b.n}"><svg viewBox="0 0 200 200">${art}</svg><b>${p.b.n}</b><i>${p.set}</i></div>`;
+}
+function draw() { $('brushes').innerHTML = pick.b.map(cell).join(''); $('stamps').innerHTML = pick.s.map(cell).join(''); $('st').textContent = `${pick.b.length} brushes, ${pick.s.length} stamps`; }
+['shape', 'ink', 'size'].forEach((id) => $(id).addEventListener('input', draw));
+$('again').onclick = () => { seed = (Date.now() % 100000) + 1; choose(); };
+fetch(PB + 'index.json').then((r) => r.ok ? r.json() : Promise.reject(new Error('the brush pack is on the servers only'))).then((ix) => { IX = ix; choose(); }).catch((e) => { $('st').textContent = e.message; });
+</script>
+</body></html>
