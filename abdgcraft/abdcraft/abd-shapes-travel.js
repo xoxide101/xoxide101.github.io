@@ -16,5 +16,6 @@
     base(o, x) { const n = o.kind ? Math.min(G.length, Math.max(1, Math.round(o.kind))) : 1 + Math.floor(x.rs() * G.length); x.note('kind', G[n - 1].label, o.kind ? 'slider' : 'by the seed');
       return { n, k: o.size / 100, tilt: o.tilt }; },
     parts: [{ id: 'main', l: 'Piece', tip: 'The finished travel piece (its own colours; change it in Compose › ✈ Travel)', draw: (x) => { const g = x.geo, k = g.k, d = 100 - 100 * k;
-      return `<g transform="${g.tilt ? `rotate(${r2(g.tilt)} 100 100) ` : ''}translate(${r2(d)} ${r2(d)}) scale(${r2(k)})">${G[g.n - 1].svg}</g>`; } }] });
+      const it = G[g.n - 1], T = window.ABDG_travelArt, art = it.svg || (T ? (T.load(), T.wait(it.label)) : '');   // the pictures load after the page; a card until then
+      return `<g transform="${g.tilt ? `rotate(${r2(g.tilt)} 100 100) ` : ''}translate(${r2(d)} ${r2(d)}) scale(${r2(k)})">${art}</g>`; } }] });
 })();

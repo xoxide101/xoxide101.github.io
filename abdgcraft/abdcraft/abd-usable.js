@@ -189,10 +189,11 @@
   }
   // ARTWORK: finished pieces shown by default (shared/abdg-travel-gallery.js: the Travel set, rendered once from Compose recipes)
   function artwork(out) { (window.ABDG_TRAVEL_GALLERY || []).forEach((g) => out.push({ kind: 'artwork', grp: 'Travel set', key: 'artwork:travel-' + g.id, label: g.label,
-    tip: 'A travel piece made in Compose from maths shapes, text and stamps (made-up place). ✈ Travel in Compose makes endless more; 🧳 Set makes matching ones', vb: [0, 0, 200, 200], svg: g.svg, recipe: g.recipe,
+    tip: 'A travel piece made in Compose from maths shapes, text and stamps (made-up place). ✈ Travel in Compose makes endless more; 🧳 Set makes matching ones', vb: [0, 0, 200, 200], get svg() { return g.svg || (window.ABDG_travelArt ? ABDG_travelArt.wait(g.label) : ''); }, recipe: g.recipe,
     info: { Engine: 'Compose (ABDG_compose) + travel generator', Layers: (g.recipe.layers || []).length, Place: 'made up', Colours: 'colour' } })); }
   function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed, artwork].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
   window.addEventListener('abd-brushlib', () => { cache = null; });
+  window.addEventListener('abdg-travel-art', () => { cache = null; });   // the travel pictures came in after the page
   // strips you kept in the Strip composer (abd-strips.js, this browser): frozen copies with their recipe and placement
   const KEPT = 'My strips (kept)';
   function addKept(list) { const out = items(); for (let i = out.length - 1; i >= 0; i--) if (out[i].grp === KEPT) out.splice(i, 1);

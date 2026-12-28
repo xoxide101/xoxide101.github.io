@@ -114,8 +114,8 @@
 <script src="abd-marks.js?v=20261227-mk3"></script>
 <script src="../shared/abdg-tile.js?v=20261227-t3"></script>
 <script src="abd-brushtest.js?v=20261227-bt2"></script>
-<script src="../shared/abdg-travel-gallery.js?v=20261227-g1"></script>
-<script src="abd-usable.js?v=20261227-u20"></script>
+<script src="../shared/abdg-travel-gallery.js?v=20261227-g2"></script>
+<script src="abd-usable.js?v=20261227-u21"></script>
 <script src="abd-strips.js?v=20261227-k5"></script>
 <script src="abd-repo.js?v=20261227-r4"></script>
 <script src="abd-artclip.js?v=20261227-c7"></script>
@@ -146,6 +146,7 @@
   const loadKept = () => (window.ABD_strips ? ABD_strips.all().then((L) => { ABD_usable.addKept(L); if (db) { groups(); show(); } }) : null);
   let segT; const segRedraw = () => { clearTimeout(segT); segT = setTimeout(() => { const M = new Map(uItems().map((x) => [x.key, x])); document.querySelectorAll('#grid .tile.u[data-u]').forEach((t) => { const x = M.get(t.dataset.u), sv = t.querySelector('svg'); if (x && x.live && sv) sv.innerHTML = x.svg; }); }, 70); };
   window.addEventListener('abd-brushlib', () => { if (db) { groups(); show(); } });
+  window.addEventListener('abdg-travel-art', () => { if (db && (tab === 'all' || tab === 'artwork' || ukind === 'artwork')) show(); });   // travel pictures arrive after the page: redraw if they are on screen
   // Mine (this browser): My books + 📦 My packs; squares redraw as their small pictures are made, and again when a pack or book changes
   let mineT = 0; const loadMine = () => ABD_usable.addMine((d, n) => { clearTimeout(mineT); mineT = setTimeout(() => { if (db && (tab === 'mine' || ukind === 'mine')) show(); if (db) tabsBar(); }, d >= n ? 0 : 400); }).then(() => { if (db) { tabsBar(); groups(); show(); } }).catch((e) => console.warn('mine', e));
   if (window.ABDG_packin) ABDG_packin.onChange(loadMine); addEventListener('focus', () => { if (tab === 'mine' || ukind === 'mine') loadMine(); });
