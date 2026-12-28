@@ -370,7 +370,7 @@
           // a real book keeps its own proportions: height from its millimetres (or the shelf's), thickness = height × (spine width ÷ height)
           const mb = pickMine(rk); if (mb) { const asp = mb.w > 0 && mb.h > 0 ? mb.w / mb.h : mb.mm && mb.mm[0] > 0 && mb.mm[1] > 0 ? mb.mm[0] / mb.mm[1] : 0.12;   // the picture's own width ÷ height: never squeezed or stretched h = Math.min(s * 0.98, s * 0.98 * Math.min(1.08, (mb.mm && mb.mm[1] ? mb.mm[1] : 225) / 250) * (0.96 + 0.04 * mr()));
             w = h * asp; if (w > s * 0.34) { w = s * 0.34; h = w / asp; } if (w < s * 0.03) { w = s * 0.03; h = Math.min(s * 0.98, w / asp); } if (x1 - x < w) break; }   // keep the ratio: if it must change size, both sides change
-          { const k = fp(mb ? 'm' + mb.id : [rk, c, sp.st, sp.v].join('|')), z = SZ.get(k);
+          { const k = fp(mb ? 'm' + (mb.fp || mb.id) : [rk, c, sp.st, sp.v].join('|')), z = SZ.get(k);
             if (z) { if (x1 - x < (mb ? z[0] : z[0] * 0.7)) break; w = Math.min(x1 - x, z[0]); h = z[1]; } else SZ.set(k, [mb ? w : Math.max(w, w0), h]); }
           const leanIt = i === n - 1 && !stiff && rs() < lean * 0.5 && x1 - x > s * 0.35, a = leanIt ? R(8, 16) : 0, dx = leanIt ? h * Math.sin(a * Math.PI / 180) : 0, xs = x + dx * 0.9;
           const pg = pm && rk !== 'magfile' && rs() < pm, sv = mb ? photo(rk, xs, floor, w, h, myBook(xs, floor, w, h, mb)) : pg ? pagesOut(rk, xs, floor, w, h, c) : item(rk, sp, i, xs, floor, w, h, c);

@@ -193,7 +193,7 @@
         L.push({ kind: 'mine', grp: 'My books', key: 'mine:book-' + b.id, label: b.title || 'Book', tip: 'A book you brought in (Books › My books): its front cover; the whole book with its layers opens in Book skins', vb, src: f.src,
           svg: `<image href="${f.src}" width="${f.w}" height="${f.h}" preserveAspectRatio="none"/>`, marks: ['deco'], mine: { type: 'book', id: b.id },
           info: { Title: b.title || '', Author: b.author || '', Year: b.year || '', Category: b.category || '', 'Size (mm)': b.mm ? b.mm.join(' × ') : '', Material: MT[b.mat || 0] || 'as photographed', Gilding: GL[b.gild || 'photo'] || b.gild,
-            Layers: Object.keys(b.maps || {}).join(', ') || 'none', 'Spine on shelves': 'yes: the “My books” setting puts it on shelf strips', Kept: 'this browser (My books)' } }); }); }
+            Layers: Object.keys(b.maps || {}).join(', ') || 'none', Fingerprint: b.fp || 'made on next save', 'Spine on shelves': 'yes: Real ↔ Created puts it on shelf strips', Kept: 'this browser (My books)' } }); }); }
     if (PI) { let P = []; try { P = await PI.list(); } catch (e) { P = []; }
       P.forEach((p) => (p.items || []).forEach((it, i) => { const vb = it.box || it.vb || [0, 0, 100, 100], css = it.css ? `<style>${it.css}</style>` : '';
         L.push({ kind: 'mine', grp: 'Pack: ' + (p.name || p.id), key: 'mine:pack-' + p.id + '-' + (it.id || i), label: it.n || ('Design ' + (i + 1)), tip: 'A design from a pack you kept in 📦 My packs', vb, svg: css + it.body, marks: it.recipe ? ['deco', 'math', 'master'] : ['deco', 'master'],

@@ -11,8 +11,14 @@
   const open = () => new Promise((ok, no) => { if (db) return ok(db); const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore(ST, { keyPath: 'id' }); q.onsuccess = () => ok(db = q.result); q.onerror = () => no(q.error); });
   const tx = (mode, fn) => open().then((d) => new Promise((ok, no) => { const t = d.transaction(ST, mode), s = t.objectStore(ST), r = fn(s); t.oncomplete = () => ok(r && r.result !== undefined ? r.result : r); t.onerror = () => no(t.error); }));
   const M = { spines: [], covers: [], items: [] };
-  function refresh() { return tx('readonly', (s) => s.getAll()).then((all) => { M.items = (all || []).sort((a, b) => a.added - b.added); M.books = M.items.filter((i) => i.kind === 'book'); const bp = (b, k) => b.parts && b.parts[k] ? [Object.assign({ id: b.id + '-' + k, kind: k === 'front' ? 'cover' : 'spine', book: b.id, title: b.title, mm: b.mm ? (k === 'spine' ? [b.mm[2], b.mm[1]] : [b.mm[0], b.mm[1]]) : null }, b.parts[k])] : []; M.spines = M.items.filter((i) => i.kind === 'spine').concat(...M.books.map((b) => bp(b, 'spine'))); M.covers = M.items.filter((i) => i.kind === 'cover').concat(...M.books.map((b) => bp(b, 'front'))); tone(); subs.forEach((f) => { try { f(M); } catch (e) { /* a listener's own trouble */ } }); return M; }); }
+  function refresh() { return tx('readonly', (s) => s.getAll()).then((all) => { M.items = (all || []).sort((a, b) => a.added - b.added); M.books = M.items.filter((i) => i.kind === 'book'); const bp = (b, k) => b.parts && b.parts[k] ? [Object.assign({ id: b.id + '-' + k, kind: k === 'front' ? 'cover' : 'spine', book: b.id, fp: b.fp ? b.fp + '-' + k : '', title: b.title, mm: b.mm ? (k === 'spine' ? [b.mm[2], b.mm[1]] : [b.mm[0], b.mm[1]]) : null }, b.parts[k])] : []; M.spines = M.items.filter((i) => i.kind === 'spine').concat(...M.books.map((b) => bp(b, 'spine'))); M.covers = M.items.filter((i) => i.kind === 'cover').concat(...M.books.map((b) => bp(b, 'front'))); tone(); backfill(); subs.forEach((f) => { try { f(M); } catch (e) { /* a listener's own trouble */ } }); return M; }); }
   // each spine's average colour (hue 0–360, lightness 0–1), worked out once in the background: shelves can then put your books in colour order
+  let filling = false;   // books kept before fingerprints existed get theirs once, quietly (first come keeps its size)
+  async function backfill() { if (filling) return; filling = true;
+    try { M.items.forEach((it) => { if (it.fp && !FPMM.has(it.fp)) FPMM.set(it.fp, { id: it.id, mm: it.mm ? it.mm.slice() : null }); });
+      const todo = M.items.filter((it) => !it.fp); if (!todo.length) return;
+      for (const it of todo) { await stamp(it); await tx('readwrite', (st) => st.put(it)); }
+      await refresh(); } finally { filling = false; } }
   const TONE = new Map(); let toning = false;
   async function tone() { M.spines.forEach((sp) => { const t = TONE.get(sp.id); if (t) Object.assign(sp, t); }); if (toning) return; toning = true;
     try { for (const sp of M.spines) { if (TONE.has(sp.id)) continue; const t = await new Promise((ok) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 4; c.height = 24; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 4, 24);
@@ -26,7 +32,7 @@
     c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return { src: c.toDataURL('image/jpeg', 0.86), w: c.width, h: c.height }; }
   M.add = (img, meta) => { meta = meta || {}; const kind = meta.kind === 'cover' ? 'cover' : 'spine', s = shrink(img, kind);
     const it = { id: 'mb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind, src: s.src, w: s.w, h: s.h, mm: meta.mm || null, title: String(meta.title || '').slice(0, 80), added: Date.now() };
-    return tx('readwrite', (st) => st.put(it)).then(refresh).then(() => it); };
+    return stamp(it).then(() => tx('readwrite', (st) => st.put(it))).then(refresh).then(() => it); };
   M.remove = (id) => tx('readwrite', (st) => st.delete(id)).then(refresh);
   M.removeMany = (ids) => tx('readwrite', (st) => { ids.forEach((id) => st.delete(id)); }).then(refresh);   // one step for many (select and delete)
   M.all = () => M.items.slice();
@@ -61,8 +67,19 @@
       else set(i, (hue > 30 && hue < 62 && s > 0.3 && mx > 0.42 ? (mx - 0.42) / 0.4 * 255 : 0) + (s < 0.12 && mx > 0.8 ? (mx - 0.8) / 0.2 * 200 : 0)); }
     g.putImageData(out, 0, 0); if (name === 'gloss' || name === 'foil') { const b = can(w, h), bg = b.getContext('2d'); bg.filter = 'blur(1px)'; bg.drawImage(c, 0, 0); return { src: b.toDataURL('image/png'), w, h, auto: true }; }
     return { src: c.toDataURL('image/png'), w, h, auto: true }; }
+  // FINGERPRINT (full SHA-256 hex like ClipArtCraft’s hash field; made on save, kept with the book, made again after every edit): SHA-256 of what the book looks like (its spine and
+  // front pictures; a loose spine or cover: its picture). Books with the same fingerprint are the same book: the first one's size
+  // (mm) is the size, so a matching copy stays the same size after, and shelves draw every match exactly alike.
+  const FPMM = new Map();   // fingerprint → mm of the first book that had it
+  async function fpOf(it) { const look = it.kind === 'book' ? [it.parts && it.parts.spine && it.parts.spine.src, it.parts && it.parts.front && it.parts.front.src].join('|') : it.src || '';
+    if (!look || look === '|') return ''; const b = new TextEncoder().encode(look);
+    if (window.crypto && crypto.subtle) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', b)); return Array.from(d, (x) => x.toString(16).padStart(2, '0')).join(''); }
+    let h = 0x811c9dc5; for (let i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 16777619); } return 'f' + (h >>> 0).toString(16); }
+  function sameSize(it) { if (!it.fp) return; const m = FPMM.get(it.fp); if (m && m.id !== it.id) { if (m.mm) it.mm = m.mm.slice(); } else if (!m) FPMM.set(it.fp, { id: it.id, mm: it.mm ? it.mm.slice() : null }); else m.mm = it.mm ? it.mm.slice() : m.mm; }
+  async function stamp(it) { try { it.fp = await fpOf(it); it.fpAt = Date.now(); sameSize(it); } catch (e) { /* no fingerprint: the book still saves */ } return it; }
+  M.fingerprint = fpOf;
   let QUIET = 0; const later = () => (QUIET ? null : refresh());   // while many books come in, the list is read again once at the end, not after every book
-  const put = (it) => tx('readwrite', (st) => st.put(it)).then(later).then(() => it);
+  const put = (it) => stamp(it).then(() => tx('readwrite', (st) => st.put(it))).then(later).then(() => it);
   const get = (id) => tx('readonly', (st) => st.get(id));
   M.MAPS = MAPS;
   // a whole wrap (canvas/image) with its two cut lines (pixels or 0–1), or parts: { back, spine, front } (canvases/images; any may be missing)
