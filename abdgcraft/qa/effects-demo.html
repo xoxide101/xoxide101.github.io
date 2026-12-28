@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Effects showcase: size, light, growth, finishes, tiles, travel – ABDGCraft</title>
+<link rel="stylesheet" href="../abdcraft/fonts/fonts.css">
+<style>
+body{font:13px "Segoe UI",system-ui,sans-serif;margin:14px;background:#f6f4ef;color:#222}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px;border-bottom:2px solid #e2d9c6;padding-bottom:3px}p.lead{margin:0 0 8px;color:#555;max-width:960px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.c{background:#fff;border:1px solid #ddd;border-radius:6px;padding:4px;display:flex;flex-direction:column}
+.c svg{width:100%;aspect-ratio:1;display:block;background:#fff}.c.tile svg{background:none}
+.c b{display:block;font-size:12.5px;padding:3px 4px 0}.c small{display:block;color:#666;padding:0 4px 4px;font-size:11.5px;flex:1}
+.c .row{display:flex;gap:6px;align-items:center;padding:0 4px 4px}.c .row span{color:#999;font-size:11px;margin-left:auto}
+.c button{font:12px inherit;border:1px solid #cbd5e1;background:#f8fafc;border-radius:5px;padding:3px 9px;cursor:pointer}.c button:hover{background:#e2e8f0}
+</style></head><body>
+<h1>Effects showcase: what Compose can do with maths, stamps and layers</h1>
+<p class="lead">Every picture here is a <b>recipe</b> drawn live by the Compose engine: no picture files. <b>✎ Open in Compose</b> opens it with all its layers to change anything
+(your own Compose design is kept: <b>↶ Back to your design</b>). The tiles marked ⊞ repeat with no seams; travel pieces come from the generator (✈ Travel, 🧳 Set).</p>
+<div id="out"></div>
+<script src="../abdcraft/border_icons.js?v=20261226-i2"></script>
+<script src="../abdcraft/border_icons2.js?v=20261226-i2"></script>
+<script src="../abdcraft/abd-data.js"></script>
+<script src="../abdcraft/craft-colors.js"></script>
+<script src="../abdcraft/abd-packs.js"></script>
+<script src="../abdcraft/abd-vector.js"></script>
+<script src="../shared/abdg-geotools.js"></script>
+<script src="../abdcraft/abd-geo.js?v=20261226-eg3"></script>
+<script src="../abdcraft/abd-engrave.js?v=20261226-eg2"></script>
+<script src="../abdcraft/abd-strokes.js?v=20261227-ab9"></script>
+<script src="../abdcraft/abd-brushlib.js?v=20261226-bl1"></script>
+<script src="../abdcraft/abd-shapes-nature.js"></script>
+<script src="../abdcraft/abd-shapes-plants.js"></script>
+<script src="../abdcraft/abd-shapes-xmas.js"></script>
+<script src="../abdcraft/abd-shapes-sweets.js"></script>
+<script src="../abdcraft/abd-shapes-occasions.js"></script>
+<script src="../abdcraft/abd-shapes-paws.js?v=20261226-h4"></script>
+<script src="../abdcraft/abd-shapes-compass.js"></script>
+<script src="../abdcraft/abd-shapes-dividers.js?v=20261226-sc2"></script>
+<script src="../abdcraft/abd-shapes-rows.js?v=20261227-r5"></script>
+<script src="../abdcraft/abd-shapes-shelves.js?v=20261227-h18"></script>
+<script src="../abdcraft/abd-shapes-masonry.js?v=20261227-m4"></script>
+<script src="../abdcraft/abd-shapes-land.js?v=20261227-l3"></script>
+<script src="../abdcraft/abd-shapes-town.js?v=20261227-t4"></script>
+<script src="../abdcraft/abd-shapes-collect.js?v=20261227-c3"></script>
+<script src="../abdcraft/abd-shapes-fills.js"></script>
+<script src="../abdcraft/abd-shapes-office.js"></script>
+<script src="../abdcraft/abd-shapes-network.js"></script>
+<script src="../abdcraft/abd-shapes-desk.js"></script>
+<script src="../abdcraft/abd-shapes-harvest.js"></script>
+<script src="../abdcraft/abd-shapes-leaves.js"></script>
+<script src="../abdcraft/abd-shapes-geometry.js"></script>
+<script src="../abdcraft/abd-picvary.js?v=20261226-pv3"></script>
+<script src="../abdcraft/abd-marks.js?v=20261227-mk2"></script>
+<script src="../shared/abdg-tile.js?v=20261227-t3"></script>
+<script src="../abdcraft/fonts/fonts-list.js"></script>
+<script src="../geocraft/js/vendor/perfect-freehand.js"></script>
+<script src="../geocraft/js/geom-recipe.js"></script>
+<script src="../geocraft/js/geom-symmetry.js"></script>
+<script src="../geocraft/js/geom-brush.js"></script>
+<script src="../shared/abdg-compose.js"></script>
+<script src="../shared/abdg-travel.js"></script>
+<script>
+(function () {
+  'use strict';
+  const K = window.ABDG_compose, T = window.ABDG_travel;
+  const S = (shape, o = {}) => Object.assign({ id: 'L1', type: 'shape', shape, size: 170, cx: 100, cy: 104, turn: 0, col: '#be123c', w: 2.2, fill: false, op: 100 }, o);
+  const st = (fam, seed = 3) => ({ kind: 'deco', fam, seed });
+  const F = (look, o = {}) => Object.assign({ id: 'F' + look, type: 'finish', look, amt: 45, scale: 0, wob: 0, seed: 7 }, o);
+  const GARDEN = [S('heart'), { id: 'L2', type: 'spiro', base: 'L1', side: 'inside', teeth: 105, gearT: 25, gear: 'round', pen: 80, penAng: 0, pens: 0, laps: 0, col: '#8e4ec6', w: 0.6, fill: false, op: 100 }];
+  const SECTIONS = [
+    ['Size makes the shape (nothing but stamps)', [
+      ['♥ Heart of hearts', 'Rings of hearts from the edge in, small to large: the outline is hidden, the hearts are the shape', { layers: [S('heart'), { id: 'L2', type: 'fill', base: 'L1', src: st('pheart'), fit: 'rings', size: 3, sizeTo: 18, ramp: 'in', gap: 15, align: false, max: 3000, seed: 3, hideBase: true }] }],
+      ['♥ Rings in a wave', 'The same rings, sizes rising and falling', { layers: [S('heart', { col: '#7c3aed' }), { id: 'L2', type: 'fill', base: 'L1', src: st('pheart', 5), fit: 'rings', size: 3, sizeTo: 22, ramp: 'wave', gap: 15, align: false, max: 3000, seed: 5, hideBase: true }] }],
+      ['◎ Tunnel of stars', 'Rings that shrink in perspective toward the middle, a tunnel you look down', { layers: [S('ellipse', { col: '#1e3a8a' }), { id: 'L2', type: 'fill', base: 'L1', src: st('pstar', 4), fit: 'rings', size: 12, ramp: 'tunnel', gap: 10, align: true, max: 4000, seed: 4 }] }],
+      ['● Lit ball', 'A 3D look from size alone: big copies catch the light, small ones are the shadow', { layers: [S('ellipse', { col: '#0f766e' }), { id: 'L2', type: 'fill', base: 'L1', src: st('pdot', 2), fit: 'inlay', layout: 'brick', size: 9, gap: 5, rotJ: 0, shade: 'ball', shadeMin: 12, shadeTone: 60, colMode: 'solid', colLo: '#0b3b37', colHi: '#5eead4', max: 2500, seed: 2 }] }],
+      ['● Lit ball, coloured by light', 'The same ball with colour by light: dark blue in the shadow, gold where it is lit', { layers: [S('ellipse', { col: '#1e1b4b' }), { id: 'L2', type: 'fill', base: 'L1', src: st('pheart', 6), fit: 'inlay', layout: 'brick', size: 9, gap: 5, rotJ: 0, shade: 'ball', shadeMin: 12, shadeTone: 60, colMode: 'solid', colLo: '#1e1b4b', colHi: '#f5c542', max: 2500, seed: 6 }] }],
+      ['◌ Ripples', 'Sizes rise and fall in rings, like ripples on water', { layers: [S('rounded', { col: '#0369a1' }), { id: 'L2', type: 'fill', base: 'L1', src: st('pdot', 8), fit: 'inlay', layout: 'grid', size: 8, gap: 5, rotJ: 0, shade: 'ripple', shadeN: 3, shadeMin: 15, shadeTone: 50, colMode: 'solid', colLo: '#0c2d57', colHi: '#7dd3fc', max: 2500, seed: 8 }] }],
+      ['◠ Dome of stars', 'Big in the middle, tiny at the edge: the star bulges out', { layers: [S('star', { col: '#b45309' }), { id: 'L2', type: 'fill', base: 'L1', src: st('pstar', 9), fit: 'inlay', layout: 'scatter', size: 9, gap: 5, rotJ: 15, shade: 'dome', shadeMin: 12, shadeTone: 50, max: 2500, seed: 9 }] }],
+    ]],
+    ['Grow along a line', [
+      ['♥ Hearts growing round', 'Hearts follow the outline from tiny (1.5) to big, spaced by their own size', { layers: [S('heart', { col: '#e11d48' }), { id: 'L2', type: 'follow', base: 'L1', src: st('pheart', 3), size: 1.5, sizeTo: 22, gap: 0, align: true, growCurve: 0 }] }],
+      ['★ Stars swelling at the end', 'They stay small, then swell (a curve on the growth)', { layers: [S('ellipse', { col: '#ca8a04' }), { id: 'L2', type: 'follow', base: 'L1', src: st('pstar', 4), size: 1.5, sizeTo: 26, growCurve: 60, gap: 0, rotJ: 20 }] }],
+    ]],
+    ['Finishes (SVG filters, sharp at any size)', [
+      ['✦ Gold foil', 'The heart outline in foil: metal shine on one layer', { layers: [...GARDEN, F('paper', { col: '#f6efe0', amt: 35 }), F('foil', { base: 'L1', col: '#d4a017', amt: 70 })] }],
+      ['✦ Letterpress', 'Pressed into the paper: the design sits in a dent', { layers: [...GARDEN, F('paper', { col: '#f3f0ea', amt: 40 }), F('letterpress', { base: 'L2', amt: 60 })] }],
+      ['✦ Watercolour', 'Soft bleed and dark rims on the stamps', { layers: [S('heart', { col: '#be185d' }), { id: 'L2', type: 'fill', base: 'L1', src: st('pflower5', 3), fit: 'inlay', layout: 'golden', size: 16, gap: 6, max: 400, seed: 3 }, F('paper', { col: '#fbf7ef', amt: 30 }), F('watercolour', { base: 'L2', amt: 60 })] }],
+      ['✦ Aged paper and chalk', 'Stains and dark edges under, chalky broken lines over', { layers: [...GARDEN, F('aged', { col: '#e8d9b5', amt: 55 }), F('chalk', { base: 'L2', amt: 55 })] }],
+      ['✦ Risograph', 'Grainy ink, a little off register, like a riso print', { layers: [S('heart', { col: '#e11d48', w: 3 }), { id: 'L2', type: 'spiro', base: 'L1', side: 'inside', teeth: 105, gearT: 25, gear: 'round', pen: 80, penAng: 0, pens: 0, laps: 0, col: '#2563eb', w: 0.8, fill: false, op: 100 }, F('kraft', { amt: 35 }), F('riso', { base: 'L1', amt: 60 }), F('riso', { id: 'Friso2', base: 'L2', amt: 60, seed: 12 })] }],
+      ['⊞ Seamless paper of stars', 'A tile that repeats with no seams (stitched noise in the paper too)', { tile: true, layers: [F('paper', { col: '#f4ead2', amt: 40 }), { id: 'L2', type: 'fill', src: st('pstar', 11), fit: 'inlay', layout: 'scatter', size: 16, gap: 18, rotJ: 30, max: 200, seed: 11 }, { id: 'L3', type: 'fill', src: st('pheart', 4), fit: 'inlay', layout: 'scatter', size: 10, gap: 120, rotJ: 25, max: 40, seed: 7 }] }, true],
+    ]],
+    ['Travel (made-up places, all from maths shapes, text and stamps)', [
+      ...['postage', 'passport', 'boarding', 'seal', 'metro', 'patch'].map((k, i) => ['✈ ' + T.kinds[k], 'From the travel generator, seed ' + (21 + i) + ': ✈ Travel in Compose makes endless more', T.make(k, 21 + i)]),
+    ]],
+  ];
+  const out = document.getElementById('out');
+  const svgOf = (r, tile) => { const a = K.render(r, { final: true }); return { a, svg: `<svg viewBox="${a.vb.join(' ')}" xmlns="http://www.w3.org/2000/svg"><style>${a.css}</style>${a.body}</svg>` }; };
+  SECTIONS.forEach(([title, list]) => {
+    const h = document.createElement('h2'); h.textContent = title; out.append(h); const g = document.createElement('div'); g.className = 'g'; out.append(g);
+    list.forEach(([name, note, rec, tile]) => { const c = document.createElement('div'); c.className = 'c' + (tile ? ' tile' : ''); g.append(c);
+      requestAnimationFrame(() => { let s, n = 0; try { const o = svgOf({ v: 1, name, ...rec }); s = o.svg; n = o.a.notes.length;
+          } catch (e) { s = '<p style="color:#b91c1c">✗ ' + e.message + '</p>'; }
+        c.innerHTML = s + `<b>${name}</b><small>${note}</small><div class="row"><button type="button" title="Open this recipe in Compose with all its layers (your own design is kept: ↶ Back to your design)">✎ Open in Compose</button><span title="Layers in the recipe">${(rec.layers || []).length} layers${n ? ' · ' + n + ' notes' : ''}</span></div>`;
+        if (tile) { const sv = c.querySelector('svg'); const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); sv.style.background = `url("${url}") 0 0 / 33.333% repeat`; sv.style.opacity = '1'; sv.innerHTML = ''; sv.title = 'Tiled 3 × 3'; }
+        c.querySelector('button').onclick = () => { localStorage.setItem('abdg-compose-open', JSON.stringify({ label: name, recipe: { v: 1, name, ...rec } })); location.href = '../compose/index.html'; };
+      }); }); });
+})();
+</script>
+</body></html>
