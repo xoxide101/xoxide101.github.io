@@ -534,6 +534,11 @@
   const styleOf = (L) => ` fill="${L.fill ? L.col : 'none'}"${L.w > 0 ? ` stroke="${L.col}" stroke-width="${r2(L.w)}" stroke-linejoin="round" stroke-linecap="round"` : ''}${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}`;
   function render(recipe, opt = {}) {
     const U = '_' + hash(JSON.stringify(recipe.layers || [])).slice(0, 6);   // ids unique per design, so many designs on one page never share a gradient, mask or filter
+    // COLOUR MAP (gradient map): a design made in greys gets its colours from a ramp: black → the first colour … white → the last.
+    // The grey levels carry the light and depth, so every ramp gives a true colour variation of the same picture. amt < 100 mixes with the greys
+    function cmapDef(stops, amt) { const C = stops.map((c) => { let h = String(c).replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); const n = parseInt(h.slice(0, 6), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => +(v / 255).toFixed(4)); });
+      const a = Math.max(0, Math.min(100, amt == null ? 100 : +amt)) / 100, id = 'cm' + U + hash(JSON.stringify([stops, a])).slice(0, 6), ch = (i) => C.map((c) => c[i]).join(' ');
+      defs.set(id, `<filter id="${id}" filterUnits="userSpaceOnUse" x="${-SZ}" y="${-SZ}" width="${SZ * 3}" height="${SZ * 3}" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0" result="g"/><feComponentTransfer in="g" result="m"><feFuncR type="table" tableValues="${ch(0)}"/><feFuncG type="table" tableValues="${ch(1)}"/><feFuncB type="table" tableValues="${ch(2)}"/></feComponentTransfer>${a < 1 ? `<feComposite in="m" in2="SourceGraphic" operator="arithmetic" k1="0" k2="${a}" k3="${+(1 - a).toFixed(3)}" k4="0"/>` : ''}</filter>`); return id; }
     const layers = (recipe.layers || []).map((L) => ({ ...(LAYERS[L.type] || { d: {} }).d, ...L })), byId = {}, defs = new Map(), css = new Set(), hidden = new Set(), fonts = new Set(), notes = [];
     layers.forEach((L) => { if (L.type === 'boolean' && L.hide) { hidden.add(L.a); hidden.add(L.b); } if (L.type === 'brush' && L.bmode === 'replace') hidden.add(L.base); if ((L.type === 'fill' || L.type === 'follow') && L.hideBase) hidden.add(L.base); if (L.type === 'knock' && L.hide) { hidden.add(L.base); if (L.base2) hidden.add(L.base2); } });
     const useArt = (a) => { if (!defs.has(a.id)) defs.set(a.id, `<g id="${a.id}">${a.body}</g>`); if (a.css) css.add(a.css); };
@@ -697,12 +702,14 @@
         const dir = { top: 'x1="0" y1="1" x2="0" y2="0"', bottom: 'x1="0" y1="0" x2="0" y2="1"', left: 'x1="1" y1="0" x2="0" y2="0"', right: 'x1="0" y1="0" x2="1" y2="0"' }[L.fade] || '';
         const gr = rad ? `<radialGradient id="${fid}g" cx="0.5" cy="0.5" r="0.62">${st}</radialGradient>` : `<linearGradient id="${fid}g" ${dir}>${st}</linearGradient>`;
         defs.set(fid, `${gr}<mask id="${fid}" maskUnits="userSpaceOnUse" x="0" y="0" width="${SZ}" height="${SZ}"><rect width="${SZ}" height="${SZ}" fill="url(#${fid}g)"/></mask>`); svg = `<g mask="url(#${fid})">${svg}</g>`; }
+      if (svg && Array.isArray(L.cmap) && L.cmap.length > 1) svg = `<g filter="url(#${cmapDef(L.cmap, L.cmapAmt)})">${svg}</g>`;   // this layer's greys → colours
       if (svg && L.blend && L.blend !== 'normal') svg = `<g style="mix-blend-mode:${L.blend}">${svg}</g>`;
       if (L.on !== false && !hidden.has(L.id) && svg) svgOut.push(`<g data-layer="${esc(L.id)}">${svg}</g>`); });
     const tile = !!recipe.tile && !opt.noTile;   // Seamless tile: whatever leaves one edge comes back in at the other, so the square repeats with no seam (digital paper)
     if (tile) { const tid = 'tile' + U; defs.set('tc' + U, `<clipPath id="tc${U}" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="${SZ}" height="${SZ}"/></clipPath>`);
       const uses = []; for (const dx of [-SZ, 0, SZ]) for (const dy of [-SZ, 0, SZ]) if (dx || dy) uses.push(`<use href="#${tid}" transform="translate(${dx} ${dy})"/>`);
       svgOut.splice(0, svgOut.length, `<g clip-path="url(#tc${U})"><g id="${tid}">${svgOut.join('')}</g>${uses.join('')}</g>`); }
+    if (Array.isArray(recipe.cmap) && recipe.cmap.length > 1) svgOut.splice(0, svgOut.length, `<g filter="url(#${cmapDef(recipe.cmap, recipe.cmapAmt)})">${svgOut.join('')}</g>`);   // the whole design's greys → colours
     const body = (defs.size ? `<defs>${[...defs.values()].join('')}</defs>` : '') + svgOut.join('');
     const room = recipe.tile && !opt.noTile ? 0 : Math.max(0, Math.min(100, opt.room != null ? opt.room : (recipe.room || 0))), m = SZ * room / 200;   // Canvas room: 20 = the canvas 20 % larger (10 % more each side), so big stamps show past the frame
     return { vb: m ? [-m, -m, SZ + 2 * m, SZ + 2 * m] : [0, 0, SZ, SZ], room, tile, css: [...css].join('\n'), body, fonts: [...fonts], notes, info: layers.map((L) => L._info || ''), lines: byId };

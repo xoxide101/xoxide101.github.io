@@ -14,7 +14,7 @@
     damask: 'Tone-on-tone roses (damask feel)', sunburst: 'Sunburst', stripes: 'Pinstripes', waves: 'Wavy stripes', rings: 'Ripple rings', mosaic: 'Mosaic fade',
     marble: 'Marble', wood: 'Wood grain', linen: 'Linen and kraft', wash: 'Watercolour wash' };
   const TILES = ['polka', 'ditsy', 'starfield', 'confetti', 'geotiles', 'damask', 'linen'];
-  function make(kind, seed = 1, pal) {
+  let make = function (kind, seed = 1, pal) {
     const r = rnd(seed * 7919 + 13), pick = (a) => a[Math.floor(r() * a.length)], num = (a, b) => a + Math.floor(r() * (b - a + 1));
     const night = ['starfield', 'bokeh'].includes(kind), P = pal != null ? PAL[pal % PAL.length] : night ? pick([PAL[6], PAL[10]]) : pick(PAL.filter((p, i) => i !== 6 && i !== 10 && !(kind === 'wash' && i === 9))), [paper, ink, acc, light] = P;
     let n = 0; const id = () => 'B' + (++n);
@@ -67,5 +67,62 @@
       + `<text x="${W / 2}" y="76" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="7.5" letter-spacing="0.6" fill="${ink}" opacity="0.75">${esc(small.toUpperCase())}</text>` + cards;
     return { vb: [0, 0, W, H], css, body };
   }
-  window.ABDG_backgrounds = { kinds: KINDS, tiles: TILES, palettes: PAL.map((p) => p[4]), make, mix, paperPack, cover };
+  // ===================== STUDIO: BW masters + colour maps =====================
+  // A studio background is made in GREYS only (texture, light, pattern lines, stamps, a mapped shape with its own texture inside, a print
+  // finish). recipe.cmap (a colour ramp, dark → light) turns every grey into a colour, so one master gives endless true colour variations
+  // with the same light and depth. The grey levels ARE the design: the ramp only says what colour each level is.
+  const RAMPS = { 'Sunset': ['#2b0f3a', '#8e2c5a', '#e2614b', '#f7b267', '#fff1d0'], 'Ocean deep': ['#03141f', '#0b4f6c', '#1f8fa6', '#7fd1d9', '#effafa'], 'Forest': ['#0e1c12', '#24452b', '#557a3d', '#a3b86c', '#f1f0d2'],
+    'Berry': ['#1d0618', '#5c1240', '#a3245e', '#e48aa8', '#fde8ef'], 'Gold foil': ['#2a1a05', '#6b4a12', '#b8862b', '#e8c766', '#fff6d6'], 'Rose gold': ['#3a1f1d', '#8a5148', '#c98a7a', '#ecc3b2', '#fff3ec'],
+    'Mint cream': ['#12332b', '#2f7a64', '#7cc7a8', '#c9eedc', '#fbfff9'], 'Neon night': ['#07051a', '#3b0a6b', '#c2187a', '#ff6ec7', '#7af7ff'], 'Sepia': ['#1e140b', '#4f3720', '#8c6a45', '#cdb08a', '#f6ecd9'],
+    'Teal and coral': ['#0b3c40', '#13706f', '#8fbfa8', '#f29e83', '#ffe9dc'], 'Lavender haze': ['#1f1838', '#4d3e7a', '#8d7cc4', '#c9bdf0', '#f6f2ff'], 'Autumn': ['#2a0d05', '#7a2b0c', '#c45a1a', '#e9a23b', '#fbe6b8'],
+    'Ice': ['#0c1a2b', '#2c4f73', '#6f9cc4', '#bcd9ef', '#ffffff'], 'Desert': ['#3a2414', '#8a5a34', '#c98f5b', '#e8c49a', '#fbf1e3'], 'Candy': ['#3d0f4a', '#d6336c', '#ff8fab', '#ffd6a5', '#fdffb6'],
+    'Peacock': ['#04161c', '#064e5a', '#0a8f8f', '#5fc9a8', '#d9f2c4'], 'Ink and paper': ['#111111', '#3a3a3a', '#8a8a86', '#d8d6cf', '#faf8f2'], 'Cherry blossom': ['#3b1d2a', '#8c4a64', '#d98fa8', '#f6cfdc', '#fff7fa'],
+    'Matcha': ['#1e2610', '#4a5f22', '#8aa24a', '#cfdc9a', '#f8faeb'], 'Royal': ['#0a0f2e', '#1f2f80', '#4d5fc7', '#c9a84a', '#fff4d1'], 'Copper patina': ['#16312e', '#2f6b5f', '#6fae96', '#c27a45', '#f3d4b4'],
+    'Coral reef': ['#0d2238', '#1d6e8c', '#ff7f6e', '#ffc2a8', '#fff5ea'], 'Midnight gold': ['#05060f', '#141a3a', '#3a3f72', '#d4af37', '#fff2b8'], 'Pastel rainbow': ['#6c5b7b', '#c06c84', '#f8b195', '#a8e6cf', '#fdfdfd'] };
+  const hx = (h, s2, l) => { s2 /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s2 * Math.min(l, 1 - l), f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return '#' + [f(0), f(8), f(4)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); };
+  // a harmonious ramp from maths: lightness always climbs (so the light and depth survive), hue drifts (analogous) or swings to its complement near the top
+  function randomRamp(seed = 1) { const r = rnd(seed * 4241 + 7), h0 = r() * 360, swing = r() < 0.4 ? 150 + r() * 60 : 30 + r() * 50, sat = 45 + r() * 40;
+    return [0, 1, 2, 3, 4].map((i) => hx((h0 + swing * (i / 4) ** 1.6) % 360, Math.max(15, sat - i * 6), 8 + i * 22)); }
+  const G = (v) => { const n = Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0'); return '#' + n + n + n; };   // a grey: 0 black … 1 white
+  const STUDIO = { 'st-veil': 'Studio: veil of light', 'st-medallion': 'Studio: medallion', 'st-heart': 'Studio: heart mapped', 'st-terrazzo': 'Studio: terrazzo', 'st-ripple': 'Studio: ripple light',
+    'st-lace': 'Studio: lace', 'st-maze': 'Studio: maze glow', 'st-bloom': 'Studio: bloom', 'st-moon': 'Studio: moon night', 'st-woodcut': 'Studio: woodcut' };
+  const STILES = ['st-terrazzo', 'st-lace'];
+  function studio(kind, seed = 1, ramp) {
+    const r = rnd(seed * 6151 + 29), pick = (a) => a[Math.floor(r() * a.length)], num = (a, b) => a + Math.floor(r() * (b - a + 1)); let n = 0, bid = 'S1'; const id = () => 'S' + (++n);
+    const BASE = (g, tex, o = {}) => Object.assign({ id: (bid = id()), type: 'shape', shape: 'canvas', col: G(g), w: 0, fill: true, op: 100 }, tex ? { tex, texAmt: num(45, 80), texHow: 'multiply', texScale: num(-40, 40), texSeed: num(1, 999) } : {}, o);
+    const LIGHT = (o = {}) => Object.assign({ id: id(), type: 'shape', shape: 'canvas', col: '#808080', w: 0, fill: true, op: num(45, 75), blend: 'soft-light', paint: 'radial', scheme: 'custom', stops: ['#ffffff', '#000000'], paintHow: 'replace' }, o);
+    const SH = (shape, g, o = {}) => Object.assign({ id: id(), type: 'shape', shape, size: num(110, 150), cx: 100, cy: 100, turn: 0, col: G(g), w: 0, fill: true, op: 100, n: num(5, 9), inner: num(45, 75) }, o);
+    const STAMP = (fam, g, o = {}) => Object.assign({ id: id(), type: 'fill', base: bid, src: { kind: 'deco', fam, seed: num(1, 99) }, fit: 'inlay', layout: 'scatter', size: 10, gap: 10, rotJ: 40, sizeJ: 40, max: 900, seed: num(1, 999), op: 100, paint: 'flat', scheme: 'custom', pc1: G(g), stops: null, paintHow: 'replace' }, o);
+    const LINES = (k, g, o = {}) => Object.assign({ id: id(), type: 'pattern', base: '', kind: k, n: num(10, 20), seed: num(1, 99), col: G(g), w: 0.8 + r() * 1.2, op: num(35, 70), look: 'solid', hue: 'one' }, o);
+    const FIN = (look, o = {}) => Object.assign({ id: id(), type: 'finish', look, amt: num(20, 40), scale: 0, wob: 0, seed: num(1, 999) }, o);
+    let L;
+    switch (kind) {
+      case 'st-medallion': { const B0 = BASE(0.3, 'clouds'), S = SH(pick(['flower', 'reuleaux', 'superformula', 'ellipse']), 0.72, { tex: 'marble', texAmt: 55, texHow: 'multiply', texSeed: num(1, 999), n1: 0.6 + r() * 2, n2: 1 + r() * 2, n3: 1 + r() * 2 });
+        L = [B0, LINES('rings', 0.6, { n: num(14, 26), op: 45 }), S, STAMP(pick(['geosacred', 'georose', 'geospiro']), 0.95, { base: S.id, layout: 'golden', size: num(10, 16), gap: 3, rotJ: 0, sizeJ: 0, ramp: 'in', sizeTo: 4 }), LIGHT(), FIN('grain')]; break; }
+      case 'st-heart': { const B0 = BASE(0.22, 'canvas'), S = SH('heart', 0.78, { size: num(130, 160), cy: 104, tex: 'linen', texAmt: 50, texHow: 'multiply', texSeed: num(1, 999) });
+        L = [B0, LINES(pick(['rings', 'sunburst']), 0.55, { op: 40 }), S, STAMP('pheart', 0.98, { base: S.id, layout: 'golden', size: num(7, 11), gap: 2, rotJ: 0, sizeJ: 0, ramp: pick(['in', 'out', 'tunnel']), sizeTo: 2 }), LIGHT(), FIN('paper', { col: '#ffffff' })]; break; }
+      case 'st-terrazzo': L = [BASE(0.82, 'grain'), STAMP('pdot', 0.25, { size: num(5, 8), gap: num(10, 16), sizeJ: 80 }), STAMP('pdot', 0.55, { size: num(3, 6), gap: num(8, 12), sizeJ: 80 }), STAMP('psparkle', 0.4, { size: num(4, 7), gap: num(14, 22), rotJ: 180 }), FIN('paper', { col: '#ffffff' })]; break;
+      case 'st-ripple': L = [BASE(0.35, 'clouds'), LINES('waves', 0.85, { amp: num(4, 12), waves: num(2, 5), twist: num(-50, 50), n: num(12, 24), op: 55, blend: 'screen' }), LINES('sunburst', 0.9, { n: num(18, 36), gap: 30, op: 25, blend: 'screen' }), LIGHT({ op: 70 }), FIN('grain')]; break;
+      case 'st-lace': L = [BASE(0.2, 'linen'), STAMP(pick(['geosacred', 'georose']), 0.85, { layout: 'brick', size: num(24, 36), gap: num(2, 8), rotJ: 0, sizeJ: 0 }), STAMP('pdot', 0.6, { layout: 'grid', size: 2.5, gap: num(14, 20), rotJ: 0, sizeJ: 0 }), FIN('paper', { col: '#ffffff', amt: 20 })]; break;
+      case 'st-maze': L = [BASE(0.15, 'clouds'), LINES(pick(['labyrinth', 'hilbert', 'maze']), 0.9, { op: 60, blend: 'screen', w: 1 + r() }), LIGHT({ op: 80, stops: ['#ffffff', '#000000'] }), FIN('grain')]; break;
+      case 'st-bloom': { const B0 = BASE(0.4, 'canvas'), S = SH('flower', 0.7, { size: num(140, 170), n: num(5, 8), inner: num(35, 60), tex: 'paper', texAmt: 40, texHow: 'multiply', texSeed: num(1, 999) });
+        L = [B0, STAMP(pick(['pflower5', 'pdaisy']), 0.55, { size: num(7, 10), gap: num(8, 12), rotJ: 180 }), S, STAMP('pleaf', 0.92, { base: S.id, layout: 'golden', size: num(6, 9), gap: 2, rotJ: 0, sizeJ: 0, ramp: 'in', sizeTo: 2 }), LIGHT(), FIN('paper', { col: '#ffffff' })]; break; }
+      case 'st-moon': { const B0 = BASE(0.12, 'clouds', { paint: 'linear', scheme: 'custom', stops: [G(0.05), G(0.35)], pAngle: 90, paintHow: 'replace' }), M = SH('ellipse', 0.95, { size: num(50, 80), cx: num(55, 145), cy: num(45, 80), tex: 'clouds', texAmt: 45, texHow: 'multiply', texSeed: num(1, 999), relief: 'glow', reliefAmt: 70, reliefCol: '#ffffff' });
+        L = [B0, STAMP('psparkle', 0.85, { size: num(2, 4), gap: num(7, 11), sizeJ: 90, rotJ: 45 }), M, LINES('waves', 0.5, { amp: 3, waves: 2, n: 6, op: 40 }), FIN('grain')]; break; }
+      case 'st-woodcut': L = [BASE(0.6, 'wood', { texAmt: 85 }), LINES('waves', 0.15, { amp: num(1, 4), waves: num(3, 7), n: num(20, 34), op: 45, w: 0.5 }), LIGHT({ op: 55 }), FIN('grain', { amt: 30 })]; break;
+      default: /* st-veil */ L = [BASE(0.3, 'clouds', { texAmt: 85 }), LIGHT({ op: 80 }), STAMP('psparkle', 0.95, { size: num(3, 6), gap: num(14, 24), sizeJ: 80, rotJ: 45, blend: 'screen' }), LINES('spiral', 0.9, { op: 18, blend: 'screen' }), FIN('grain')];
+    }
+    const names = Object.keys(RAMPS), rname = ramp && typeof ramp === 'string' ? ramp : names[Math.floor(r() * names.length)], stops = Array.isArray(ramp) ? ramp : RAMPS[rname] || RAMPS.Sunset;
+    const rec = { v: 1, name: `${STUDIO[kind] || STUDIO['st-veil']}: ${Array.isArray(ramp) ? 'own ramp' : rname}`, layers: L, cmap: stops.slice(), ramp: Array.isArray(ramp) ? 'own ramp' : rname };
+    if (STILES.includes(kind)) rec.tile = true;
+    return rec;
+  }
+  // the SAME design in other colours: only the ramp changes (any design works; a colour design is read by its light and dark)
+  function recolour(rec, ramp) { const c = JSON.parse(JSON.stringify(rec)), nm = typeof ramp === 'string' ? ramp : 'own ramp', st = Array.isArray(ramp) ? ramp : RAMPS[ramp]; c.cmap = st.slice(); c.ramp = nm; c.name = String(rec.name || 'Design').replace(/: [^:]*$/, '') + ': ' + nm; return c; }
+  function variations(rec, count = 12, seed = 1) { const names = Object.keys(RAMPS), out = [], r = rnd(seed * 97 + 3), used = new Set([rec.ramp]);
+    while (out.length < count) { if (out.length >= count - 3) { const rr = randomRamp(seed * 13 + out.length); out.push(recolour(rec, rr)); continue; } const nm = names[Math.floor(r() * names.length)]; if (used.has(nm)) { if (used.size >= names.length) used.clear(); continue; } used.add(nm); out.push(recolour(rec, nm)); }
+    return out; }
+  Object.assign(KINDS, STUDIO); STILES.forEach((k) => TILES.push(k));
+  const make0 = make; make = function (kind, seed, pal) { return STUDIO[kind] ? studio(kind, seed) : make0(kind, seed, pal); };
+  window.ABDG_backgrounds = { kinds: KINDS, tiles: TILES, palettes: PAL.map((p) => p[4]), make, mix, paperPack, cover, studio, studioKinds: STUDIO, ramps: RAMPS, randomRamp, recolour, variations };
 })();

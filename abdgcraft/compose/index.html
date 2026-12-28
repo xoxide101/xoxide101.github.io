@@ -65,7 +65,7 @@
 <div id="bar">
   <button class="b pri" id="bIdeas" title="Twelve new ideas: clip art, decorations and maths mixed at random (each from a seed, so it can be made again). Click one to work on it">✨ Ideas</button>
   <button class="b pri" id="bTravel" title="Travel: twelve new travel pieces made by the maths (postage stamps, postmarks, passport stamps, luggage tags, hotel labels, stickers, tickets, boarding passes, airmail envelopes, wax seals, visa pages, customs labels), each from a seed with made-up places. Click one to work on it">✈ Travel</button><select id="travelKind" title="Which travel pieces: all kinds mixed, or one kind" style="font-size:12px"></select><button class="b" id="bTravelSet" title="A matching travel set: one made-up place and one palette on 8 pieces (stamp, postmark, tag, sticker, ticket, postcard, hotel label, wax seal), ready to pack as one bundle">🧳 Set</button>
-  <button class="b pri" id="bBg" title="Backgrounds: twelve papers, patterns and washes made by the maths (polka dots, ditsy flowers, night sky, confetti, bokeh, geometric tiles, damask, sunburst, stripes, waves, rings, mosaic, marble, wood, linen, watercolour). The ⊞ ones repeat with no seams. Click one to work on it">🎨 Backgrounds</button><button class="b" id="bPaperPack" title="Paper pack: twelve backgrounds in one palette (wash, dots, flowers, stripes, damask, waves, rings, mosaic, sunburst, linen), a matching set to sell as a digital paper pack. 📦 sends all twelve to the pack maker">📄 Paper pack</button><select id="bgKind" title="Which backgrounds: all kinds mixed, or one kind" style="font-size:12px"></select>
+  <button class="b pri" id="bBg" title="Backgrounds: twelve papers, patterns and washes made by the maths (polka dots, ditsy flowers, night sky, confetti, bokeh, geometric tiles, damask, sunburst, stripes, waves, rings, mosaic, marble, wood, linen, watercolour). The ⊞ ones repeat with no seams. Click one to work on it">🎨 Backgrounds</button><button class="b pri" id="bStudio" title="Studio: twelve backgrounds made in greys (light, texture, lines, a shape mapped with its own texture) and coloured by a colour map. Open one, then 🌈 Recolour for the same picture in other colours">◐ Studio</button><button class="b" id="bPaperPack" title="Paper pack: twelve backgrounds in one palette (wash, dots, flowers, stripes, damask, waves, rings, mosaic, sunburst, linen), a matching set to sell as a digital paper pack. 📦 sends all twelve to the pack maker">📄 Paper pack</button><select id="bgKind" title="Which backgrounds: all kinds mixed, or one kind" style="font-size:12px"></select>
   <button class="b" id="bAddStarter" title="Add this design to my starters (kept in this browser): it shows in ★ Starters to start new ones from">☆ Add to starters</button>
   <button class="b" id="bStarters" title="Starters: showcase designs (neon beads and mazes, the gold coin heart, drops, paint and texture…) to open and change">★ Starters</button>
   <label class="b" title="Ideas in my colours: new ideas use only my saved colour sets (My colours, under Paint)" style="display:inline-flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" id="myIdeas">🎨 mine</label>
@@ -73,7 +73,7 @@
   <button class="b" id="bAdd" title="Add a layer: a maths shape, an art, a shaped Spirograph, stamps along a line, a fractal, a boolean or text">＋ Layer ▾</button>
   <button class="b pri" id="bFillArea" title="Fill an area: click inside any space of your design (between lines, inside a shape, round a picture) and choose what goes in it: Spirograph, patterns, paw prints, books, stars, words, pen strokes…">🪄 Fill an area</button>
   <label class="b" title="Canvas room: make the canvas larger than the 200 × 200 frame so big stamps (up to 255) and things pushed past the edge still show. 120 % = 10 % more on each side" style="display:inline-flex;gap:3px;align-items:center;font-size:12px">⛶ <select id="room" style="font-size:12px"><option value="0">100 %</option><option value="20">120 %</option><option value="40">140 %</option><option value="60">160 %</option><option value="100">200 %</option></select></label>
-  <label class="b" title="Seamless tile: whatever leaves one edge comes back in at the opposite edge, so the square repeats with no seam (digital paper, fabric, wrapping paper)" style="display:inline-flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" id="tileOn">⊞ Seamless</label>
+  <label class="b" title="Seamless tile: whatever leaves one edge comes back in at the opposite edge, so the square repeats with no seam (digital paper, fabric, wrapping paper)" style="display:inline-flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" id="tileOn">⊞ Seamless</label><span class="b" id="cmapBox" title="Colour map: the design’s light and dark become the colours of a ramp (dark → light). Made for greys (◐ Studio), but works on any design. Save as keeps it" style="display:inline-flex;gap:3px;align-items:center;font-size:12px">◐ <select id="cmapSel" style="font-size:12px;max-width:150px"></select><span id="cmapSw" style="display:inline-flex;gap:1px"></span><button class="b" id="bRampSave" type="button" title="Keep this ramp in My ramps (this browser), to use on other designs" style="padding:2px 6px">☆</button><button class="b" id="bRecolour" type="button" title="Recolour: this same design in twelve colour maps (named ramps and three from the maths). Click one to use it">🌈 Recolour</button></span>
   <button class="b" id="bTileView" title="See it repeated 3 × 3, to check the seams (click again for the one square)">▦ Tiled view</button>
   <span class="sep"></span>
   <button class="b" id="bKeep" title="Add it to the Kept list (with its recipe): from there it goes on borders (Pick the one art, ✦ Border from it), into sheets, packs and ClipArtCraft">★ Keep</button>
@@ -142,10 +142,10 @@
 <script src="../geocraft/js/geom-recipe.js"></script>
 <script src="../geocraft/js/geom-symmetry.js"></script>
 <script src="../geocraft/js/geom-brush.js"></script>
-<script src="../shared/abdg-compose.js"></script>
+<script src="../shared/abdg-compose.js?v=20261228-c1"></script>
 <script src="../shared/abdg-starters.js"></script>
 <script src="../shared/abdg-travel.js"></script>
-<script src="../shared/abdg-backgrounds.js?v=20261228-b4"></script>
+<script src="../shared/abdg-backgrounds.js?v=20261228-b5"></script>
 <script>
 'use strict';
 (function () {
@@ -168,7 +168,7 @@
   const label = (L, i) => `${i + 1} · ${(K.LAYERS[L.type] || {}).l || L.type}`;
 
   // ---- draw (debounced) and the IDs
-  function draw(now) { clearTimeout(t0); t0 = setTimeout(() => { const t = performance.now(); if ($('room')) $('room').value = String(R.room || 0); if ($('tileOn')) $('tileOn').checked = !!R.tile; last = K.render(R); $('view').innerHTML = svgOf(last); if (tileView && R.tile && !pickFor) $('view').innerHTML = `<div title="Tiled 3 × 3: check the seams" style="width:100%;aspect-ratio:1;background:url('${dataUrl(last).replace(/'/g, '%27')}') 0 0 / 33.3333% repeat"></div>`;
+  function draw(now) { clearTimeout(t0); t0 = setTimeout(() => { const t = performance.now(); if ($('room')) $('room').value = String(R.room || 0); if ($('tileOn')) $('tileOn').checked = !!R.tile; if (window._syncCmap) _syncCmap(); last = K.render(R); $('view').innerHTML = svgOf(last); if (tileView && R.tile && !pickFor) $('view').innerHTML = `<div title="Tiled 3 × 3: check the seams" style="width:100%;aspect-ratio:1;background:url('${dataUrl(last).replace(/'/g, '%27')}') 0 0 / 33.3333% repeat"></div>`;
       $('notes').replaceChildren(...last.notes.map((n) => E('div', {}, n))); localStorage.setItem(KEY, JSON.stringify(R));
       const rid = K.rid(R), aid = window.ABD_gen ? ABD_gen.sha256(last.css + last.body) : ''; $('rid').textContent = 'Recipe ' + rid.slice(0, 12); $('rid').dataset.v = rid; $('aid').textContent = 'Art ' + aid.slice(0, 12); $('aid').dataset.v = aid;
       $('info').textContent = (last.info[sel] ? last.info[sel] + ' · ' : '') + `${(last.body.length / 1024).toFixed(1)} KB · drawn in ${Math.round(performance.now() - t)} ms`; layersList(); }, now ? 0 : 60); }
@@ -437,6 +437,27 @@
         E('button', { class: 'b', type: 'button', style: 'border:1px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer;width:auto;height:auto;aspect-ratio:auto;min-height:0', title: 'Another paper pack in another palette', onclick: () => $('bPaperPack').click() }, '🎲 Another pack')));
       say(`📄 A ${pal} paper pack: twelve papers in one palette. Click one to work on it, 📦 to pack all twelve`); }; }
   else { $('bBg').hidden = true; $('bgKind').hidden = true; $('bPaperPack').hidden = true; }
+  // ◐ STUDIO + COLOUR MAPS: designs in greys, coloured by a ramp (R.cmap, dark → light); the ramp is part of the recipe, so it saves and loads with it
+  if (window.ABDG_backgrounds && ABDG_backgrounds.ramps) { const B = ABDG_backgrounds, MINE = 'abdg-ramps-mine', mine = () => { try { return JSON.parse(localStorage.getItem(MINE)) || {}; } catch (e) { return {}; } };
+    let stSeed = 1 + Math.floor(Math.random() * 999), rcSeed = 1 + Math.floor(Math.random() * 999);
+    const fillSel = () => { const M = mine(); $('cmapSel').replaceChildren(E('option', { value: '' }, 'No colour map'), E('option', { value: '🎲' }, '🎲 A ramp from the maths'),
+      E('optgroup', { label: 'Ramps' }, ...Object.keys(B.ramps).map((k) => E('option', { value: k }, k))), ...(Object.keys(M).length ? [E('optgroup', { label: 'My ramps' }, ...Object.keys(M).map((k) => E('option', { value: 'mine:' + k }, k)))] : []),
+      E('option', { value: '*', hidden: true }, 'Own ramp')); };
+    const setMap = (stops, name) => { if (!stops) { delete R.cmap; delete R.ramp; } else { R.cmap = stops.slice(); R.ramp = name; } draw(); };
+    window._syncCmap = () => { const has = Array.isArray(R.cmap) && R.cmap.length > 1, M = mine(), v = !has ? '' : B.ramps[R.ramp] ? R.ramp : M[R.ramp] ? 'mine:' + R.ramp : '*'; if ($('cmapSel').value !== v) $('cmapSel').value = v;
+      $('cmapSw').replaceChildren(...(has ? R.cmap.map((c, i) => { const inp = E('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(c) ? c : '#808080', title: `Ramp colour ${i + 1} of ${R.cmap.length} (${i === 0 ? 'the darkest parts' : i === R.cmap.length - 1 ? 'the lightest parts' : 'the middle greys'}): change it to recolour live`, style: 'width:18px;height:18px;padding:0;border:0;background:none;cursor:pointer' });
+        inp.oninput = () => { R.cmap[i] = inp.value; R.ramp = 'own ramp'; draw(); }; return inp; }) : [])); $('bRampSave').hidden = !has; };
+    fillSel();
+    $('cmapSel').onchange = (e) => { const v = e.target.value; if (!v) { setMap(null); say('Colour map off: the design’s own colours'); return; }
+      if (v === '🎲') { const st = B.randomRamp(rcSeed++); setMap(st, 'own ramp'); say('🎲 A ramp from the maths: lightness climbs, hue drifts. Change any swatch, ☆ to keep it'); return; }
+      if (v.startsWith('mine:')) { const k = v.slice(5); setMap(mine()[k], k); say(`◐ ${k} (my ramp)`); return; } setMap(B.ramps[v], v); say(`◐ Colour map: ${v}. Dark parts take the first colour, light parts the last`); };
+    $('bRampSave').onclick = () => { if (!Array.isArray(R.cmap)) return; const nm = (prompt('Name for this ramp (kept in My ramps):', R.ramp && R.ramp !== 'own ramp' ? R.ramp + ' (mine)' : 'My ramp ' + (Object.keys(mine()).length + 1)) || '').trim(); if (!nm) return;
+      const M = mine(); M[nm] = R.cmap.slice(); localStorage.setItem(MINE, JSON.stringify(M)); R.ramp = nm; fillSel(); draw(); say(`☆ ${nm} kept in My ramps`); };
+    $('bRecolour').onclick = () => { grid(B.variations(R, 12, rcSeed++)); say('🌈 This design in twelve colour maps (the last three from the maths): click one to use it, 🌈 again for more'); };
+    $('bStudio').onclick = () => { const ks = Object.keys(B.studioKinds), L = []; for (let i = 0; i < 12; i++) L.push(B.make(ks[(stSeed + i) % ks.length], stSeed * 37 + i)); stSeed++; grid(L);
+      say('◐ Twelve studio backgrounds: made in greys, coloured by a colour map. Open one, then 🌈 Recolour or pick a ramp'); };
+    _syncCmap(); }
+  else { $('bStudio').hidden = true; $('cmapBox').hidden = true; }
   $('bIdeas').onclick = () => { const L = [], pals = $('myIdeas') && $('myIdeas').checked ? mySets().map((S) => S.cols) : null; for (let i = 0; i < 12; i++) L.push(K.idea(ideaSeed++, pals && pals.length ? { pals } : {})); grid(L); };
   const MYST = 'abdg-my-starters', myStarters = () => { try { return JSON.parse(localStorage.getItem(MYST) || '[]'); } catch (e) { return []; } };
   function startersGrid() { const own = myStarters(), list = Object.entries(window.ABDG_starters || {}).map(([k, v]) => ({ v: 1, name: k.replace(/\s*\(keep exactly\)/, ''), ...(v.tile ? { tile: true } : {}), ...(v.room ? { room: v.room } : {}), layers: JSON.parse(JSON.stringify(v.layers)) }))
