@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Textures – ABDGCraft (four layers → flat tile, 3 × 3 check, wrapped in 3D, material maps)</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css?v=20261226-t2">
+<style>
+  html, body { height: 100%; } body { margin: 0; font: 13px system-ui, "Segoe UI", sans-serif; background: #e7eaf0; color: var(--abdg-ink, #1f2937); display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; background: var(--abdg-head, #1f2937); color: var(--abdg-head-ink, #fff); flex: none; }
+  header b { font-size: 13px; font-weight: 600; } header small { color: #aab3c0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header a { color: #cfd8e6; text-decoration: none; padding: 3px 8px; border-radius: 5px; } header a:hover { background: rgba(255,255,255,.12); }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; background: var(--abdg-rib, #f6f7fa); border-bottom: 1px solid var(--abdg-rib-line, #d7dce5); flex: none; }
+  .b { height: 28px; padding: 0 10px; border: 1px solid var(--abdg-field-line, #cbd2e1); border-radius: 5px; background: #fff; font: 13px system-ui; color: inherit; cursor: pointer; white-space: nowrap; }
+  .b:hover { background: var(--abdg-hover, #eef3ff); } .b.pri { background: var(--abdg-accent, #4f46e5); border-color: var(--abdg-accent, #4f46e5); color: #fff; } .b.on { background: var(--abdg-on, #e0e7ff); border-color: var(--abdg-accent, #4f46e5); }
+  .sep { width: 1px; height: 22px; background: var(--abdg-grp-line, #d7dce5); }
+  #nm { height: 26px; width: 180px; border: 1px solid #cbd2e1; border-radius: 5px; padding: 0 6px; font: 13px system-ui; }
+  #msg { margin-left: auto; color: #4b5563; font-size: 12px; }
+  main { flex: 1; display: grid; grid-template-columns: 250px 1fr 330px; min-height: 0; }
+  .col { overflow: auto; background: #fff; border-right: 1px solid var(--abdg-rib-line, #d7dce5); }
+  #side { border-right: 0; border-left: 1px solid var(--abdg-rib-line, #d7dce5); }
+  h3 { margin: 0; padding: 7px 10px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--abdg-cap, #4b5563); background: var(--abdg-menu, #f3f4f8); border-bottom: 1px solid var(--abdg-menu-line, #e2e6ee); display: flex; align-items: center; gap: 6px; }
+  h3 .b { height: 22px; padding: 0 6px; font-size: 12px; text-transform: none; letter-spacing: 0; margin-left: auto; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; }
+  .th { cursor: pointer; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: #f3f4f6; position: relative; }
+  .th img { width: 100%; aspect-ratio: 1; display: block; } .th:hover { border-color: #a5b4fc; } .th.on { border-color: var(--abdg-accent, #4f46e5); }
+  .th span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; line-height: 1.25; padding: 2px 3px; background: rgba(255,255,255,.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .th i { position: absolute; top: 1px; right: 2px; font-style: normal; font-size: 11px; display: none; } .th:hover i { display: block; }
+  .empty { padding: 8px 10px; color: #6b7280; font-size: 12px; }
+  #stage { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; overflow: auto; }
+  #views { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  #view, #wrap3d { flex: none; width: min(100%, 620px); aspect-ratio: 1; background: #fff; border: 1px solid var(--abdg-rib-line, #d7dce5); border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.06); overflow: hidden; }
+  #view img { width: 100%; height: 100%; display: block; image-rendering: auto; }
+  #wrap3d { background: radial-gradient(circle at 50% 40%, #f8fafc, #cbd5e1); position: relative; } #wrap3d canvas { width: 100% !important; height: 100% !important; display: block; }
+  #w3 { display: none; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; } #w3 select, #w3 input { vertical-align: middle; }
+  .lay { border-bottom: 1px solid #e5e7eb; }
+  .lay .hd { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: #fafbfc; }
+  .lay .hd b { width: 20px; height: 20px; border-radius: 4px; display: inline-grid; place-items: center; color: #fff; font-size: 11px; flex: none; cursor: help; }
+  .lay .hd .ln { font-weight: 600; min-width: 48px; } .lay .hd select { flex: 1; min-width: 0; height: 24px; font: 12px system-ui; }
+  .lay .hd .eye { border: 0; background: transparent; cursor: pointer; font-size: 14px; padding: 0 2px; } .lay.off .bd, .lay.off .hd select { opacity: .4; }
+  .bd { padding: 4px 10px 8px 34px; display: grid; grid-template-columns: 70px 1fr 34px; gap: 4px 6px; align-items: center; font-size: 12px; }
+  .bd input[type=range] { width: 100%; } .bd input[type=color] { width: 44px; height: 22px; padding: 0; border: 1px solid #cbd2e1; border-radius: 4px; }
+  .bd .v { font: 11px ui-monospace, Consolas, monospace; color: #6b7280; text-align: right; cursor: pointer; } .bd select { font: 12px system-ui; }
+  .maps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; }
+  .maps div { text-align: center; font-size: 11px; color: #4b5563; cursor: pointer; } .maps canvas { width: 100%; aspect-ratio: 1; display: block; border: 1px solid #e5e7eb; border-radius: 4px; background: #fff; }
+  .maps div.on canvas { outline: 2px solid var(--abdg-accent, #4f46e5); }
+  .note { padding: 6px 10px 10px; font-size: 11.5px; color: #6b7280; line-height: 1.4; }
+</style>
+</head>
+<body>
+<header>
+  <b title="Textures: make a material from four layers, see it flat, tiled and wrapped round a 3D shape, and save it as an SVG master plus material maps">🧱 Textures</b>
+  <small>four layers (Ground · Form · Ink · Light) → one seamless tile → flat, 3 × 3, wrapped in 3D, material maps</small>
+  <span style="margin-left:auto"></span>
+  <a href="../compose/index.html" title="Compose: clip art × geometry in layers">Compose</a>
+  <a href="../abdcraft/artdb.html" title="Art library: everything kept, by kind">Library</a>
+  <a href="../index.html" title="ABDGCraft home">ABDGCraft</a>
+</header>
+<div id="bar">
+  <input id="nm" title="The texture’s name (used for files and when kept)" value="Texture">
+  <button class="b" id="bRnd" title="🎲 A new texture from the maths: one kind per layer, colours that belong together (Shift: keep the layer kinds, new colours and seed)">🎲 New</button>
+  <button class="b" id="bSeed" title="Same recipe, another seed: the same texture grown differently">⟳ Reseed</button>
+  <button class="b" id="bUndo" title="Undo the last change (Ctrl+Z)">↶ Undo</button>
+  <span class="sep"></span>
+  <button class="b pri" id="bKeep" title="★ Keep it in My textures (this browser), with its recipe, to open and change later">★ Keep</button>
+  <button class="b" id="bSvg" title="💾 Save the SVG master: one seamless tile, the four layers as real named layers (Inkscape/Illustrator see them), the recipe inside">💾 SVG (layers)</button>
+  <button class="b" id="bPng" title="🖼 Save one tile as a PNG at the size picked beside it (made from the SVG)">🖼 PNG tile</button>
+  <select id="pxSel" title="Size of the saved pictures and maps, in pixels"><option>512</option><option selected>1024</option><option>2048</option><option>4096</option></select>
+  <button class="b" id="bMaps" title="🧊 Save the material maps for 3D apps (3DCraft, FormaCraft, Blender, game engines) as one ZIP: colour (albedo), height, normal, roughness, gloss, plus the SVG master and material.json">🧊 Material maps (ZIP)</button>
+  <span id="msg"></span>
+</div>
+<main>
+  <div class="col" id="lib">
+    <h3 title="Ready-made textures to start from: click one, then change anything">Starters</h3>
+    <div class="grid" id="gPre"></div>
+    <h3 title="Textures made from the maths: one kind per layer, colours that belong together">🎲 From the maths <button class="b" id="bMore" title="Show ten more">Ten more</button></h3>
+    <div class="grid" id="gRnd"></div>
+    <h3 title="Your kept textures (in this browser). Click to open; ✕ removes">★ My textures</h3>
+    <div class="grid" id="gMine"></div>
+  </div>
+  <div id="stage">
+    <div id="views">
+      <button class="b on" data-v="tile" title="One tile, lit: what the texture is">▦ One tile</button>
+      <button class="b" data-v="check" title="3 × 3 tiles: a seam would show as a line or a jump at the tile edges">⊞ 3 × 3 check</button>
+      <button class="b" data-v="wrap" title="Wrapped round a 3D shape with its material maps: drag to turn, wheel to zoom">🧊 Wrapped</button>
+      <span id="w3">
+        <select id="shape" title="The shape the texture is wrapped round">
+          <option value="sphere">● Sphere</option><option value="cube">■ Cube</option><option value="cylinder">▮ Cylinder</option><option value="book">📕 Book</option><option value="cloth">〰 Cloth</option><option value="torus">◎ Ring</option><option value="plane">▭ Flat sheet</option>
+        </select>
+        <label title="How many times the tile repeats across the shape">Repeat <input type="range" id="rep" min="1" max="8" step="1" value="2" style="width:80px"> <span id="repV">2</span></label>
+        <label title="Turn the shape slowly by itself"><input type="checkbox" id="spin" checked> Turn</label>
+      </span>
+    </div>
+    <div id="view" title="The texture"></div>
+    <div id="wrap3d" hidden></div>
+  </div>
+  <div class="col" id="side">
+    <h3 title="The four layers, bottom to top. Each is one seamless tile. Every setting slider: 0 = the kind’s normal, left less, right more (double-click a value for 0)">Layers</h3>
+    <div id="layers"></div>
+    <h3 title="How the layers are lit and finished (the same in the flat picture and in 3D)">Finish</h3>
+    <div class="bd" id="fin" style="padding-left:10px"></div>
+    <h3 title="The material maps made from the layers. Click one to see it big; 🧊 Material maps saves them all">Maps</h3>
+    <div class="maps" id="maps"></div>
+    <div class="note">Ground → <b>colour</b>. Form greys → <b>height</b> (white = high), turned into a <b>normal</b> map. Ink → painted onto the colour. Light greys → <b>gloss</b> (white = shiny; roughness is its opposite).</div>
+  </div>
+</main>
+<script src="../shared/abdg-textures.js?v=20261228-t1"></script>
+<script src="../shared/abdg-savesvg.js"></script>
+<script src="three-wrap.js?v=20261228-t1"></script>
+<script>
+(() => {
+  'use strict';
+  const T = window.ABDG_textures, $ = (id) => document.getElementById(id), KEY = 'abdg-textures', LN = { g: 'Ground', f: 'Form', i: 'Ink', l: 'Light' };
+  const COL = { g: '#8b6d4a', f: '#64748b', i: '#1f2937', l: '#d4a017' };
+  const TIP = { g: 'Ground: the base colour of the material (becomes the colour / albedo map)', f: 'Form: the relief, as greys (white = high). It is lit in the flat picture and becomes the height and normal maps in 3D', i: 'Ink: fine marks painted on top (veins, flecks, lines, stars…): part of the colour map', l: 'Light: where it shines, as greys (white = glossy). Becomes the gloss map (and roughness, its opposite)' };
+  let rec = T.clone(T.presets[0]), view = 'tile', hist = [], mapPick = '', rndBase = 1;
+  const say = (t) => { $('msg').textContent = t; };
+  const uri = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  const push = () => { hist.push(JSON.stringify(rec)); if (hist.length > 80) hist.shift(); };
+  const change = (fn) => { push(); fn(); draw(); };
+  // ---- pictures: an SVG string → a canvas of n × n pixels
+  function raster(svg, n) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(im, 0, 0, n, n); ok(c); }; im.onerror = no;
+    im.src = uri(svg.replace(/ width="\d+" height="\d+"/, ` width="${n}" height="${n}"`)); }); }
+  // height → normal map (OpenGL style, green up), wrapping at the edges so it tiles too
+  function normalOf(hc, relief) { const n = hc.width, src = hc.getContext('2d').getImageData(0, 0, n, n).data, c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'), out = g.createImageData(n, n), d = out.data, k = (relief / 100) * 5 * (n / 256), H = (x, y) => src[((((y + n) % n) * n) + ((x + n) % n)) * 4] / 255;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const nx = -(H(x + 1, y) - H(x - 1, y)) * k, ny = (H(x, y + 1) - H(x, y - 1)) * k, l = Math.hypot(nx, ny, 1), o = (y * n + x) * 4;
+      d[o] = (nx / l * 0.5 + 0.5) * 255; d[o + 1] = (ny / l * 0.5 + 0.5) * 255; d[o + 2] = (1 / l * 0.5 + 0.5) * 255; d[o + 3] = 255; }
+    g.putImageData(out, 0, 0); return c; }
+  // gloss → roughness (its opposite, scaled by Shine)
+  function roughOf(gc) { const n = gc.width, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(gc, 0, 0); const im = g.getImageData(0, 0, n, n), d = im.data, s = 0.2 + 0.8 * (rec.shine ?? 50) / 100;
+    for (let o = 0; o < d.length; o += 4) { const v = 255 - d[o] * s; d[o] = d[o + 1] = d[o + 2] = v; } g.putImageData(im, 0, 0); return c; }
+  async function maps(n) { const [albedo, height, gloss] = await Promise.all(['albedo', 'height', 'gloss'].map((m) => raster(T.render(rec, { mode: m }), n)));
+    return { albedo, height, normal: normalOf(height, rec.relief ?? 50), gloss, rough: roughOf(gloss) }; }
+  // ---- the layers panel
+  function slider(L, k, label, tip, wrap, onch) {
+    const v = Number(L[k] || 0), r = Object.assign(document.createElement('input'), { type: 'range', min: -100, max: 100, step: 1, value: v, title: tip + ' (0 = normal)' }), out = Object.assign(document.createElement('span'), { className: 'v', textContent: (v > 0 ? '+' : '') + v, title: 'Double-click: back to 0 (normal)' });
+    r.oninput = () => { L[k] = +r.value; out.textContent = (L[k] > 0 ? '+' : '') + L[k]; onch(true); }; r.onchange = () => onch(false); r.onpointerdown = push;
+    out.ondblclick = () => { push(); L[k] = 0; r.value = 0; out.textContent = '0'; onch(false); };
+    wrap.append(Object.assign(document.createElement('span'), { textContent: label, title: tip }), r, out); }
+  function drawLayers() {
+    const host = $('layers'); host.innerHTML = '';
+    for (const k of ['g', 'f', 'i', 'l']) {
+      const L = rec[k] = Object.assign({}, T.defaults[k], rec[k] || {}), K = T.kinds[k], div = document.createElement('div'); div.className = 'lay' + (L.on === false ? ' off' : '');
+      const hd = document.createElement('div'); hd.className = 'hd';
+      const eye = Object.assign(document.createElement('button'), { className: 'eye', textContent: L.on === false ? '◌' : '👁', title: (L.on === false ? 'Show ' : 'Hide ') + LN[k] });
+      eye.onclick = () => change(() => { L.on = L.on === false; drawLayers(); });
+      const badge = Object.assign(document.createElement('b'), { textContent: k.toUpperCase(), title: TIP[k] }); badge.style.background = COL[k];
+      const sel = document.createElement('select'); sel.title = 'What this layer is made of';
+      for (const [id, def] of Object.entries(K)) sel.append(Object.assign(document.createElement('option'), { value: id, textContent: def[0], title: def[1] }));
+      sel.value = L.kind; sel.onchange = () => change(() => { L.kind = sel.value; drawLayers(); });
+      hd.append(eye, badge, Object.assign(document.createElement('span'), { className: 'ln', textContent: LN[k], title: TIP[k] }), sel);
+      const bd = document.createElement('div'); bd.className = 'bd'; const def = K[L.kind] || K[Object.keys(K)[0]]; bd.title = def[1];
+      for (const [key, label, tip, type, opts] of def[2]) {
+        if (type === 'colour') { const c = Object.assign(document.createElement('input'), { type: 'color', value: L[key] || '#808080', title: tip || label }); c.onpointerdown = push; c.oninput = () => { L[key] = c.value; draw(true); }; c.onchange = () => draw();
+          bd.append(Object.assign(document.createElement('span'), { textContent: label, title: tip || label }), c, document.createElement('span')); }
+        else if (type === 'pick') { const s = document.createElement('select'); s.title = tip; for (const o of opts) s.append(Object.assign(document.createElement('option'), { value: o, textContent: typeof o === 'number' ? o + '°' : o })); s.value = L[key] ?? opts[0]; s.onchange = () => change(() => { L[key] = isNaN(+s.value) ? s.value : +s.value; });
+          bd.append(Object.assign(document.createElement('span'), { textContent: label, title: tip }), s, document.createElement('span')); }
+        else slider(L, key, label, tip, bd, (live) => draw(live));
+      }
+      if (!def[2].length) bd.append(Object.assign(document.createElement('span'), { textContent: 'No settings', style: 'grid-column:1/4;color:#9ca3af' }));
+      div.append(hd, bd); host.append(div);
+    }
+    const fin = $('fin'); fin.innerHTML = '';
+    const amt = (k, label, tip, lo, hi, def) => { const r = Object.assign(document.createElement('input'), { type: 'range', min: lo, max: hi, value: rec[k] ?? def, title: tip }), o = Object.assign(document.createElement('span'), { className: 'v', textContent: rec[k] ?? def, title: 'Double-click: back to ' + def });
+      r.onpointerdown = push; r.oninput = () => { rec[k] = +r.value; o.textContent = r.value; draw(true); }; r.onchange = () => draw(); o.ondblclick = () => { push(); rec[k] = def; r.value = def; o.textContent = def; draw(); };
+      fin.append(Object.assign(document.createElement('span'), { textContent: label, title: tip }), r, o); };
+    amt('relief', 'Relief', 'How deep the Form layer looks: 0 flat, 100 deeply carved', 0, 100, 50);
+    amt('shine', 'Shine', 'How glossy the shiny parts (the Light layer) are', 0, 100, 40);
+    amt('metal', 'Metal', 'Metal or not: metals tint their shine with their own colour and reflect the room in 3D', 0, 100, 0);
+    rec.light = rec.light || { az: 135, el: 50 };
+    const lt = (k, label, tip, lo, hi, def) => { const r = Object.assign(document.createElement('input'), { type: 'range', min: lo, max: hi, value: rec.light[k], title: tip }), o = Object.assign(document.createElement('span'), { className: 'v', textContent: rec.light[k] + '°', title: 'Double-click: back to ' + def + '°' });
+      r.onpointerdown = push; r.oninput = () => { rec.light[k] = +r.value; o.textContent = r.value + '°'; draw(true); }; r.onchange = () => draw(); o.ondblclick = () => { push(); rec.light[k] = def; r.value = def; o.textContent = def + '°'; draw(); };
+      fin.append(Object.assign(document.createElement('span'), { textContent: label, title: tip }), r, o); };
+    lt('az', 'Light from', 'Which way the light comes from, round the clock (135° = top left)', 0, 359, 135);
+    lt('el', 'Light height', 'How high the light is: low light shows the relief strongly, high light flattens it', 5, 90, 50);
+  }
+  // ---- drawing (live = while a slider moves: the main picture only, the maps after)
+  let tmr = 0, gen = 0, last = null;
+  function draw(live) {
+    $('nm').value = rec.name || 'Texture';
+    const svg = T.render(rec, { tiles: view === 'check' ? 3 : 1, mode: mapPick && view !== 'wrap' ? mapPick : 'flat' });
+    if (view !== 'wrap' && !(mapPick === 'normal')) { let im = $('view').querySelector('img'); if (!im) { im = new Image(); im.alt = 'texture'; $('view').append(im); } im.src = uri(svg); }
+    clearTimeout(tmr); tmr = setTimeout(refreshMaps, live ? 220 : 30);
+  }
+  async function refreshMaps() { const my = ++gen; const m = await maps(256); if (my !== gen) return; last = m;
+    for (const [k, c] of Object.entries({ albedo: m.albedo, height: m.height, normal: m.normal, gloss: m.gloss })) { const cv = $('map-' + k); cv.getContext('2d').drawImage(c, 0, 0, cv.width, cv.height); }
+    if (view !== 'wrap' && mapPick === 'normal') { const big = view === 'check' ? tileUp(m.normal, 3) : m.normal; let im = $('view').querySelector('img'); if (!im) { im = new Image(); $('view').append(im); } im.src = big.toDataURL(); }
+    if (view === 'wrap') W.update(m); }
+  const tileUp = (c, t) => { const o = document.createElement('canvas'); o.width = o.height = c.width * t; const g = o.getContext('2d'); for (let i = 0; i < t; i++) for (let j = 0; j < t; j++) g.drawImage(c, i * c.width, j * c.width); return o; };
+  function drawMapsBox() { const host = $('maps'); host.innerHTML = '';
+    for (const [k, l, tip] of [['albedo', 'Colour', 'Colour (albedo): Ground with Ink painted on, no light'], ['height', 'Height', 'Height: the Form layer’s greys (white = high)'], ['normal', 'Normal', 'Normal map: the height turned into surface directions, for 3D lighting'], ['gloss', 'Gloss', 'Gloss: the Light layer (white = shiny). Roughness is its opposite']]) {
+      const d = document.createElement('div'); d.title = tip + ' · click to see it big (click again for the lit texture)'; d.dataset.m = k; const c = document.createElement('canvas'); c.width = c.height = 128; c.id = 'map-' + k; d.append(c, document.createTextNode(l));
+      d.onclick = () => { mapPick = mapPick === k ? '' : k; host.querySelectorAll('div').forEach((x) => x.classList.toggle('on', x.dataset.m === mapPick)); if (view === 'wrap') setView('tile'); else draw(); }; host.append(d); } }
+  // ---- the wrapped 3D view
+  const W = (() => {
+    let R, scene, cam, ctl, mesh, mat, texs = [], raf = 0, on = false, light;
+    function init() { if (R) return true; if (!window.THREE) { say('3D preview not loaded'); return false; } const TH = THREE, box = $('wrap3d');
+      R = new TH.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; R.toneMappingExposure = 0.85; box.append(R.domElement);
+      scene = new TH.Scene(); const pm = new TH.PMREMGenerator(R); scene.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.7;
+      cam = new TH.PerspectiveCamera(35, 1, 0.1, 50); cam.position.set(0, 0.6, 5.2); ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.minDistance = 2; ctl.maxDistance = 12;
+      light = new TH.DirectionalLight(0xffffff, 1.2); scene.add(light, new TH.AmbientLight(0xffffff, 0.15));
+      mat = new TH.MeshStandardMaterial({ roughness: 1, metalness: 0 }); new ResizeObserver(size).observe(box); size(); return true; }
+    function size() { if (!R) return; const b = $('wrap3d'), w = b.clientWidth || 600, h = b.clientHeight || 600; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    function geo(kind) { const TH = THREE; switch (kind) {
+      case 'cube': return [new TH.RoundedBoxGeometry(1.7, 1.7, 1.7, 5, 0.1), 1];
+      case 'cylinder': return [new TH.CylinderGeometry(0.9, 0.9, 2, 120, 1), [2.8, 1]];
+      case 'book': return [new TH.RoundedBoxGeometry(1.5, 2.1, 0.42, 4, 0.04), 1];
+      case 'torus': return [new TH.TorusGeometry(1, 0.42, 96, 200), [3, 1]];
+      case 'plane': return [new TH.PlaneGeometry(2.6, 2.6, 1, 1), 1];
+      case 'cloth': { const g = new TH.PlaneGeometry(2.8, 2.8, 160, 160), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, 0.16 * Math.sin(x * 2.3 + y * 0.8) + 0.1 * Math.sin(y * 3.4 - x) + 0.05 * Math.cos((x + y) * 5)); } g.computeVertexNormals(); return [g, 1]; }
+      default: return [new TH.SphereGeometry(1.25, 128, 96), [2, 1]]; } }
+    function shape() { if (!R) return; if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); } const [g, rr] = geo($('shape').value); mesh = new THREE.Mesh(g, mat); mesh.userData.rr = rr; if ($('shape').value === 'plane' || $('shape').value === 'cloth') mesh.rotation.x = -0.5; scene.add(mesh); reps(); }
+    function reps() { if (!mesh) return; const r = +$('rep').value, rr = mesh.userData.rr, [a, b] = Array.isArray(rr) ? rr : [rr, rr]; for (const t of texs) t.repeat.set(r * a, r * b); }
+    function update(m) { if (!R) return; const TH = THREE; texs.forEach((t) => t.dispose());
+      const tx = (c, srgb) => { const t = new TH.CanvasTexture(c); t.wrapS = t.wrapT = TH.RepeatWrapping; t.anisotropy = R.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = TH.SRGBColorSpace; return t; };
+      mat.map = tx(m.albedo, true); mat.normalMap = tx(m.normal); mat.roughnessMap = tx(m.rough); texs = [mat.map, mat.normalMap, mat.roughnessMap];
+      mat.metalness = (rec.metal ?? 0) / 100; mat.roughness = 1; mat.normalScale.set(1, 1); mat.needsUpdate = true; reps();
+      const az = (rec.light.az) * Math.PI / 180, el = rec.light.el * Math.PI / 180; light.position.set(Math.cos(az) * Math.cos(el) * 5, Math.sin(el) * 5 * 0.6 + Math.sin(az) * -1.5, Math.cos(el) * 3 + 2); }
+    function loop() { if (!on) return; raf = requestAnimationFrame(loop); if ($('spin').checked && mesh) mesh.rotation.y += 0.004; ctl.update(); R.render(scene, cam); }
+    return { show(v) { on = v; cancelAnimationFrame(raf); if (v && init()) { if (!mesh) shape(); size(); if (last) update(last); loop(); } }, shape, reps, update, snap: () => R && R.domElement.toDataURL('image/png') };
+  })();
+  function setView(v) { view = v; if (v === 'wrap') mapPick = '', $('maps').querySelectorAll('div').forEach((x) => x.classList.remove('on'));
+    document.querySelectorAll('#views [data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+    $('view').hidden = v === 'wrap'; $('wrap3d').hidden = v !== 'wrap'; $('w3').style.display = v === 'wrap' ? 'inline-flex' : 'none'; W.show(v === 'wrap'); draw(); }
+  document.querySelectorAll('#views [data-v]').forEach((b) => { b.onclick = () => setView(b.dataset.v); });
+  $('shape').onchange = () => W.shape(); $('rep').oninput = () => { $('repV').textContent = $('rep').value; W.reps(); };
+  // ---- libraries: starters, from the maths, mine
+  const mine = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  function thumb(r, host, tip, onDel) { const d = document.createElement('div'); d.className = 'th'; d.title = tip || r.name; const im = new Image(); im.loading = 'lazy'; im.alt = r.name; im.src = uri(T.render(r)); d.append(im, Object.assign(document.createElement('span'), { textContent: r.name }));
+    d.onclick = () => { push(); rec = T.clone(r); drawLayers(); draw(); document.querySelectorAll('.th.on').forEach((x) => x.classList.remove('on')); d.classList.add('on'); say(`“${r.name}” opened: change anything`); };
+    if (onDel) { const x = Object.assign(document.createElement('i'), { textContent: '✕', title: 'Remove from My textures' }); x.onclick = (e) => { e.stopPropagation(); onDel(); }; d.append(x); }
+    host.append(d); }
+  function drawLibs() { $('gPre').innerHTML = ''; T.presets.forEach((p) => thumb(p, $('gPre'), p.name + ' · layers ' + T.code(p).toUpperCase()));
+    $('gMine').innerHTML = ''; const M = mine(); if (!M.length) $('gMine').innerHTML = '<div class="empty" style="grid-column:1/4">Nothing kept yet: ★ Keep saves the texture here.</div>';
+    M.forEach((r, i) => thumb(r, $('gMine'), r.name + ' · layers ' + T.code(r).toUpperCase(), () => { const N = mine(); N.splice(i, 1); localStorage.setItem(KEY, JSON.stringify(N)); drawLibs(); say('Removed from My textures'); })); }
+  function more() { $('gRnd').innerHTML = ''; for (let i = 0; i < 9; i++) thumb(T.random(rndBase + i), $('gRnd'), 'From the maths, seed ' + (rndBase + i)); rndBase += 9; }
+  $('bMore').onclick = more;
+  // ---- the top bar
+  $('nm').onchange = () => change(() => { rec.name = $('nm').value.trim() || 'Texture'; });
+  $('bRnd').onclick = (e) => change(() => { const s = Math.floor(Math.random() * 1e6) + 1, n = T.random(s); if (e.shiftKey) { for (const k of ['g', 'f', 'i', 'l']) n[k].kind = rec[k].kind, n[k].on = rec[k].on; } rec = n; drawLayers(); say('🎲 A new texture (seed ' + s + ')'); });
+  $('bSeed').onclick = () => change(() => { rec.seed = Math.floor(Math.random() * 1e6) + 1; say('⟳ Seed ' + rec.seed); });
+  const undo = () => { if (!hist.length) { say('Nothing to undo'); return; } rec = JSON.parse(hist.pop()); drawLayers(); draw(); say('↶ Undone'); };
+  $('bUndo').onclick = undo; addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); } });
+  const fname = () => (rec.name || 'texture').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'texture';
+  const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  const master = () => T.render(rec, { layered: true }).replace('<defs>', `<metadata><abdg-texture xmlns="https://xoxide101.github.io/abdgcraft/ns" layers="${T.code(rec)}">${JSON.stringify(rec).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</abdg-texture></metadata><defs>`);
+  const png = (c) => new Promise((ok) => c.toBlob(ok, 'image/png'));
+  $('bKeep').onclick = () => { const M = mine(), r = T.clone(rec); r.t = Date.now(); const i = M.findIndex((x) => x.name === r.name); if (i >= 0) M.splice(i, 1); M.unshift(r); localStorage.setItem(KEY, JSON.stringify(M.slice(0, 300))); drawLibs(); say(`★ “${r.name}” kept in My textures (layers ${T.code(r).toUpperCase()})`); };
+  $('bSvg').onclick = () => { save(new Blob([master()], { type: 'image/svg+xml' }), fname() + '.svg'); say('💾 SVG master saved: four named layers, the recipe inside'); };
+  $('bPng').onclick = async () => { const n = +$('pxSel').value; save(await png(await raster(T.render(rec), n)), `${fname()}-${n}.png`); say(`🖼 PNG tile saved (${n} px)`); };
+  $('bMaps').onclick = async () => { const n = +$('pxSel').value; say(`Making ${n} px maps…`); const m = await maps(n), [tile] = await Promise.all([raster(T.render(rec), n)]), b = fname();
+    const enc = async (c) => new Uint8Array(await (await png(c)).arrayBuffer());
+    const files = [{ name: `${b}/${b}_preview.png`, data: await enc(tile) }, { name: `${b}/${b}_albedo.png`, data: await enc(m.albedo) }, { name: `${b}/${b}_height.png`, data: await enc(m.height) }, { name: `${b}/${b}_normal.png`, data: await enc(m.normal) },
+      { name: `${b}/${b}_roughness.png`, data: await enc(m.rough) }, { name: `${b}/${b}_gloss.png`, data: await enc(m.gloss) }, { name: `${b}/${b}.svg`, data: master() },
+      { name: `${b}/material.json`, data: JSON.stringify({ name: rec.name, size: n, layers: T.code(rec), maps: { albedo: `${b}_albedo.png`, height: `${b}_height.png`, normal: `${b}_normal.png`, normalStyle: 'OpenGL (green up)', roughness: `${b}_roughness.png`, gloss: `${b}_gloss.png` }, metalness: (rec.metal ?? 0) / 100, seamless: true, recipe: rec }, null, 2) }];
+    save(await ABDG_savesvg.zip(files), b + '-maps.zip'); say(`🧊 Material maps saved (${n} px, ZIP)`); };
+  // for agents and scripts: the same as the buttons
+  window.ABDG_texturesPage = { get: () => T.clone(rec), set: (r) => { push(); rec = T.clone(r); drawLayers(); draw(); }, view: setView, maps: (n = 512) => maps(n), master, snap3d: () => W.snap() };
+  drawMapsBox(); drawLayers(); drawLibs(); more(); draw();
+})();
+</script>
+</body>
+</html>
