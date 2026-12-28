@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Areas: keep or cut art to a band, corner, wedge or frame – ABDGCraft</title>
+<style>
+body{font:13px "Segoe UI",system-ui,sans-serif;margin:14px;background:#f6f4ef;color:#222}
+h1{font-size:17px;margin:0 0 4px}p.lead{margin:0 0 12px;color:#555;max-width:900px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.c{background:#fff;border:1px solid #ddd;border-radius:6px;padding:4px}
+.c svg{width:100%;aspect-ratio:1;display:block;background:#fff}
+.c b{display:block;font-size:12.5px;padding:3px 4px 0}.c small{display:block;color:#666;padding:0 4px 4px;font-size:11.5px}
+label{font-size:12px}
+</style></head><body>
+<h1>Areas: art kept inside a band, a corner, a wedge or a frame</h1>
+<p class="lead">Compose’s new <b>Area</b> layer (band between two lines, corner where two lines meet, wedge from a point, ring between two shapes) and <b>Cut for real</b>:
+the lines end exactly at the edge, so the file has true outlines and nothing hidden. Every card is a recipe: open Compose, add the same layers, and change anything.
+<label><input type="checkbox" id="guides" checked> show the dashed area guides (they are never saved)</label></p>
+<div class="g" id="g"></div>
+<script src="../abdcraft/abd-vector.js"></script>
+<script src="../shared/abdg-compose.js"></script>
+<script>
+'use strict';
+const K = window.ABDG_compose, P = '#7a3fbf', G = '#b8860b', T = '#0f766e';
+const cut = (id, more) => ({ clipTo: [id], clipCut: true, ...more });
+const DEMOS = [
+  ['Corner Spirograph', 'A corner where two lines meet; a Spirograph cut to it: ready as a border corner',
+    [{ id: 'A', type: 'area', akind: 'corner', corner: 'tl', arm: 130, thick: 52, inset: 6 },
+     { id: 'T', type: 'shape', shape: 'ellipse', aspect: 100, size: 150, cx: 40, cy: 40, w: 0 },
+     { id: 'S', type: 'spiro', base: 'T', teeth: 144, gearT: 61, pen: 88, col: P, w: 0.6, ...cut('A') }]],
+  ['Filled corner, gold', 'The whole square between the two lines, a denser gear',
+    [{ id: 'A', type: 'area', akind: 'corner', corner: 'br', arm: 120, solid: true, inset: 6 },
+     { id: 'T', type: 'shape', shape: 'flower', n: 6, inner: 60, size: 150, cx: 160, cy: 160, w: 0 },
+     { id: 'S', type: 'spiro', base: 'T', smooth: 30, teeth: 150, gearT: 47, pen: 95, col: G, w: 0.35, ...cut('A') }]],
+  ['Band between two lines', 'A star rosette cut to a band: a divider line for a page',
+    [{ id: 'A', type: 'area', akind: 'band', gap: 46 },
+     { id: 'S', type: 'spiro', teeth: 120, gearT: 52, pen: 92, col: T, w: 0.6, ...cut('A') }]],
+  ['Tilted band', 'The same band at 30°: the lines can run any direction',
+    [{ id: 'A', type: 'area', akind: 'band', gap: 60, turn: -30 },
+     { id: 'S', type: 'spiro', teeth: 108, gearT: 37, pen: 80, col: '#c2410c', w: 0.5, ...cut('A') }]],
+  ['Wedge (two lines from a point)', 'A fan between two lines from the centre, the middle left empty',
+    [{ id: 'A', type: 'area', akind: 'wedge', a1: -150, a2: -30, rad: 96, rin: 26 },
+     { id: 'S', type: 'spiro', teeth: 150, gearT: 41, pen: 96, col: P, w: 0.5, ...cut('A') }]],
+  ['Frame: between two shapes', 'The ring between a circle and a heart, filled with Spirograph lines',
+    [{ id: 'O', type: 'shape', shape: 'ellipse', aspect: 100, size: 190, col: G, w: 1.4 },
+     { id: 'I', type: 'shape', shape: 'heart', size: 112, col: G, w: 1.4 },
+     { id: 'A', type: 'area', akind: 'between', outer: 'O', inner: 'I' },
+     { id: 'S', type: 'spiro', base: 'O', teeth: 140, gearT: 43, pen: 92, col: '#be185d', w: 0.45, ...cut('A') }]],
+  ['Outside the shape only', 'Kept outside a heart: the lines stop at its edge',
+    [{ id: 'H', type: 'shape', shape: 'heart', size: 120, col: '#be185d', w: 1.6 },
+     { id: 'S', type: 'spiro', teeth: 120, gearT: 41, pen: 95, col: T, w: 0.5, clipTo: ['H'], clipMode: 'outside', clipCut: true }]],
+  ['Words round the frame', 'Text on the outer shape’s line, art cut to the ring inside it',
+    [{ id: 'O', type: 'shape', shape: 'ellipse', aspect: 100, size: 150, col: G, w: 0, show: false },
+     { id: 'I', type: 'shape', shape: 'polygon', n: 8, size: 96, col: G, w: 1.2 },
+     { id: 'A', type: 'area', akind: 'between', outer: 'O', inner: 'I' },
+     { id: 'S', type: 'spiro', base: 'O', teeth: 120, gearT: 37, pen: 85, col: P, w: 0.45, ...cut('A') },
+     { id: 'W', type: 'text', text: '✦ STUDIO CRAFT ✦ MADE BY HAND AND MATHS ✦', base: 'O', col: G, fsize: 11 }]],
+];
+function draw() {
+  const guides = document.getElementById('guides').checked, g = document.getElementById('g'); g.textContent = '';
+  DEMOS.forEach(([name, note, layers]) => { const a = K.render({ v: 1, layers }, { final: !guides }), c = document.createElement('div'); c.className = 'c';
+    const cutN = layers.filter((L) => L.clipCut).length, bad = (a.notes || []).filter((n) => !/no track picked/.test(n));
+    c.innerHTML = `<svg viewBox="${a.vb.join(' ')}" xmlns="http://www.w3.org/2000/svg"><style>${a.css}</style>${a.body}</svg><b>${name}</b><small>${note}${cutN ? ' · cut for real' : ''}${bad.length ? ' · ⚠ ' + bad.join('; ') : ''}</small>`;
+    g.append(c); });
+}
+document.getElementById('guides').onchange = draw; draw();
+</script>
+</body></html>

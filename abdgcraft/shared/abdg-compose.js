@@ -213,6 +213,30 @@
   // ---- pattern lines that fill a shape: rings, spiral, labyrinth, maze, Hilbert, Koch, sunburst
   const pip = (x, y, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / ((b[1] - a[1]) || 1e-9) + a[0]) c = !c; } return c; };
   const inAny = (x, y, rings) => rings.reduce((k, R) => k ^ pip(x, y, R), false);
+  // a line cut by areas: the pieces inside (or outside) the rings, ending exactly on their edges
+  function cutLine(P, closed, rings, keepIn) {
+    const pts = closed ? P.concat([P[0]]) : P, out = []; let cur = null;
+    const hits = (a, b) => { const T = []; rings.forEach((R) => { for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const c = R[j], d = R[i], rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], den = rx * sy - ry * sx; if (Math.abs(den) < 1e-12) continue;
+      const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / den, u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / den; if (t > 1e-9 && t < 1 - 1e-9 && u >= 0 && u <= 1) T.push(t); } }); return T.sort((x, y) => x - y); };
+    for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1], ts = [0, ...hits(a, b), 1];
+      for (let m = 0; m + 1 < ts.length; m++) { const t0 = ts[m], t1 = ts[m + 1], at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], mid = at((t0 + t1) / 2);
+        if (!!inAny(mid[0], mid[1], rings) === keepIn) { const p0 = at(t0), p1 = at(t1); if (!cur) { cur = [p0]; out.push(cur); } cur.push(p1); } else cur = null; } }
+    return out.filter((q) => q.length > 1);
+  }
+  // an Area layer's outline(s): band, corner, wedge, or the ring between two earlier layers
+  function areaRings(L, byId) {
+    const k = L.akind || 'band';
+    if (k === 'band') { const a = (L.turn || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux, h = Math.max(1, L.gap || 60) / 2, Lg = 600, cx = L.cx == null ? C : L.cx, cy = L.cy == null ? C : L.cy;
+      return [[[cx - ux * Lg + nx * h, cy - uy * Lg + ny * h], [cx + ux * Lg + nx * h, cy + uy * Lg + ny * h], [cx + ux * Lg - nx * h, cy + uy * Lg - ny * h], [cx - ux * Lg - nx * h, cy - uy * Lg - ny * h]]]; }
+    if (k === 'corner') { const i = L.inset || 0, A = Math.max(4, L.arm || 90), T = Math.min(A, Math.max(2, L.thick || 34)), c = L.corner || 'tl', fx = c[1] === 'r' ? -1 : 1, fy = c[0] === 'b' ? -1 : 1, ox = fx > 0 ? i : SZ - i, oy = fy > 0 ? i : SZ - i;
+      const P = (L.solid ? [[0, 0], [A, 0], [A, A], [0, A]] : [[0, 0], [A, 0], [A, T], [T, T], [T, A], [0, A]]).map(([x, y]) => [ox + fx * x, oy + fy * y]); return [fy * fx < 0 ? P.reverse() : P]; }
+    if (k === 'wedge') { const cx = L.cx == null ? C : L.cx, cy = L.cy == null ? C : L.cy, R = Math.max(2, L.rad || 95), r = Math.min(R - 1, Math.max(0, L.rin || 0)); let a1 = (L.a1 || 0) * Math.PI / 180, a2 = (L.a2 == null ? 60 : L.a2) * Math.PI / 180; if (a2 <= a1) a2 += TAU;
+      const n = Math.max(8, Math.round((a2 - a1) / TAU * 96)), arc = (rr, from, to) => Array.from({ length: n + 1 }, (_, j) => { const t = from + (to - from) * j / n; return [cx + rr * Math.cos(t), cy + rr * Math.sin(t)]; });
+      return [r > 0 ? arc(R, a1, a2).concat(arc(r, a2, a1)) : [[cx, cy]].concat(arc(R, a1, a2))]; }
+    if (k === 'between') { const big = (id) => { const B = byId[id]; if (!B) return null; const rs = (B.parts || B.lines).filter((q) => q.c && q.p.length > 2); return rs.length ? rs.reduce((m, q) => Math.abs(area(q.p)) > Math.abs(area(m.p)) ? q : m).p : null; };
+      const o = big(L.outer), n = big(L.inner); return o && n ? [o, n] : []; }
+    return [];
+  }
   const centroid = (R) => { let x = 0, y = 0; R.forEach((p) => { x += p[0]; y += p[1]; }); return [x / R.length, y / R.length]; };
   const boxOf = (rings) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; rings.forEach((R) => R.forEach(([x, y]) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); })); return [a, b, c, d]; };
   const distSeg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / ((dx * dx + dy * dy) || 1))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
@@ -289,6 +313,16 @@
       s: [['src', 'Art', 'src', 0, 0, 0, 'The art that grows'], ['gens', 'Generations', 'range', 1, 4, 1, 'How many generations'], ['n', 'Copies', 'range', 2, 16, 1, 'Copies round each one'], ['decay', 'Smaller by', 'range', 15, 80, 1, 'Each generation’s size, in % of the one before'],
         ['place', 'Where', 'select', 0, 0, { on: 'On the outline', outside: 'Outside it', inside: 'Inside it' }, 'Where the copies sit on the outline'], ['spin', 'Spin', 'range', -90, 90, 1, 'Each generation turned a bit more'], ...PLACE.slice(0, 3), ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
       d: { src: { kind: 'deco', fam: 'georose', seed: 5 }, gens: 2, n: 6, decay: 40, place: 'on', spin: 0, size: 80, cx: 100, cy: 100, op: 100 } },
+    area: { l: 'Area (between lines, corner, frame)', tip: 'An area to draw in: a band between two lines, a corner where two lines meet, a wedge between two lines from a point, or the ring between two shapes (a frame). Other layers keep to it (Keep it to) or use it as a track',
+      s: [['akind', 'Area', 'select', 0, 0, { band: 'Band between two lines', corner: 'Corner (two lines meeting)', wedge: 'Wedge (two lines from a point)', between: 'Between two shapes (a ring, a frame)' }, 'What kind of area'],
+        ['gap', 'Band width', 'range', 4, 200, 1, 'Band: how far apart the two lines are'], ['cx', 'Across', 'range', 0, 200, 1, 'Band and wedge: where across (100 = the middle)'], ['cy', 'Down', 'range', 0, 200, 1, 'Band and wedge: where down (100 = the middle)'],
+        ['turn', 'Angle', 'range', -180, 180, 1, 'Band: the lines’ angle (0 = across, 90 = up and down)'],
+        ['corner', 'Corner', 'select', 0, 0, { tl: 'Top left', tr: 'Top right', bl: 'Bottom left', br: 'Bottom right' }, 'Corner: which corner of the canvas'], ['arm', 'Arm length', 'range', 10, 200, 1, 'Corner: how far each line runs from the corner'],
+        ['thick', 'Arm width', 'range', 4, 120, 1, 'Corner: how wide each arm of the corner is'], ['inset', 'In from the edge', 'range', 0, 80, 1, 'Corner: how far in from the canvas edge'], ['solid', 'Filled corner', 'check', 0, 0, 0, 'Corner: the whole square between the two lines (off: just the L of the two arms)'],
+        ['a1', 'From angle', 'range', -180, 180, 1, 'Wedge: the first line’s angle (0 = right, 90 = down)'], ['a2', 'To angle', 'range', -180, 180, 1, 'Wedge: the second line’s angle'], ['rad', 'Reach', 'range', 10, 200, 1, 'Wedge: how far the lines reach'], ['rin', 'Inner reach', 'range', 0, 190, 1, 'Wedge: leave the middle empty this far out (0 = from the point)'],
+        ['outer', 'Outer shape', 'layer', 0, 0, 0, 'Between: the outer shape'], ['inner', 'Inner shape', 'layer', 0, 0, 0, 'Between: the inner shape (the area is between the two)'],
+        ['show', 'Show the guide', 'check', 0, 0, 0, 'Draw the area as a faint dashed guide while you work (never saved: finished art leaves it out)'], ['col', 'Guide colour', 'color', 0, 0, 0, 'The guide’s colour']],
+      d: { akind: 'band', gap: 60, cx: 100, cy: 100, turn: 0, corner: 'tl', arm: 90, thick: 34, inset: 8, solid: false, a1: -60, a2: 60, rad: 95, rin: 0, outer: '', inner: '', show: true, col: '#94a3b8' } },
     boolean: { l: 'Boolean (join, cut, cross)', tip: 'Two layers’ outlines joined (unite), cut (minus), crossed (intersect) or overlapped (exclude): true outlines, ready to cut or fill',
       s: [['a', 'First', 'layer', 0, 0, 0, 'The first layer'], ['b', 'Second', 'layer', 0, 0, 0, 'The second layer'], ['bop', 'How', 'select', 0, 0, { unite: 'Unite (join)', minus: 'Minus (first without the second)', intersect: 'Intersect (only where both are)', exclude: 'Exclude (where only one is)' }, 'The operation'],
         ['hide', 'Hide the two', 'check', 0, 0, 0, 'Hide the two layers it is made from (they are still used)'], ...STYLE],
@@ -322,7 +356,8 @@
     ['emphCarry', 'Also on what’s built on it', 'check', 0, 0, 0, 'The layers made from this one (stamps on its line, a Spirograph in it, its brush strokes, knockouts…) get the same Subtle ↔ Bold']); def.d.emph = 0; def.d.emphCarry = true;
     def.s.push(['clipTo', 'Keep it to', 'layers', 0, 0, 0, 'Keep this layer’s art inside (or outside) the outlines of the ticked layers; none ticked = free to go anywhere'],
       ['clipMode', 'Where', 'select', 0, 0, { inside: 'Inside that shape only', outside: 'Outside that shape only' }, 'Inside: cut off at the shape’s edge, like a picture in a frame. Outside: the shapes are left empty, the art only round them']);
-    def.d.clipTo = []; def.d.clipMode = 'inside';
+    def.s.push(['clipCut', 'Cut for real', 'check', 0, 0, 0, 'Cut the lines at the edge: true outlines, nothing hidden (clean files, cutting machines, laser). Off: the overflow is only hidden. Works on maths shapes, Spirographs and booleans with plain lines']);
+    def.d.clipTo = []; def.d.clipMode = 'inside'; def.d.clipCut = false;
     def.s.push(['blend', 'Blend', 'select', 0, 0, { normal: 'Normal (covers what is below)', multiply: 'Multiply (darkens, like ink)', screen: 'Screen (lightens, like light)', overlay: 'Overlay (contrast)', 'soft-light': 'Soft light (a gentle tint)', darken: 'Darken', lighten: 'Lighten', 'color-dodge': 'Colour dodge (glowing)', difference: 'Difference (inverts)', hue: 'Hue (only its colour)', color: 'Colour (tints what is below)', luminosity: 'Luminosity (only its light)' }, 'How this layer mixes with the layers below it'],
       ['fade', 'Fade', 'select', 0, 0, { none: 'No fade', centre: 'Fade out from the centre', edges: 'Fade towards the edges', top: 'Fade towards the top', bottom: 'Fade towards the bottom', left: 'Fade towards the left', right: 'Fade towards the right' }, 'Let the layer melt away in one direction, to blend into the others'],
       ['fadeAmt', 'Fade amount', 'range', 0, 100, 1, 'How much of it fades (0 = none, 100 = all the way)']);
@@ -363,6 +398,9 @@
       try {
         switch (L.type) {
           case 'shape': { const P = shapeRing(L); lines = [{ p: P, c: true }]; svg = plain(L) ? `<path d="${lineD(P, true)}"${styleOf(L)}/>` : (L.fill ? `<path d="${lineD(P, true)}" fill="${L.col}"${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}/>` : '') + (L.w > 0 ? strokeLines(lines, L, `gl${li}${U}`) : ''); break; }
+          case 'area': { const rings = areaRings(L, byId); lines = rings.map((p) => ({ p, c: true }));
+            if (!rings.length) notes.push(`Layer ${li + 1}: the area needs ${L.akind === 'between' ? 'an outer and an inner shape (layers drawn before it)' : 'a size'}`);
+            if (L.show !== false && rings.length && !opt.final) svg = `<path class="abdg-guide" d="${rings.map((p) => lineD(p, true)).join('')}" fill="none" stroke="${L.col || '#94a3b8'}" stroke-width="0.6" stroke-dasharray="3 2" opacity="0.7"/>`; break; }
           case 'art': { const a = srcArt(L.src); if (!a) { notes.push(`Layer ${li + 1}: the art is missing`); break; } const M = placeM(a, L.cx, L.cy, L.size, L.turn); useArt(a);
             lines = outlineAt(a, M).map((p) => ({ p, c: true })); if (L.show !== false) svg = `<use href="#${a.id}" transform="${mStr(M)}"${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}/>`; break; }
           case 'spiro': { const B = byId[L.base]; const tr = B && B.lines.length ? B.lines.filter((x) => x.c).sort((x, y) => Math.abs(area(y.p)) - Math.abs(area(x.p)))[0] : null;
@@ -425,6 +463,10 @@
             break; }
         }
       } catch (e) { notes.push(`Layer ${li + 1} (${(LAYERS[L.type] || {}).l || L.type}): ${e.message}`); }
+      if (L.clipCut && lines.length && (L.type === 'shape' || L.type === 'spiro' || L.type === 'boolean') && plain(L)) {   // cut for real: the lines end at the edge (nothing hidden)
+        const ids = (Array.isArray(L.clipTo) ? L.clipTo : L.clipTo ? [L.clipTo] : []).filter((x) => byId[x]), rings = ids.flatMap((x) => (byId[x].parts || byId[x].lines).filter((q) => q.c && q.p.length > 2).map((q) => q.p));
+        if (rings.length) { const keepIn = L.clipMode !== 'outside'; lines = lines.flatMap((q) => cutLine(q.p, q.c, rings, keepIn).map((p) => ({ p, c: false })));
+          svg = lines.map((q) => `<path d="${lineD(q.p)}"${styleOf({ ...L, fill: false })}/>`).join(''); parts = []; L._cut = true; } }
       byId[L.id] = { lines, parts: parts.length ? parts : lines }; L._lines = lines.length;
       const clipIds = (Array.isArray(L.clipTo) ? L.clipTo : L.clipTo ? [L.clipTo] : []).filter((x) => byId[x]);
       if (svg && L.paint && L.paint !== 'none' && L.pAmt > 0) { const pid = `pt_${esc(L.id)}${U}`, C = schemeColours(L), a = r2(L.pAmt / 100), ang = (L.pAngle || 0) * Math.PI / 180;
@@ -451,7 +493,7 @@
             + `<feOffset in="b" dx="${r2(-dx * 1.2)}" dy="${r2(-dy * 1.2)}" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="hl"/><feFlood flood-color="#fff" flood-opacity="${r2(0.35 + 0.35 * k)}"/><feComposite in2="hl" operator="in" result="lt"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dk"/><feMergeNode in="lt"/></feMerge><feComposite in2="SourceAlpha" operator="in"/>`,
           emboss: `<feGaussianBlur in="SourceAlpha" stdDeviation="${r2(0.6 + 1.6 * k)}" result="b"/><feDiffuseLighting in="b" surfaceScale="${r2(-(2 + 4 * k))}" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="${az}" elevation="${el}"/></feDiffuseLighting><feComposite in="d" in2="SourceAlpha" operator="in" result="d2"/><feBlend in="SourceGraphic" in2="d2" mode="multiply"/>` }[L.relief];
         if (F) { defs.set(rid, `<filter id="${rid}" ${box}>${F}</filter>`); svg = `<g filter="url(#${rid})">${svg}</g>`; } }
-      if (svg && (Array.isArray(L.clipTo) ? L.clipTo.length : L.clipTo)) { const rings = clipIds.flatMap((cid0) => (byId[cid0].parts || byId[cid0].lines).filter((x) => x.c && x.p.length > 2));
+      if (svg && !L._cut && (Array.isArray(L.clipTo) ? L.clipTo.length : L.clipTo)) { const rings = clipIds.flatMap((cid0) => (byId[cid0].parts || byId[cid0].lines).filter((x) => x.c && x.p.length > 2));
         if (!rings.length) notes.push(`Layer ${li + 1}: “Keep it to” needs layers with closed outlines, drawn before it`);
         else { const d = rings.map((x) => lineD(x.p, true)).join(''), cid = `clip_${esc(L.id)}${U}`;
           if (L.clipMode === 'outside') { defs.set(cid, `<mask id="${cid}" maskUnits="userSpaceOnUse" x="${-SZ}" y="${-SZ}" width="${3 * SZ}" height="${3 * SZ}"><rect x="${-SZ}" y="${-SZ}" width="${3 * SZ}" height="${3 * SZ}" fill="#fff"/><path d="${d}" fill="#000" fill-rule="${clipIds.length > 1 ? 'nonzero' : 'evenodd'}"/></mask>`); svg = `<g mask="url(#${cid})">${svg}</g>`; }
