@@ -171,7 +171,7 @@
       E('button', { title: 'Copy this layer', onclick: (e) => { e.stopPropagation(); const c = JSON.parse(JSON.stringify(L)); c.id = nextId(); R.layers.splice(i + 1, 0, c); sel = i + 1; draw(); form(); } }, '⧉'),
       E('button', { title: 'Remove this layer (no asking)', onclick: (e) => { e.stopPropagation(); R.layers.splice(i, 1); sel = Math.max(0, Math.min(sel, R.layers.length - 1)); draw(); form(); } }, '×')))); }
   const srcName = (s) => { if (!s) return '—'; const a = K.srcArt(s); return a ? a.name : '(missing)'; };
-  const sumOf = (L) => (L.emph ? (L.emph > 0 ? '▲' : '▽') + Math.abs(L.emph) + ' ' : '') + ({ shape: () => K.SHAPES[L.shape] || L.shape, area: () => ({ band: 'band between two lines', corner: ({ tl: 'top-left', tr: 'top-right', bl: 'bottom-left', br: 'bottom-right' }[L.corner] || '') + ' corner', wedge: 'wedge from a point', between: `between ${refName(L.outer)} and ${refName(L.inner)}` }[L.akind || 'band']), art: () => srcName(L.src), spiro: () => `${K.GEARS[L.gear || 'round'] || L.gear} gear ${L.side} ${refName(L.base)}`, follow: () => `${srcName(L.src)} ${L.gap > 0 ? 'every ' + L.gap + ' %' : '× ' + L.n} on ${refName(L.base)}`, fractal: () => `${srcName(L.src)} · ${L.gens} gen`, boolean: () => `${L.bop}: ${refName(L.a)} & ${refName(L.b)}`, text: () => `“${(L.text || '').slice(0, 18)}”`, brush: () => `${L.brush} ${L.bmode} ${refName(L.base)}`, pattern: () => `${L.kind} ${L.look === 'dots' ? 'beads ' : ''}${L.base ? 'in ' + refName(L.base) : 'canvas'}`, knock: () => `${L.rule === 'xor' ? 'exclude' : L.rule === 'nonzero' ? 'silhouette' : 'holes'} ${refName(L.base)}${L.base2 ? ' + ' + refName(L.base2) : ''}` }[L.type] || (() => ''))();
+  const sumOf = (L) => (L.emph ? (L.emph > 0 ? '▲' : '▽') + Math.abs(L.emph) + ' ' : '') + ({ shape: () => K.SHAPES[L.shape] || L.shape, area: () => ({ band: 'band between two lines', corner: ({ tl: 'top-left', tr: 'top-right', bl: 'bottom-left', br: 'bottom-right' }[L.corner] || '') + ' corner', wedge: 'wedge from a point', between: `between ${refName(L.outer)} and ${refName(L.inner)}`, region: `picked region${L.at ? ` at ${Math.round(L.at[0])}, ${Math.round(L.at[1])}` : ' (not picked yet)'}` }[L.akind || 'band']), art: () => srcName(L.src), spiro: () => `${K.GEARS[L.gear || 'round'] || L.gear} gear ${L.side} ${refName(L.base)}`, follow: () => `${srcName(L.src)} ${L.gap > 0 ? 'every ' + L.gap + ' %' : '× ' + L.n} on ${refName(L.base)}`, fractal: () => `${srcName(L.src)} · ${L.gens} gen`, boolean: () => `${L.bop}: ${refName(L.a)} & ${refName(L.b)}`, text: () => `“${(L.text || '').slice(0, 18)}”`, brush: () => `${L.brush} ${L.bmode} ${refName(L.base)}`, pattern: () => `${L.kind} ${L.look === 'dots' ? 'beads ' : ''}${L.base ? 'in ' + refName(L.base) : 'canvas'}`, knock: () => `${L.rule === 'xor' ? 'exclude' : L.rule === 'nonzero' ? 'silhouette' : 'holes'} ${refName(L.base)}${L.base2 ? ' + ' + refName(L.base2) : ''}` }[L.type] || (() => ''))();
   const refName = (id) => { const i = R.layers.findIndex((L) => L.id === id); return i < 0 ? '(none)' : '#' + (i + 1); };
 
   // ---- my colour sets (kept in this browser) and colours taken from a picture
@@ -224,9 +224,29 @@
       E('div', { title: 'Ready gradients: click one to use it (schemes are worked out from colour 1)', style: 'display:flex;flex-wrap:wrap;gap:3px' }, ...schemes, rainbow, ...sets))); }
 
   // ---- the settings of the picked layer
+  // ---- the magic wand: the design drawn without the fill layers, flooded from the click, its edge traced into the area
+  const AREA_ONLY = { gap: ['band'], cx: ['band', 'wedge'], cy: ['band', 'wedge'], turn: ['band'], corner: ['corner'], arm: ['corner'], thick: ['corner'], inset: ['corner'], solid: ['corner'],
+    a1: ['wedge'], a2: ['wedge'], rad: ['wedge'], rin: ['wedge'], outer: ['between'], inner: ['between'], pick: ['region'], close: ['region'], grow: ['region'] };
+  let pickFor = null;
+  $('view').addEventListener('click', (e) => { if (!pickFor) return; const L = R.layers.find((x) => x.id === pickFor), sv = $('view').querySelector('svg'); if (!L || !sv) { pickFor = null; return; }
+    const r = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal, k = Math.min(r.width / vb.width, r.height / vb.height), ox = r.left + (r.width - vb.width * k) / 2, oy = r.top + (r.height - vb.height * k) / 2;
+    pickFor = null; $('view').style.cursor = ''; pickRegion(L, [vb.x + (e.clientX - ox) / k, vb.y + (e.clientY - oy) / k]); }, true);
+  async function pickRegion(L, at) {
+    const leave = [L.id]; R.layers.forEach((M) => { const c = Array.isArray(M.clipTo) ? M.clipTo : M.clipTo ? [M.clipTo] : []; if (c.includes(L.id)) leave.push(M.id); });   // the area and what fills it stay out of the picture
+    const W = await K.wand(R, at, { close: L.close, grow: L.grow, leave }); if (W.error) { say(W.error); return; }
+    L.rings = W.rings; L.at = [Math.round(at[0] * 10) / 10, Math.round(at[1] * 10) / 10]; draw(); form();
+    say(`🪄 Picked: ${W.rings.length} outline${W.rings.length === 1 ? '' : 's'}, ${W.cover} % of the canvas${W.cover > 90 ? ' (it ran out round the design: raise Close gaps or click a closed space)' : ''}`); }
+  window.ComposePick = (id, x, y) => { const L = R.layers.find((M) => M.id === id); return L ? pickRegion(L, [x, y]) : Promise.resolve(); };   // the same pick for AIs and scripts
+
   function form() { const L = R.layers[sel], F = $('form'); F.textContent = ''; if (!L) { $('ptitle').textContent = 'No layers: ＋ Layer or ✨ Ideas'; return; }
     const def = K.LAYERS[L.type]; $('ptitle').textContent = label(L, sel); $('ptitle').title = def.tip;
     def.s.forEach(([k, lab, kind, lo, hi, st, tip]) => { if (HIDE.has(k) || (k === 'pFade')) return; const v = L[k] == null ? def.d[k] : L[k], set = (x) => { L[k] = x; draw(); };
+      if (L.type === 'area' && AREA_ONLY[k] && !AREA_ONLY[k].includes(L.akind || 'band')) return;   // only the settings of this kind of area
+      if (kind === 'pick') { const n = Array.isArray(L.rings) ? L.rings.length : 0;
+        F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), E('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' },
+          E('button', { class: 'b sm' + (pickFor === L.id ? ' pri' : ''), type: 'button', title: 'Then click inside the design, in the space you want filled (the fill layers are left out while picking)', onclick: () => { pickFor = pickFor === L.id ? null : L.id; $('view').style.cursor = pickFor ? 'crosshair' : ''; say(pickFor ? '🪄 Click inside the design, in the space to fill' : 'Picking stopped'); form(); } }, pickFor === L.id ? '🪄 Click the picture now… (cancel)' : '🪄 Click the picture'),
+          L.at ? E('button', { class: 'b sm', type: 'button', title: 'Pick again at the same spot (after changing Close gaps or Edge, or after the design changed)', onclick: () => pickRegion(L, L.at) }, '↻ Same spot again') : '',
+          E('small', {}, n ? `${n} outline${n === 1 ? '' : 's'} picked${L.at ? ` at ${Math.round(L.at[0])}, ${Math.round(L.at[1])}` : ''}` : 'nothing picked yet')))); return; }
       if (kind === 'stops') { F.append(stopsEditor(L), colourTools(L)); return; }
       if (kind === 'range') { const out = E('span', { class: 'v' }, String(v)); const inp = E('input', { type: 'range', min: lo, max: hi, step: st, value: v, title: tip, oninput: () => { out.textContent = inp.value; set(+inp.value); } });
         inp.ondblclick = () => { inp.value = def.d[k]; out.textContent = inp.value; set(+inp.value); }; F.append(E('div', { class: 'f', title: tip + ' (double-click the slider: back to normal)' }, E('label', {}, lab), inp, out)); }
@@ -237,8 +257,36 @@
         const ch = E('div', { class: 'chars', title: 'Special characters: click one to add it to the text' }); Object.entries(K.SPECIAL).forEach(([g, s]) => { ch.append(E('b', {}, g)); Array.from(s).forEach((c) => ch.append(E('button', { type: 'button', title: `${g}: U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`, onclick: () => { L.text = (L.text || '') + c; $('ftext').value = L.text; draw(); } }, c))); }); F.append(ch); }
       else if (kind === 'brushes') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), (() => { const s = E('select', { title: tip, onchange: () => set(s.value) }, E('option', { value: 'freehand', title: 'Smooth pressure stroke (Perfect-Freehand)' }, 'Freehand (smooth)'));
           Object.entries((window.GeoBrush && GeoBrush.BRUSH_PRESETS) || {}).forEach(([k2, b]) => s.append(E('option', { value: k2, title: b.desc || b.name }, b.name))); s.value = v || 'sumie'; return s; })()));
-      else if (kind === 'font') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), (() => { const s = E('select', { title: tip, onchange: () => set(s.value) }); const g = {}; (window.CRAFT_FONTS || [['Inter', 'Sans serif']]).forEach(([n, c]) => { (g[c] = g[c] || []).push(n); });
-          Object.entries(g).forEach(([c, L2]) => s.append(E('optgroup', { label: c }, ...L2.map((n) => E('option', { value: n, style: `font-family:'${n}'` }, n))))); s.value = v; return s; })()));
+      else if (kind === 'font') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), (() => {
+          const wrap = E('div', { style: 'display:flex;gap:4px;align-items:center;width:100%' });
+          const s = E('select', { title: tip, style: 'flex:1;min-width:0', onchange: () => set(s.value) });
+          const g = {}; (window.CRAFT_FONTS || [['Inter', 'Sans serif']]).forEach(([n, c]) => { (g[c] = g[c] || []).push(n); });
+          if (v && !(window.CRAFT_FONTS || []).some(([n]) => n === v)) s.append(E('option', { value: v }, '🏛 ' + v));
+          Object.entries(g).forEach(([c, L2]) => s.append(E('optgroup', { label: c }, ...L2.map((n) => E('option', { value: n, style: `font-family:'${n}'` }, n)))));
+          s.value = v;
+          const vbtn = E('button', { type: 'button', class: 'b sm', title: 'Search & load any of your 268,000+ NAS Font Vault fonts live into this Compose text layer', onclick: async () => {
+            const q = prompt('Search 268,000+ Font Vault fonts (e.g. Garamond, Script, Gothic, Slab):', '');
+            if (q == null) return;
+            try {
+              const r = await fetch('http://127.0.0.1:8787/api/list?q=' + encodeURIComponent(q.trim()) + '&per=24');
+              const d = await r.json();
+              if (!d || !d.items || !d.items.length) { alert('No matching NAS fonts found for "' + q + '"'); return; }
+              const pickStr = d.items.slice(0, 12).map((it, idx) => `${idx + 1}. ${it.name} (${it.fmt})`).join('\n');
+              const num = prompt(`Found ${d.total.toLocaleString()} fonts. Enter number (1–${Math.min(12, d.items.length)}) to load:\n\n${pickStr}`, '1');
+              const chosen = d.items[Math.max(0, (parseInt(num, 10) || 1) - 1)];
+              if (!chosen) return;
+              const fam = 'NASFont_' + chosen.id;
+              const ff = new FontFace(fam, `url(http://127.0.0.1:8787/api/file?id=${chosen.id})`);
+              const loaded = await ff.load();
+              document.fonts.add(loaded);
+              s.prepend(E('option', { value: fam }, '🏛 ' + chosen.name));
+              s.value = fam;
+              set(fam);
+            } catch (err) { alert('Font Vault streamer (127.0.0.1:8787) is not running or unreachable.'); }
+          } }, '🏛 Vault');
+          wrap.append(s, vbtn);
+          return wrap;
+        })()));
       else if (kind === 'layer') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), (() => { const s = E('select', { title: tip, onchange: () => set(s.value) }, E('option', { value: '' }, '(none)'));
           R.layers.forEach((M, i) => { if (i !== sel) s.append(E('option', { value: M.id }, label(M, i) + ' · ' + sumOf(M).slice(0, 24))); }); s.value = v || ''; return s; })()));
       else if (kind === 'layers') { const cur = new Set(Array.isArray(v) ? v : v ? [v] : []), box = E('div', { class: 'chips', style: 'display:flex;flex-wrap:wrap;gap:3px 8px;font-size:11.5px' });

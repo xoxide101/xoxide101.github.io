@@ -12,7 +12,7 @@
    A recipe is { v: 1, layers: [...] } (bottom first). render(recipe) → { vb, css, body, lines }: the art is vector (SVG),
    each source drawn once (<defs>) and referred to (<use>); the recipe travels with it (art.gen = { kind: 'compose', recipe }),
    so it can be made again exactly, changed, kept, put on borders, in sheets, packs and ClipArtCraft.
-   window.ABDG_compose = { render, idea, vary, LAYERS, SHAPES, GEARS, SPECIAL, srcArt, rid, svgFile } */
+   window.ABDG_compose = { render, idea, vary, LAYERS, SHAPES, GEARS, SPECIAL, srcArt, rid, svgFile, regionRings } */
 'use strict';
 (function () {
   const r2 = (n) => Math.round(n * 100) / 100, TAU = Math.PI * 2, C = 100, SZ = 200;
@@ -223,7 +223,48 @@
         if (!!inAny(mid[0], mid[1], rings) === keepIn) { const p0 = at(t0), p1 = at(t1); if (!cur) { cur = [p0]; out.push(cur); } cur.push(p1); } else cur = null; } }
     return out.filter((q) => q.length > 1);
   }
-  // an Area layer's outline(s): band, corner, wedge, or the ring between two earlier layers
+  // the magic wand's maths: a filled mask (W × H, 1 = in) → outline rings on the 200 × 200 canvas (holes included), simplified
+  function regionRings(mask, W, H, tol = 0.9) {
+    const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && mask[y * W + x], out = new Map(), key = (x, y) => x * 100003 + y;
+    const add = (x0, y0, x1, y1) => { const k = key(x0, y0); if (!out.has(k)) out.set(k, []); out.get(k).push([x1, y1]); };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y)) {   // pixel sides facing outside, as directed edges (the region on one side)
+      if (!at(x, y - 1)) add(x, y, x + 1, y); if (!at(x + 1, y)) add(x + 1, y, x + 1, y + 1); if (!at(x, y + 1)) add(x + 1, y + 1, x, y + 1); if (!at(x - 1, y)) add(x, y + 1, x, y); }
+    const rings = [];
+    for (const [k0, list] of out) while (list.length) { let cur = [Math.floor(k0 / 100003), k0 % 100003]; const ring = [cur]; let nx = list.pop();
+      for (let guard = 0; guard < W * H * 4; guard++) { if (nx[0] === ring[0][0] && nx[1] === ring[0][1]) break; ring.push(nx); const L2 = out.get(key(nx[0], nx[1])); if (!L2 || !L2.length) break; nx = L2.pop(); }
+      if (ring.length > 3) rings.push(ring); }
+    const dp = (P) => { if (P.length < 3) return P; let md = 0, mi = 0; const [a, b] = [P[0], P[P.length - 1]], dx = b[0] - a[0], dy = b[1] - a[1], ll = Math.hypot(dx, dy) || 1;
+      for (let i = 1; i < P.length - 1; i++) { const d = Math.abs(dy * P[i][0] - dx * P[i][1] + b[0] * a[1] - b[1] * a[0]) / ll; if (d > md) { md = d; mi = i; } }
+      return md > tol ? dp(P.slice(0, mi + 1)).slice(0, -1).concat(dp(P.slice(mi))) : [a, b]; };
+    const sc = 200 / W;
+    return rings.map((r) => { let far = 0, fd = -1; r.forEach((p, i) => { const d = (p[0] - r[0][0]) ** 2 + (p[1] - r[0][1]) ** 2; if (d > fd) { fd = d; far = i; } });
+      const A = dp(r.slice(0, far + 1)), B = dp(r.slice(far).concat([r[0]])); return A.slice(0, -1).concat(B.slice(0, -1)).map(([x, y]) => [r2(x * sc), r2(y * sc)]); }).filter((r) => r.length > 2 && Math.abs(area(r)) > 1);
+  }
+  // the magic wand (browser): draw the recipe (minus the layers in opt.leave and every area), flood from the point, trace the space
+  // → Promise<{ rings, cover } | { error }>; opt.close: gaps closed (1/400ths), opt.grow: − short of the lines / + under them
+  async function wand(recipe, at, opt = {}) {
+    if (typeof document === 'undefined') return { error: 'The magic wand needs a browser (it reads the drawn picture)' };
+    const N = 400, sc = N / 200, close = Math.max(0, Math.round(opt.close == null ? 1 : opt.close)), grow = Math.round(opt.grow || 0), leave = new Set(opt.leave || []);
+    const a = render({ ...recipe, layers: (recipe.layers || []).filter((M) => !leave.has(M.id) && M.type !== 'area') }, { final: true });
+    const svg = `<svg xmlns="${NS}" viewBox="${a.vb.join(' ')}" width="${N}" height="${N}">${a.css ? `<style>${a.css}</style>` : ''}${a.body}</svg>`;
+    const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); } catch (e) { return { error: 'Could not read the design to pick from' }; } finally { URL.revokeObjectURL(url); }
+    const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.drawImage(img, 0, 0, N, N); const px = g.getImageData(0, 0, N, N).data;
+    const vx = a.vb[0], vy = a.vb[1], vs = a.vb[2] / 200;
+    let wall = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) wall[i] = px[i * 4 + 3] > 40 ? 1 : 0;
+    const spread = (m, by, on) => { let cur = m; for (let k = 0; k < by; k++) { const nx = cur.slice(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (cur[i] === on) continue;
+      if ((x > 0 && cur[i - 1] === on) || (x < N - 1 && cur[i + 1] === on) || (y > 0 && cur[i - N] === on) || (y < N - 1 && cur[i + N] === on)) nx[i] = on; } cur = nx; } return cur; };
+    if (close) wall = spread(wall, close, 1);
+    const sx = Math.round((at[0] - vx) / vs * sc), sy = Math.round((at[1] - vy) / vs * sc);
+    if (sx < 0 || sy < 0 || sx >= N || sy >= N) return { error: 'Click inside the canvas' };
+    if (wall[sy * N + sx]) return { error: 'That spot is on a line: click in an open space between the lines' };
+    let fill = new Uint8Array(N * N); const st = [sy * N + sx]; fill[st[0]] = 1;
+    while (st.length) { const i = st.pop(), x = i % N, y = (i / N) | 0; for (const j of [x > 0 ? i - 1 : -1, x < N - 1 ? i + 1 : -1, y > 0 ? i - N : -1, y < N - 1 ? i + N : -1]) if (j >= 0 && !fill[j] && !wall[j]) { fill[j] = 1; st.push(j); } }
+    const back = close + grow; if (back > 0) fill = spread(fill, back, 1); else if (back < 0) fill = spread(fill, -back, 0);
+    const rings = regionRings(fill, N, N).map((r) => r.map(([x, y]) => [r2(vx + x * vs), r2(vy + y * vs)]));
+    return rings.length ? { rings, cover: Math.round(fill.reduce((t, v) => t + v, 0) / (N * N) * 100) } : { error: 'Nothing to pick there' };
+  }
+  // an Area layer's outline(s): band, corner, wedge, picked region, or the ring between two earlier layers
   function areaRings(L, byId) {
     const k = L.akind || 'band';
     if (k === 'band') { const a = (L.turn || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux, h = Math.max(1, L.gap || 60) / 2, Lg = 600, cx = L.cx == null ? C : L.cx, cy = L.cy == null ? C : L.cy;
@@ -233,6 +274,7 @@
     if (k === 'wedge') { const cx = L.cx == null ? C : L.cx, cy = L.cy == null ? C : L.cy, R = Math.max(2, L.rad || 95), r = Math.min(R - 1, Math.max(0, L.rin || 0)); let a1 = (L.a1 || 0) * Math.PI / 180, a2 = (L.a2 == null ? 60 : L.a2) * Math.PI / 180; if (a2 <= a1) a2 += TAU;
       const n = Math.max(8, Math.round((a2 - a1) / TAU * 96)), arc = (rr, from, to) => Array.from({ length: n + 1 }, (_, j) => { const t = from + (to - from) * j / n; return [cx + rr * Math.cos(t), cy + rr * Math.sin(t)]; });
       return [r > 0 ? arc(R, a1, a2).concat(arc(r, a2, a1)) : [[cx, cy]].concat(arc(R, a1, a2))]; }
+    if (k === 'region') return Array.isArray(L.rings) ? L.rings.filter((r) => Array.isArray(r) && r.length > 2) : [];
     if (k === 'between') { const big = (id) => { const B = byId[id]; if (!B) return null; const rs = (B.parts || B.lines).filter((q) => q.c && q.p.length > 2); return rs.length ? rs.reduce((m, q) => Math.abs(area(q.p)) > Math.abs(area(m.p)) ? q : m).p : null; };
       const o = big(L.outer), n = big(L.inner); return o && n ? [o, n] : []; }
     return [];
@@ -314,7 +356,10 @@
         ['place', 'Where', 'select', 0, 0, { on: 'On the outline', outside: 'Outside it', inside: 'Inside it' }, 'Where the copies sit on the outline'], ['spin', 'Spin', 'range', -90, 90, 1, 'Each generation turned a bit more'], ...PLACE.slice(0, 3), ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
       d: { src: { kind: 'deco', fam: 'georose', seed: 5 }, gens: 2, n: 6, decay: 40, place: 'on', spin: 0, size: 80, cx: 100, cy: 100, op: 100 } },
     area: { l: 'Area (between lines, corner, frame)', tip: 'An area to draw in: a band between two lines, a corner where two lines meet, a wedge between two lines from a point, or the ring between two shapes (a frame). Other layers keep to it (Keep it to) or use it as a track',
-      s: [['akind', 'Area', 'select', 0, 0, { band: 'Band between two lines', corner: 'Corner (two lines meeting)', wedge: 'Wedge (two lines from a point)', between: 'Between two shapes (a ring, a frame)' }, 'What kind of area'],
+      s: [['akind', 'Area', 'select', 0, 0, { band: 'Band between two lines', corner: 'Corner (two lines meeting)', wedge: 'Wedge (two lines from a point)', between: 'Between two shapes (a ring, a frame)', region: 'Picked region (magic wand: click inside the design)' }, 'What kind of area'],
+        ['pick', 'Region', 'pick', 0, 0, 0, 'Picked region: click inside any closed space of the design (between a corner’s lines and its decoration, inside a shape, round a picture…) and that exact space becomes the area'],
+        ['close', 'Close gaps', 'range', 0, 8, 1, 'Picked region: lines that almost meet count as closed (in 1/400ths of the canvas); pick again after changing it'],
+        ['grow', 'Edge', 'range', -6, 6, 1, 'Picked region: 0 = up to the lines; − = stop short of them, + = run under them a little; pick again after changing it'],
         ['gap', 'Band width', 'range', 4, 200, 1, 'Band: how far apart the two lines are'], ['cx', 'Across', 'range', 0, 200, 1, 'Band and wedge: where across (100 = the middle)'], ['cy', 'Down', 'range', 0, 200, 1, 'Band and wedge: where down (100 = the middle)'],
         ['turn', 'Angle', 'range', -180, 180, 1, 'Band: the lines’ angle (0 = across, 90 = up and down)'],
         ['corner', 'Corner', 'select', 0, 0, { tl: 'Top left', tr: 'Top right', bl: 'Bottom left', br: 'Bottom right' }, 'Corner: which corner of the canvas'], ['arm', 'Arm length', 'range', 10, 200, 1, 'Corner: how far each line runs from the corner'],
@@ -322,7 +367,7 @@
         ['a1', 'From angle', 'range', -180, 180, 1, 'Wedge: the first line’s angle (0 = right, 90 = down)'], ['a2', 'To angle', 'range', -180, 180, 1, 'Wedge: the second line’s angle'], ['rad', 'Reach', 'range', 10, 200, 1, 'Wedge: how far the lines reach'], ['rin', 'Inner reach', 'range', 0, 190, 1, 'Wedge: leave the middle empty this far out (0 = from the point)'],
         ['outer', 'Outer shape', 'layer', 0, 0, 0, 'Between: the outer shape'], ['inner', 'Inner shape', 'layer', 0, 0, 0, 'Between: the inner shape (the area is between the two)'],
         ['show', 'Show the guide', 'check', 0, 0, 0, 'Draw the area as a faint dashed guide while you work (never saved: finished art leaves it out)'], ['col', 'Guide colour', 'color', 0, 0, 0, 'The guide’s colour']],
-      d: { akind: 'band', gap: 60, cx: 100, cy: 100, turn: 0, corner: 'tl', arm: 90, thick: 34, inset: 8, solid: false, a1: -60, a2: 60, rad: 95, rin: 0, outer: '', inner: '', show: true, col: '#94a3b8' } },
+      d: { akind: 'band', gap: 60, cx: 100, cy: 100, turn: 0, corner: 'tl', arm: 90, thick: 34, inset: 8, solid: false, close: 1, grow: 0, rings: null, at: null, a1: -60, a2: 60, rad: 95, rin: 0, outer: '', inner: '', show: true, col: '#94a3b8' } },
     boolean: { l: 'Boolean (join, cut, cross)', tip: 'Two layers’ outlines joined (unite), cut (minus), crossed (intersect) or overlapped (exclude): true outlines, ready to cut or fill',
       s: [['a', 'First', 'layer', 0, 0, 0, 'The first layer'], ['b', 'Second', 'layer', 0, 0, 0, 'The second layer'], ['bop', 'How', 'select', 0, 0, { unite: 'Unite (join)', minus: 'Minus (first without the second)', intersect: 'Intersect (only where both are)', exclude: 'Exclude (where only one is)' }, 'The operation'],
         ['hide', 'Hide the two', 'check', 0, 0, 0, 'Hide the two layers it is made from (they are still used)'], ...STYLE],
@@ -399,7 +444,7 @@
         switch (L.type) {
           case 'shape': { const P = shapeRing(L); lines = [{ p: P, c: true }]; svg = plain(L) ? `<path d="${lineD(P, true)}"${styleOf(L)}/>` : (L.fill ? `<path d="${lineD(P, true)}" fill="${L.col}"${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}/>` : '') + (L.w > 0 ? strokeLines(lines, L, `gl${li}${U}`) : ''); break; }
           case 'area': { const rings = areaRings(L, byId); lines = rings.map((p) => ({ p, c: true }));
-            if (!rings.length) notes.push(`Layer ${li + 1}: the area needs ${L.akind === 'between' ? 'an outer and an inner shape (layers drawn before it)' : 'a size'}`);
+            if (!rings.length) notes.push(`Layer ${li + 1}: the area needs ${L.akind === 'between' ? 'an outer and an inner shape (layers drawn before it)' : L.akind === 'region' ? 'a region: press “Click the picture” and click inside the design' : 'a size'}`);
             if (L.show !== false && rings.length && !opt.final) svg = `<path class="abdg-guide" d="${rings.map((p) => lineD(p, true)).join('')}" fill="none" stroke="${L.col || '#94a3b8'}" stroke-width="0.6" stroke-dasharray="3 2" opacity="0.7"/>`; break; }
           case 'art': { const a = srcArt(L.src); if (!a) { notes.push(`Layer ${li + 1}: the art is missing`); break; } const M = placeM(a, L.cx, L.cy, L.size, L.turn); useArt(a);
             lines = outlineAt(a, M).map((p) => ({ p, c: true })); if (L.show !== false) svg = `<use href="#${a.id}" transform="${mStr(M)}"${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}/>`; break; }
@@ -567,5 +612,5 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${art.vb.join(' ')}" width="2400" height="2400"><metadata><abdg-recipe xmlns="https://abdgcraft/recipe" rid="${id}">${esc(canon(recipe))}</abdg-recipe></metadata>${art.css || fontCss ? `<style>${fontCss}${art.css || ''}</style>` : ''}${art.body}</svg>`; }
   function recipeFromSvg(text) { const m = text.match(/<abdg-recipe[^>]*>([\s\S]*?)<\/abdg-recipe>/); if (!m) return null; const t = m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); try { return JSON.parse(t); } catch (e) { return null; } }
 
-  window.ABDG_compose = { schemeColours: (L) => schemeColours(L), paintStops: (L) => paintStops(L), palAt: (C, t) => palAt(C, t), SETS, SETNAMES, SCHEMES, FADES, render, idea, vary, LAYERS, SHAPES, GEARS, SPECIAL, srcArt, rid, canon, svgFile, recipeFromSvg, shapeRing, spiro, follow, walk, outlineOf };
+  window.ABDG_compose = { schemeColours: (L) => schemeColours(L), paintStops: (L) => paintStops(L), palAt: (C, t) => palAt(C, t), SETS, SETNAMES, SCHEMES, FADES, render, regionRings, wand, idea, vary, LAYERS, SHAPES, GEARS, SPECIAL, srcArt, rid, canon, svgFile, recipeFromSvg, shapeRing, spiro, follow, walk, outlineOf };
 })();
