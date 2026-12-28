@@ -389,7 +389,7 @@
         back += `<rect x="${r(pad)}" y="${r(yT)}" width="${r(plankH * 0.9)}" height="${r(yB - yT + plankH)}" fill="${fill(wood)}"${line(null)}/><rect x="${r(W - pad - plankH * 0.9)}" y="${r(yT)}" width="${r(plankH * 0.9)}" height="${r(yB - yT + plankH)}" fill="${fill(wood)}"${line(null)}/>`; }
       out += cells(pad + plankH * 1.2, W - pad - plankH * 1.2, yB, s2, false) + cells(pad + W * 0.02 + (upOn ? plankH : 0), W - pad - W * 0.02 - (upOn ? plankH : 0), yT + drift(W / 2, plankH * 0.25), s1, true) + plank(pad - 1, W - pad + 1, yT, plankH) + plank(pad - 1, W - pad + 1, yB, plankH)
       + upright(pad, 0, H) + upright(W - pad - plankH * 0.55, 0, H); }
-    const tx = Math.round(o.tex == null ? 50 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed) : '';
+    const tx = Math.round(o.tex == null ? 50 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed, { warp: false }) + window.ABD_rows.texture(uid + 'txw', tx, seed) : '';   // tx: no warp (books, photos, the shelf keep true edges); txw: watercolour warp (plants and things)
     let CS = ''; if (pho) { const cs = (y) => `<rect x="${r(pad)}" y="${r(y - H * 0.06)}" width="${r(W - 2 * pad)}" height="${r(H * 0.06)}" fill="url(#${uid}cs)" opacity="${r(0.6 * pho)}"/>`;   // contact shadow where the books meet the board
       CS = tiers === 1 ? cs(H * 0.86) : cs(H * 0.46) + cs(H * 0.92); }
     // LAYERS: books, plants & things, the shelf itself (boards, uprights, back), real books (photos). Each effect says what it is on:
@@ -399,11 +399,11 @@
     const txon = Math.round(o.txon || 0), ageon = Math.round(o.ageon || 0), F = (id, t) => (id && t ? `<g filter="url(#${id})">${t}</g>` : t);
     let AG = ''; if (RAGE && ageon && !bw) { const a = RAGE * 0.85, S = [0.393, 0.769, 0.189, 0.349, 0.686, 0.168, 0.272, 0.534, 0.131], I = [1, 0, 0, 0, 1, 0, 0, 0, 1], m = I.map((v, i) => r(v * (1 - a) + S[i] * a * 0.92));
       AG = `<filter id="${uid}ag" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${m[0]} ${m[1]} ${m[2]} 0 0  ${m[3]} ${m[4]} ${m[5]} 0 0  ${m[6]} ${m[7]} ${m[8]} 0 0  0 0 0 1 0"/></filter>`; }
-    const ag = AG ? uid + 'ag' : '', TX = T2 ? uid + 'tx' : '';
+    const ag = AG ? uid + 'ag' : '', TX = T2 ? uid + 'tx' : '', TXW = T2 ? uid + 'txw' : '';
     const Lb = F(pho ? uid + 'pg' : '', F(ageon >= 1 ? ag : '', LY.b)),   // Photo look grain (pebbled leather, cloth weave) is on the books
       Lt = F(ageon >= 2 ? ag : '', LY.t), Ls = F(ageon >= 3 ? ag : '', out), Lk = F(ageon >= 3 ? ag : '', back);
     const on = (k) => (txon === 0 || txon === 5 ? false : txon === 1 ? k === 'b' : txon === 2 ? k === 't' : txon === 3 ? k === 's' : k === 'b' || k === 't');
-    const drawn = (txon === 0 || txon === 5) ? F(TX, Lk + Lb + Lt + Ls + (txon === 5 ? REAL : '')) : F(on('s') ? TX : '', Lk) + F(on('b') ? TX : '', Lb) + F(on('t') ? TX : '', Lt) + F(on('s') ? TX : '', Ls);
+    const drawn = (txon === 0 || txon === 5) ? F(TX, Lk + Lb) + F(TXW, Lt) + F(TX, Ls + (txon === 5 ? REAL : '')) : F(on('s') ? TX : '', Lk) + F(on('b') ? TX : '', Lb) + F(on('t') ? TXW : '', Lt) + F(on('s') ? TX : '', Ls);
     return `<defs>${defs}${T2}${AG}</defs>${drawn}${txon === 5 ? '' : REAL}${CS}`; }
 
   window.ABD_shelf = { render, THEMES, PLANTS: ['', 'snake plant', 'pothos', 'succulents', 'fern', 'monstera'], POTS: ['', 'terracotta', 'white ceramic', 'glazed bowl', 'basket', 'tall planter'], KINDS: ['', 'home mix', 'matching sets', 'leather collection', 'library bound', 'special editions', 'children’s books', 'paperbacks and spiral', 'binders', 'magazines and folders', 'office organiser', 'old book recycler'], ARR: ['', 'spines out', 'some pages out', 'lying in piles', 'mixed'], SHELF: ['', 'wood', 'light oak', 'dark walnut', 'white painted', 'black metal', 'library steel', 'rustic crate', 'white cubbies'] };

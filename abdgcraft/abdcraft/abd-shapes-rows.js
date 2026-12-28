@@ -27,10 +27,12 @@
   const LOOKS = [null, ['#9aa0a6', '#b4b8bc', '#80868c', '#c4c6c8', '#8c9094'], ['#d8b888', '#c8a070', '#e4c89c', '#b88c5c', '#d0a878'], ['#7a8898', '#8c9aa8', '#6a7888', '#a0acb8', '#5c6a7a'], ['#8a9070', '#a0a488', '#76805e', '#b0b498', '#6a7456'], PAL.peb];
   const LOOKH = [null, ['#c0392b', '#f2d06b', '#3d5a80', '#7fa68a', '#e89a4a', '#e8b4b8'], ['#e8b4b8', '#a8d5ba', '#f6d6a8', '#a7c7e7', '#d4b8e0', '#f2c6a0'], ['#a0452f', '#b5543a', '#d8cfc0', '#c9b79a', '#8e4a3a', '#bdb3a4'], ['#8a7a62', '#a85a3a', '#6b6b5e', '#c9b899', '#5e6b4a', '#b08a5a'], ['#f4f4f0', '#e8eef2', '#7aa0c0', '#3d6a90', '#f0e8d8', '#a8c8d8']];
   // texture: amt 0–100 (0 = flat). Edge bleed = low-frequency noise displacing the edges; bump = fine noise lit as a height map, multiplied in
-  function texture(id, amt, seed) { if (!amt) return ''; const k = amt / 100;
-    return `<filter id="${id}" x="-4%" y="-8%" width="108%" height="116%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${seed % 997}" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${(k * 2.4).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="d"/>`
+  // texture(id, amount, seed, { warp }) — grain and light; warp (default on) also nudges edges like watercolour bleed. warp:false keeps every
+  // edge exactly where it was drawn (books: a top stays level, never one corner higher than the other)
+  function texture(id, amt, seed, opt) { if (!amt) return ''; const k = amt / 100, warp = !(opt && opt.warp === false), D = warp ? 'd' : 'SourceGraphic';
+    return `<filter id="${id}" x="-4%" y="-8%" width="108%" height="116%" color-interpolation-filters="sRGB">` + (warp ? `<feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${seed % 997}" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${(k * 2.4).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="d"/>` : '')
       + `<feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="2" seed="${(seed + 7) % 997}" result="n"/><feDiffuseLighting in="n" surfaceScale="${(k * 0.9).toFixed(2)}" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="64"/></feDiffuseLighting>`
-      + `<feComposite in="l" in2="d" operator="in" result="lc"/><feBlend in="d" in2="lc" mode="multiply" result="m"/><feComponentTransfer in="m"><feFuncR type="linear" slope="1.16"/><feFuncG type="linear" slope="1.16"/><feFuncB type="linear" slope="1.16"/></feComponentTransfer></filter>`; }
+      + `<feComposite in="l" in2="${D}" operator="in" result="lc"/><feBlend in="${D}" in2="lc" mode="multiply" result="m"/><feComponentTransfer in="m"><feFuncR type="linear" slope="1.16"/><feFuncG type="linear" slope="1.16"/><feFuncB type="linear" slope="1.16"/></feComponentTransfer></filter>`; }
   const pick = (R, A) => A[Math.floor(R(0, 1) * A.length) % A.length];
 
   function render(kind, o, seed, W, H, uid, bw) {
