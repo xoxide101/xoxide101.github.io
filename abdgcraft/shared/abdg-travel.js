@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const rnd = (s) => { let a = (s * 2654435761) >>> 0 || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; };
-  const KINDS = { postage: 'Postage stamp', postmark: 'Postmark', passport: 'Passport stamp', tag: 'Luggage tag', hotel: 'Hotel label', sticker: 'Travel sticker', ticket: 'Ticket', boarding: 'Boarding pass', airmail: 'Airmail envelope', seal: 'Wax seal', visa: 'Visa page', customs: 'Customs label' };
+  const KINDS = { postage: 'Postage stamp', postmark: 'Postmark', passport: 'Passport stamp', tag: 'Luggage tag', hotel: 'Hotel label', sticker: 'Travel sticker', ticket: 'Ticket', boarding: 'Boarding pass', airmail: 'Airmail envelope', seal: 'Wax seal', visa: 'Visa page', customs: 'Customs label', metro: 'Metro ticket (route map)', cruise: 'Cruise deck pass', patch: 'Embroidered patch', postcard: 'Postcard back', sheet: 'Sheet of four stamps' };
   const A = ['Val', 'Mor', 'Sun', 'Or', 'Lan', 'Bel', 'Cas', 'Mar', 'Ri', 'Tor', 'Ven', 'Ash', 'Cor', 'Del', 'Fen', 'Hal', 'Kes', 'Lir', 'Nor', 'Pel', 'Quin', 'Sar', 'Tav', 'Ul', 'Zan', 'Ely', 'Isa', 'Bra', 'Cal', 'Dun'];
   const B = ['ora', 'mora', 'cove', 'ella', 'haven', 'stad', 'ford', 'mar', 'ia', 'ino', 'aro', 'ville', 'port', 'bury', 'holm', 'esse', 'anta', 'wick', 'mere', 'osa'];
   const PICS = { air: ['pairplane', 'pglobe', 'pcompass', 'pmappin', 'psuitcase'], sea: ['psailboat', 'pseashell', 'psun', 'pbeachumbrella', 'pwave', 'psunhat'], land: ['ptrain', 'pcar', 'pbicycle', 'pfoldmap', 'ptent', 'pcampfire', 'pcamera'], nature: ['pbird', 'pbutterfly', 'pflower5', 'psunflower', 'ptree2', 'pcactus', 'pmoon', 'prainbow', 'pdove', 'pleaf'] };
@@ -103,6 +103,39 @@
         art(k.pick(['pumbrella', 'parrowright', 'pwarning', 'pbox', 'pglobe']), k.num(1, 9), { size: 24, cx: 40, cy: 112 }),
         T(`${k.code} ${k.num(100000, 999999)} • ${k.sdate}`, { fsize: 6.5, cx: 112, cy: 120, col: '#334155' }), F('riso', { base: 'W', amt: k.num(30, 60) }), F('grain', { amt: k.num(10, 30) })]; }
   };
+  Object.assign(MAKE, {
+    metro(k) { const [ink, paper, acc, lt] = k.P, line = k.pick(['#dc2626', '#16a34a', '#2563eb', '#9333ea', '#ea580c', '#0891b2']), n = k.num(4, 6), x0 = 34, x1 = 166, y = 112, L = [];
+      L.push(S('rect', { size: 186, aspect: 56, inner: 8, col: '#fdfcf8', fill: true }), S('rect', { size: 186, aspect: 14, cx: 100, cy: 60, col: line, fill: true }),
+        T(`${k.pick(['METRO', 'SUBWAY', 'TRAM', 'U-LINE', 'CITY RAIL'])} • ${k.place.toUpperCase()}`, { fsize: 9, cx: 100, cy: 63, col: '#fff' }), S('rect', { size: x1 - x0, aspect: 2.4, cx: 100, cy: y, col: line, fill: true }));
+      for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * i / (n - 1), end = i === 0 || i === n - 1, nm = k.pick(A) + k.pick(['', ' Sq', ' Pk', ' Hill', ' Gate', ' Quay']);
+        L.push(S('ellipse', { aspect: 100, size: end ? 11 : 8, cx: x, cy: y, col: '#fff', fill: true }), S('ellipse', { aspect: 100, size: end ? 11 : 8, cx: x, cy: y, col: line, w: end ? 2.2 : 1.6 }),
+          T(nm, { fsize: 5, cx: x + 6, cy: y - 12, turn: -35, col: '#334155' })); }
+      L.push(T(`${k.pick(['SINGLE', 'RETURN', 'DAY', 'WEEK'])} • ZONE ${k.num(1, 4)} • ${k.sdate}`, { fsize: 6.5, cx: 100, cy: 136, col: ink }), F('grain', { amt: k.num(10, 25) })); return L; },
+    cruise(k) { const [ink, paper, acc, lt] = k.P, ship = `${k.pick(['MS', 'SS', 'MV'])} ${k.pick(A).toUpperCase()}${k.pick(B).toUpperCase()}`;
+      return [S('rect', { size: 180, aspect: 64, inner: 10, col: ink, fill: true }), S('rect', { size: 168, aspect: 56, inner: 7, col: lt, w: 0.8 }),
+        T(ship, { id: 'SH', fsize: 15, cx: 100, cy: 64, col: lt }), T(k.pick(['DECK PASS', 'CABIN KEY', 'SHORE PASS', 'CAPTAIN’S TABLE']), { fsize: 7.5, cx: 100, cy: 77, col: acc }),
+        art(k.pick(['psailboat', 'plifering', 'pcompass', 'pseashell']), k.num(1, 9), { size: 26, cx: 42, cy: 106 }),
+        T(`DECK ${k.num(2, 12)} • CABIN ${k.num(100, 999)}`, { fsize: 6.8, cx: 124, cy: 100, col: lt }), T(`${k.place.toUpperCase()} → ${k.land.toUpperCase()}`, { fsize: 5.4, cx: 124, cy: 112, col: lt }),
+        S('rect', { id: 'WB', size: 168, aspect: 14, cx: 100, cy: 140, col: '#000', on: false }), { type: 'pattern', base: '', kind: 'waves', n: 30, seed: k.num(1, 9), col: acc, w: 0.9, look: 'solid', hue: 'one', clipTo: ['WB'] },
+        F('foil', { base: 'SH', amt: k.num(40, 70), col: k.pick(['#d4a72c', '#c0c0c0', '#b87333']) })]; },
+    patch(k) { const [ink, paper, acc, lt] = k.P, shp = k.pick(['ellipse', 'polygon', 'rounded', 'ellipse', 'flower']), o = { size: 180, aspect: shp === 'ellipse' ? k.num(70, 100) : 100, n: shp === 'polygon' ? 6 : 12, inner: 94, turn: shp === 'polygon' ? 90 : 0 };
+      return [S(shp, { id: 'BD', ...o, col: acc, fill: true }), S(shp, { id: 'BG', ...o, size: 160, aspect: o.aspect, col: ink, fill: true }), S(shp, { id: 'ST', ...o, size: 170, col: '#000', on: false }),
+        { type: 'follow', base: 'ST', src: { kind: 'shape', shape: 'rect', aspect: 30, inner: 50, col: lt }, n: 70, size: 4, align: true },
+        S('ellipse', { id: 'R', aspect: 100, size: 118, col: '#000', on: false }), T(`${k.pick(['EXPLORE', 'CAMP', 'TRAIL', 'SUMMIT', 'VOYAGE'])} ${k.place.toUpperCase()}`, { fsize: 10, base: 'R', side: 'out', col: lt }),
+        art(k.pick(PICS.land.concat(PICS.nature)), k.num(1, 9), { size: 60, cx: 100, cy: 100 }), T(`EST ${k.num(1950, 2026)}`, { fsize: 6, cx: 100, cy: 140, col: lt }),
+        F('emboss', { base: 'BD', amt: k.num(40, 70) }), F('chalk', { base: 'BG', amt: k.num(8, 20) })]; },
+    postcard(k) { const [ink, paper, acc] = k.P, L = [S('canvas', { col: '#cfc8b8', fill: true }), S('rect', { size: 190, aspect: 64, inner: 2, col: '#fbf7ec', fill: true }), F('paper', { amt: 30, col: '#fbf7ec', seed: k.num(1, 99) }),
+        T('POST CARD', { fsize: 11, cx: 76, cy: 52, col: ink }), S('rect', { size: 190, aspect: 0.6, cx: 100, cy: 58, col: ink, fill: true, on: false }), S('rect', { size: 116, aspect: 0.9, cx: 100, cy: 100, turn: 90, col: ink, fill: true }),
+        S('rect', { size: 30, aspect: 120, inner: 0, cx: 166, cy: 62, col: ink, w: 0.6 }), T('PLACE STAMP HERE', { fsize: 3, cx: 166, cy: 63, col: ink })];
+      for (let i = 0; i < 4; i++) L.push(S('rect', { size: 72, aspect: 0.8, cx: 146, cy: 100 + i * 12, col: '#64748b', fill: true }));
+      const msg = [`Greetings from ${k.place}!`, `The ${k.pick(['sea', 'hills', 'old town', 'harbour', 'lake'])} is lovely,`, `the ${k.pick(['food', 'people', 'sunsets', 'trains', 'markets'])} even more.`, `Wish you were here — ${k.pick(['A.', 'J.', 'M.', 'R.'])}`];
+      msg.forEach((t, i) => L.push(T(t, { bold: false, fsize: Math.min(4.8, 150 / (t.length * 1.25)), cx: 57, cy: 84 + i * 11, col: '#3b3b44' })));   // sized to fit the left half
+      return L.concat(k.r() < 0.7 ? MAKE.postmark(k, 0, { cx: 160, cy: 66, size: 28 }) : []); },
+    sheet(k) { const [ink, paper, acc, lt] = k.P, L = [F('paper', { amt: 30, col: '#f3ecd9', seed: k.num(1, 99) })], val = k.pick(['5', '10', '25', '45']), pics = [k.pic(), k.pic(), k.pic(), k.pic()];
+      [[60, 60], [140, 60], [60, 140], [140, 140]].forEach(([x, y], i) => { L.push(S('stamp', { size: 78, aspect: 120, n: 7, cx: x, cy: y, col: paper, fill: true }), S('rect', { id: 'I' + i, size: 60, aspect: 118, inner: 6, cx: x, cy: y, col: i % 2 ? ink : acc, fill: true }),
+        art(pics[i], k.num(1, 9), { size: 30, cx: x, cy: y - 3 }), T(val, { fsize: 7, cx: x - 21, cy: y - 26, col: lt }), T(k.land.toUpperCase(), { fsize: 4.2, cx: x, cy: y + 26, col: lt }), F('letterpress', { base: 'I' + i, amt: 40 })); });
+      return L; }
+  });
   function make(kind, seed = 1) { const k = kit(seed + (Object.keys(KINDS).indexOf(kind) + 1) * 1000), f = MAKE[kind] || MAKE.postage;
     return { v: 1, name: `${KINDS[kind] || 'Travel'}: ${k.place}`, layers: ids(f(k, seed)) }; }
   function mix(seed = 1, n = 12, kinds) { const K2 = kinds && kinds.length ? kinds : Object.keys(KINDS), out = []; for (let i = 0; i < n; i++) out.push(make(K2[(seed + i) % K2.length], seed * 37 + i)); return out; }
