@@ -64,6 +64,8 @@
   <span class="sep"></span>
   <button class="b" id="bOpen" title="📂 Open pictures as textures (or drop them on the page). Files named by layer go together: name.ground / name.form / name.ink / name.light (also _albedo, _height, _normal, _roughness…). One picture that is the whole texture goes in Ground, and the gaps are filled: Form from its detail, Light from the Form. Many textures at once: each is made and kept in My textures">📂 Open pictures</button>
   <input type="file" id="fOpen" accept="image/*" multiple hidden>
+  <button class="b" id="bDir" title="📁 Open a whole folder of pictures (and its subfolders) as textures: each picture, or each set of layer-named files, becomes a texture kept in My textures, grouped by its folder">📁 Folder</button>
+  <input type="file" id="fDir" webkitdirectory multiple hidden>
   <label title="⊞ Make opened pictures and shader layers seamless: the edges are blended across so the tile repeats with no seam"><input type="checkbox" id="seam" checked> ⊞ Seamless</label>
   <span class="sep"></span>
   <button class="b pri" id="bKeep" title="★ Keep it in My textures (this browser), with its recipe, to open and change later">★ Keep</button>
@@ -203,14 +205,15 @@
     r.files = Object.fromEntries(Object.entries(F).map(([k, f]) => [k, f.name]));
     return r; }
   async function openFiles(list) { const files = [...list].filter((f) => /^image\//.test(f.type) && !/svg/.test(f.type)); if (!files.length) { say('No pictures in that'); return; }
-    const groups = new Map(); for (const f of files) { const { role, name } = T.roleOf(f.name), key = name.toLowerCase(); if (!groups.has(key)) groups.set(key, { name, F: {} }); groups.get(key).F[role] = f; }
+    const groups = new Map(); for (const f of files) { const { role, name } = T.roleOf(f.name), dir = (f.webkitRelativePath || '').split('/').slice(0, -1).join(' › '), key = (dir + '/' + name).toLowerCase(); if (!groups.has(key)) groups.set(key, { name, dir, F: {} }); groups.get(key).F[role] = f; }
     const made = []; let i = 0;
-    for (const { name, F } of groups.values()) { say(`📂 Making ${++i} of ${groups.size}: “${name}” (${Object.keys(F).map((k) => T.LAYER_FILE[k] || k).join(', ')})…`);
-      try { made.push(await fromFiles(name, F)); } catch (e) { console.warn(e); } await new Promise((ok) => setTimeout(ok)); }
+    for (const { name, dir, F } of groups.values()) { say(`📂 Making ${++i} of ${groups.size}: “${name}” (${Object.keys(F).map((k) => T.LAYER_FILE[k] || k).join(', ')})…`);
+      try { const r = await fromFiles(dir && /^\d+$/.test(name) ? dir.split(' › ').pop() + ' ' + name : name, F); if (dir) r.set = dir; made.push(r); } catch (e) { console.warn(e); } await new Promise((ok) => setTimeout(ok)); }
     if (!made.length) { say('Those pictures could not be read'); return; }
-    if (made.length > 1) { const M = mine(); for (const r of made) { r.t = Date.now(); const j = M.findIndex((x) => x.name === r.name); if (j >= 0) M.splice(j, 1); M.unshift(r); } localStorage.setItem(KEY, JSON.stringify(M.slice(0, 2000))); drawLibs(); }
+    if (made.length > 1) { const M = mine(); for (const r of made) { r.t = Date.now(); const j = M.findIndex((x) => x.name === r.name); if (j >= 0) M.splice(j, 1); M.unshift(r); } localStorage.setItem(KEY, JSON.stringify(M.slice(0, 5000))); drawLibs(); }
     push(); rec = T.clone(made[0]); drawLayers(); draw();
     say(made.length > 1 ? `📂 ${made.length} textures made and kept in My textures (the first is open)` : `📂 “${made[0].name}” made: ${made[0].grey ? 'a grey picture, so it went in Form as the relief (height map); Ground got a plain base, Light comes from the Form' : made[0].files.flat ? 'one picture, so Form was made from its detail and Light from the Form' : 'layers from the file names: ' + Object.keys(made[0].files).map((k) => T.LAYER_FILE[k] || k).join(', ')}`); }
+  $('bDir').onclick = () => $('fDir').click(); $('fDir').onchange = () => { openFiles($('fDir').files); $('fDir').value = ''; };
   $('bOpen').onclick = () => $('fOpen').click(); $('fOpen').onchange = () => { openFiles($('fOpen').files); $('fOpen').value = ''; };
   addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
   addEventListener('drop', (e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); openFiles(e.dataTransfer.files); });
