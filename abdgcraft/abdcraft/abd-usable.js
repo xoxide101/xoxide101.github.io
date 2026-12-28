@@ -11,7 +11,7 @@
     { id: 'stamp', l: 'Stamps', tip: 'Brush shapes: the mark a brush lays down, stretched along a line or stamped again and again' },
     { id: 'segment', l: 'Segments', tip: 'Border strips (the sides of a border) and line dividers (a decorative line across a page that fades out)' },
     { id: 'corner', l: 'Corners', tip: 'Corners that turn a strip round a bend, made to match each strip' },
-    { id: 'artwork', l: 'Artwork', tip: 'Finished pieces made in Compose, ready to use: the Travel set (stamps, postmarks, tags, tickets, seals, postcards…). Each keeps its recipe: open it in Compose to change it, or make endless more with ✈ Travel' },
+    { id: 'artwork', l: 'Artwork', tip: 'Finished pieces made in Compose, ready to use: the Travel set (stamps, postmarks, tags, tickets, seals, postcards…) and Backgrounds (papers, patterns, washes; ⊞ = seamless tile). Each keeps its recipe: open it in Compose to change it, or make endless more with ✈ Travel' },
     { id: 'mine', l: 'Mine', tip: 'What you brought in, kept in this browser: My books (photo and scanned books with their layers, from Books) and every pack in 📦 My packs' },
   ];
   const r2 = (v) => Math.round(v * 100) / 100, esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -190,7 +190,10 @@
   // ARTWORK: finished pieces shown by default (shared/abdg-travel-gallery.js: the Travel set, rendered once from Compose recipes)
   function artwork(out) { (window.ABDG_TRAVEL_GALLERY || []).forEach((g) => out.push({ kind: 'artwork', grp: 'Travel set', key: 'artwork:travel-' + g.id, label: g.label,
     tip: 'A travel piece made in Compose from maths shapes, text and stamps (made-up place). ✈ Travel in Compose makes endless more; 🧳 Set makes matching ones', vb: [0, 0, 200, 200], get svg() { return g.svg || (window.ABDG_travelArt ? ABDG_travelArt.wait(g.label) : ''); }, recipe: g.recipe,
-    info: { Engine: 'Compose (ABDG_compose) + travel generator', Layers: (g.recipe.layers || []).length, Place: 'made up', Colours: 'colour' } })); }
+    info: { Engine: 'Compose (ABDG_compose) + travel generator', Layers: (g.recipe.layers || []).length, Place: 'made up', Colours: 'colour' } }));
+    (window.ABDG_BG_GALLERY || []).forEach((g) => out.push({ kind: 'artwork', grp: 'Backgrounds', key: 'artwork:bg-' + g.id, label: (g.tile ? '⊞ ' : '') + g.label,
+      tip: 'A background made in Compose from the maths (canvas paint, textures, stamp fills, pattern lines, finishes)' + (g.tile ? '. ⊞ It repeats with no seams' : '') + '. 🎨 Backgrounds in Compose makes endless more; 📄 Paper pack makes a matching set of twelve with a cover', vb: [0, 0, 200, 200], svg: g.svg, recipe: g.recipe,
+      info: { Engine: 'Compose (ABDG_compose) + backgrounds generator', Layers: (g.recipe.layers || []).length, Seamless: g.tile ? 'yes (tile)' : 'no', Palette: g.label.split(': ')[1] || '' } })); }
   function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed, artwork].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
   window.addEventListener('abd-brushlib', () => { cache = null; });
   window.addEventListener('abdg-travel-art', () => { cache = null; });   // the travel pictures came in after the page
