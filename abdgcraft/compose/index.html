@@ -65,6 +65,7 @@
 <div id="bar">
   <button class="b pri" id="bIdeas" title="Twelve new ideas: clip art, decorations and maths mixed at random (each from a seed, so it can be made again). Click one to work on it">✨ Ideas</button>
   <button class="b pri" id="bTravel" title="Travel: twelve new travel pieces made by the maths (postage stamps, postmarks, passport stamps, luggage tags, hotel labels, stickers, tickets, boarding passes, airmail envelopes, wax seals, visa pages, customs labels), each from a seed with made-up places. Click one to work on it">✈ Travel</button><select id="travelKind" title="Which travel pieces: all kinds mixed, or one kind" style="font-size:12px"></select><button class="b" id="bTravelSet" title="A matching travel set: one made-up place and one palette on 8 pieces (stamp, postmark, tag, sticker, ticket, postcard, hotel label, wax seal), ready to pack as one bundle">🧳 Set</button>
+  <button class="b pri" id="bBg" title="Backgrounds: twelve papers, patterns and washes made by the maths (polka dots, ditsy flowers, night sky, confetti, bokeh, geometric tiles, damask, sunburst, stripes, waves, rings, mosaic, marble, wood, linen, watercolour). The ⊞ ones repeat with no seams. Click one to work on it">🎨 Backgrounds</button><select id="bgKind" title="Which backgrounds: all kinds mixed, or one kind" style="font-size:12px"></select>
   <button class="b" id="bAddStarter" title="Add this design to my starters (kept in this browser): it shows in ★ Starters to start new ones from">☆ Add to starters</button>
   <button class="b" id="bStarters" title="Starters: showcase designs (neon beads and mazes, the gold coin heart, drops, paint and texture…) to open and change">★ Starters</button>
   <label class="b" title="Ideas in my colours: new ideas use only my saved colour sets (My colours, under Paint)" style="display:inline-flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" id="myIdeas">🎨 mine</label>
@@ -144,6 +145,7 @@
 <script src="../shared/abdg-compose.js"></script>
 <script src="../shared/abdg-starters.js"></script>
 <script src="../shared/abdg-travel.js"></script>
+<script src="../shared/abdg-backgrounds.js?v=20261228-b1"></script>
 <script>
 'use strict';
 (function () {
@@ -425,6 +427,11 @@
       say(`🧳 ${place}: one place, one palette, ${L.length} pieces. Click one to open it, or 📦 Pack this set`); };
     $('bTravel').onclick = () => { const kd = $('travelKind').value; grid(ABDG_travel.mix(travelSeed++, 12, kd ? [kd] : null)); say('✈ Twelve travel pieces from the maths: click one to open it, ✈ again for more'); }; }
   else { $('bTravel').hidden = true; $('travelKind').hidden = true; $('bTravelSet').hidden = true; }
+  // 🎨 BACKGROUNDS: papers and patterns from the maths (shared/abdg-backgrounds.js); the repeating kinds are seamless tiles (⊞)
+  let bgSeed = 1 + Math.floor(Math.random() * 999);
+  if (window.ABDG_backgrounds) { const B = ABDG_backgrounds; $('bgKind').append(E('option', { value: '' }, 'All kinds'), ...Object.entries(B.kinds).map(([k2, l]) => E('option', { value: k2 }, (B.tiles.includes(k2) ? '⊞ ' : '') + l)));
+    $('bBg').onclick = () => { grid(B.mix(bgSeed++, 12, $('bgKind').value), (b, rec) => { if (rec.tile) b.title = rec.name + ' · ⊞ repeats with no seams (Tiled view shows it): click to work on it'; }); say('🎨 Twelve backgrounds from the maths (⊞ = seamless tile): click one to open it, 🎨 again for more'); }; }
+  else { $('bBg').hidden = true; $('bgKind').hidden = true; }
   $('bIdeas').onclick = () => { const L = [], pals = $('myIdeas') && $('myIdeas').checked ? mySets().map((S) => S.cols) : null; for (let i = 0; i < 12; i++) L.push(K.idea(ideaSeed++, pals && pals.length ? { pals } : {})); grid(L); };
   const MYST = 'abdg-my-starters', myStarters = () => { try { return JSON.parse(localStorage.getItem(MYST) || '[]'); } catch (e) { return []; } };
   function startersGrid() { const own = myStarters(), list = Object.entries(window.ABDG_starters || {}).map(([k, v]) => ({ v: 1, name: k.replace(/\s*\(keep exactly\)/, ''), ...(v.tile ? { tile: true } : {}), ...(v.room ? { room: v.room } : {}), layers: JSON.parse(JSON.stringify(v.layers)) }))
