@@ -152,6 +152,13 @@
       return [{ x: line[0][0] + (o.scatter || 0) * (R1() - 0.5), y: line[0][1] + (o.scatter || 0) * (R1() - 0.5), ang: (o.turn || 0) + (o.rotJ || 0) * (R1() - 0.5) * 2, k: sz, op: 1 - (o.opJ || 0) / 100 * R1(), fx: o.alt === 1 && R1() < 0.5, fy: false }]; }
     const span = Math.max(1, Math.min(100, o.span == null ? 100 : o.span)) / 100; let from = ((o.from || 0) % 100 + 100) % 100 / 100;
     if (closed && from > 0 && line.length > 2) { const Wl = walk(line, 720, true).pts.map((q) => [q.x, q.y]), k = Math.round(from * Wl.length) % Wl.length; line = Wl.slice(k).concat(Wl.slice(0, k)); from = 0; }
+    if (o.sizeTo > 0) {   // Grow: the stamps change size along the line (1.5 at the start up to 120 at the end…), spaced by their own size so they never bunch or gape
+      const D = walk(line, 1500, closed), tot = D.total, R = rnd(seed), a0 = o.size || 24, a1 = o.sizeTo, cv = Math.pow(2, (o.growCurve || 0) / 50), room = (o.gap > 0 ? o.gap : 110) / 100, out = [], end = tot * span; let d = 0, i = 0;
+      const at = (dd) => D.pts[Math.min(D.pts.length - 1, Math.max(0, Math.round(((from * tot + dd) % tot + tot) % tot / tot * (D.pts.length - (closed ? 0 : 1)))))], szAt = (dd) => a0 + (a1 - a0) * Math.pow(Math.min(1, dd / Math.max(1e-6, end)), cv);
+      while (d <= end && i < 3000) { const s0 = szAt(d); d += s0 * room / 2; if (d > end + 1e-6 && i) break; const p = at(Math.min(d, end)), k = szAt(Math.min(d, end)) * (1 + (o.sizeJ || 0) / 100 * (R() - 0.5) * 2), off = (o.offset || 0) + (o.scatter || 0) * (R() - 0.5) * 2;
+        out.push({ x: p.x + p.nx * off, y: p.y + p.ny * off, ang: (o.align === false ? 0 : Math.atan2(p.ty, p.tx) * 180 / Math.PI) + (o.turn || 0) + (o.rotJ || 0) * (R() - 0.5) * 2, k, op: 1 - (o.opJ || 0) / 100 * R(), fx: o.alt === 1 && i % 2 === 1, fy: o.alt === 2 && i % 2 === 1 });
+        d += k * room / 2; i++; }
+      return out; }
     const len = walk(line, 8, closed).total,
       n = Math.max(1, Math.min(800, Math.round(o.gap > 0 ? len / ((o.size || 24) * o.gap / 100) : (o.n || 12) / span))), W1 = walk(line, n, closed), R = rnd(seed), size = o.size || 24, out = [], tp = (o.taper || 0) / 100;
     W1.pts.forEach((p, i) => { let u = 0; if (span < 1) { const t = i / n; u = closed ? ((t - from) % 1 + 1) % 1 : t - from; if (u < 0 || u >= span) return; u /= span; } else u = n > 1 ? i / (n - (closed ? 0 : 1)) : 0.5; const sc = (o.scatter || 0) * (R() - 0.5) * 2, dr = (o.drift || 0) * (R() - 0.5) * W1.total / n, off = (o.offset || 0) + sc + (o.alt === 4 && i % 2 ? (o.altOff || size) : 0);
@@ -166,7 +173,7 @@
   // ------------------------------------------------------------------ the layers
   // each: [key, label, kind, min, max, step / choices, tip]   (kind: range, select, color, check, text, src, layer)
   const STYLE = [['col', 'Colour', 'color', 0, 0, 0, 'The layer’s colour (lines and fills)'], ['w', 'Line', 'range', 0, 12, 0.1, 'Line weight (0 = no line)'], ['fill', 'Filled', 'check', 0, 0, 0, 'Fill the shapes (not only their lines)'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']];
-  const PLACE = [['size', 'Size', 'range', 10, 200, 1, 'How big, on the 200 × 200 canvas'], ['cx', 'Across', 'range', 0, 200, 1, 'Where across (100 = the middle)'], ['cy', 'Down', 'range', 0, 200, 1, 'Where down (100 = the middle)'], ['turn', 'Turn', 'range', -180, 180, 1, 'Turned, in degrees']];
+  const PLACE = [['size', 'Size', 'range', 1, 255, 0.5, 'How big, on the 200 × 200 canvas: from 1 (a tiny detail) to 255 (bigger than the canvas, cut by the frame)'], ['cx', 'Across', 'range', 0, 200, 1, 'Where across (100 = the middle)'], ['cy', 'Down', 'range', 0, 200, 1, 'Where down (100 = the middle)'], ['turn', 'Turn', 'range', -180, 180, 1, 'Turned, in degrees']];
   // ---- the colour system: schemes from one colour, and ready sets (our own names)
   const h2hsl = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return [0, 0, 50]; const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s2 = 0;
     if (mx !== mn) { const d = mx - mn; s2 = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s2 * 100, l * 100]; };
@@ -225,33 +232,57 @@
   }
   // Fill with stamps: copies of an art spread through a space (rings, evenodd), fitted to its edge
   function fillStamps(a, rings, L) {
-    const r = rnd((L.seed || 1) * 7919 + 13), size = Math.max(2, L.size || 22), step = size * (1 + (L.gap == null ? 40 : L.gap) / 100), max = Math.max(1, L.max || 300), out = [];
+    const r = rnd((L.seed || 1) * 7919 + 13), size = Math.max(1, L.size || 22), step = size * (1 + (L.gap == null ? 40 : L.gap) / 100), max = Math.max(1, L.max || 300), out = [];
     const xs = rings.flat(), bx = [Math.min(...xs.map((p) => p[0])), Math.min(...xs.map((p) => p[1])), Math.max(...xs.map((p) => p[0])), Math.max(...xs.map((p) => p[1]))];
     const inside = (x, y) => !!inAny(x, y, rings);
     const segD = (x, y) => { let d = 1e9; rings.forEach((R) => { for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const A = R[j], Bp = R[i], vx = Bp[0] - A[0], vy = Bp[1] - A[1], l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - A[0]) * vx + (y - A[1]) * vy) / l2)); d = Math.min(d, Math.hypot(x - A[0] - t * vx, y - A[1] - t * vy)); } }); return d; };
-    const place = (x, y, deg, k, n) => { const sz = size * (1 + ((L.sizeJ || 0) / 100) * (r() * 2 - 1)), alt = +L.alt || 0, odd = n % 2 === 1, ang = deg + (L.turn || 0) + (L.rotJ || 0) * (r() * 2 - 1) + (alt === 2 && odd ? 180 : 0);
+    const BIG = rings.slice().sort((m, n) => Math.abs(area(n)) - Math.abs(area(m)))[0] || [[0, 0]], gx = BIG.reduce((t, p) => t + p[0], 0) / BIG.length, gy = BIG.reduce((t, p) => t + p[1], 0) / BIG.length, gR = Math.max(1, ...BIG.map((p) => Math.hypot(p[0] - gx, p[1] - gy)));
+    const shadeK = (x, y) => { const sh = L.shade || 'none'; if (sh === 'none' || L.fit === 'rings') return 1; const lo = Math.max(0, Math.min(100, L.shadeMin == null ? 15 : L.shadeMin)) / 100, dx = (x - gx) / gR, dy = (y - gy) / gR, rr = Math.min(1, Math.hypot(dx, dy)); let f = 1;   // Size by light: big copies read as light (or near), small as shadow (or far): a 3D look from one shape and its size
+      if (sh === 'dome') f = Math.sqrt(1 - rr * rr); else if (sh === 'bowl') f = rr; else if (sh === 'pillow') f = Math.min(1, segD(x, y) / (gR * 0.45)); else if (sh === 'ball') { const z = Math.sqrt(Math.max(0, 1 - rr * rr)); f = Math.max(0, -0.5 * dx - 0.6 * dy + 0.62 * z) / 0.95; }
+      else if (sh === 'ripple') f = 0.5 + 0.5 * Math.cos(rr * Math.PI * 2 * (L.shadeN || 3)); else if (sh === 'wave') f = 0.5 + 0.5 * Math.sin((x + y * 0.3) / 200 * Math.PI * 2 * (L.shadeN || 3)); else if (sh === 'slope') f = Math.min(1, Math.max(0, (y - (gy - gR)) / (2 * gR)));
+      f = L.shadeFlip ? 1 - f : f; return lo + (1 - lo) * Math.min(1, Math.max(0, f)); };
+    const place = (x, y, deg, k, n) => { const sz = size * shadeK(x, y) * (1 + ((L.sizeJ || 0) / 100) * (r() * 2 - 1)), alt = +L.alt || 0, odd = n % 2 === 1, ang = deg + (L.turn || 0) + (L.rotJ || 0) * (r() * 2 - 1) + (alt === 2 && odd ? 180 : 0);
       const M = placeM(a, x, y, sz * (k || 1), ang, alt === 1 && odd, false); return { M, x, y, sz: sz * (k || 1) }; };
     const fits = (q) => { const O = outlineOf(a).map((ring) => ring.map((p) => ap(q.M, p))); for (const ring of O) for (let i = 0; i < ring.length; i += Math.max(1, ring.length >> 5)) if (!inside(ring[i][0], ring[i][1])) return false;
       const ob = O.flat(); if (!ob.length) return inside(q.x, q.y); const x0 = Math.min(...ob.map((p) => p[0])), y0 = Math.min(...ob.map((p) => p[1])), x1 = Math.max(...ob.map((p) => p[0])), y1 = Math.max(...ob.map((p) => p[1]));
       return !rings.some((R) => R.some((p) => p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1 && inAny(p[0], p[1], O.length ? [O.sort((m, n) => Math.abs(area(n)) - Math.abs(area(m)))[0]] : []))); };
     const fit = L.fit || 'whole';
+    const cell = Math.max(1, step), H = new Map(), hk = (x, y) => Math.floor(x / cell) + ',' + Math.floor(y / cell);   // nearby copies only (thousands of tiny stamps stay fast)
+    const near = (x, y, rad) => { const n = Math.ceil(rad / cell), cx0 = Math.floor(x / cell), cy0 = Math.floor(y / cell), res = []; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const b = H.get((cx0 + i) + ',' + (cy0 + j)); if (b) res.push(...b); } return res; };
+    const put = (q) => { const k = hk(q.x, q.y); if (!H.has(k)) H.set(k, []); H.get(k).push(q); out.push(q); };
+    const tiny = size < 6, quickFit = (q) => { const h = q.sz * 0.5; return [[0, 0], [h, h], [-h, h], [h, -h], [-h, -h]].every(([dx, dy]) => inside(q.x + dx, q.y + dy)) && segD(q.x, q.y) > h * 0.95; };   // tiny copies: their box inside, clear of the edge
+    if (fit === 'rings') {   // Rings: the space's own outline shrunk ring by ring to the middle, stamps on every ring, sized from the edge in (a heart made of nothing but hearts)
+      const O = rings.slice().sort((m, n) => Math.abs(area(n)) - Math.abs(area(m)))[0]; let cx = 0, cy = 0, A2 = 0;
+      for (let i = 0, j = O.length - 1; i < O.length; j = i++) { const f = O[j][0] * O[i][1] - O[i][0] * O[j][1]; A2 += f; cx += (O[j][0] + O[i][0]) * f; cy += (O[j][1] + O[i][1]) * f; } cx /= 3 * A2 || 1; cy /= 3 * A2 || 1;
+      const Rr = O.reduce((t, p) => t + Math.hypot(p[0] - cx, p[1] - cy), 0) / O.length, s1 = L.sizeTo > 0 ? L.sizeTo : size, room = 1 + (L.gap == null ? 40 : L.gap) / 100, ramp = L.ramp || 'in';
+      const szAt = (u) => ramp === 'tunnel' ? Math.max(L.sizeTo > 0 ? L.sizeTo : 0.6, size * (1 - Math.min(1, u))) : ramp === 'wave' ? size + (s1 - size) * Math.sin(Math.PI * Math.min(1, u)) : ramp === 'out' ? s1 + (size - s1) * Math.min(1, u) : size + (s1 - size) * Math.min(1, u);   // u: 0 = the edge, 1 = the middle
+      let d = size * 0.75, k = 0;
+      while (out.length < max && k < 400) { const u = d / Rr, sz = szAt(u), sc = (Rr - d) / Rr; if (sc <= 0) break;
+        if (sc * Rr < sz * 0.6) { const q = place(cx, cy, 0, sz / size, out.length); if (!near(q.x, q.y, q.sz * 2).some((o2) => Math.hypot(o2.x - q.x, o2.y - q.y) < (o2.sz + q.sz) * 0.42)) put(q); break; }   // the middle: one copy
+        const R2 = O.map((p) => [cx + (p[0] - cx) * sc, cy + (p[1] - cy) * sc]), per = walk(R2, 8, true).total, N = Math.max(3, Math.round(per / (sz * room)));
+        walk(R2, N, true).pts.forEach((p, i) => { if (out.length >= max) return; const q = place(p.x, p.y, L.align === false ? 0 : Math.atan2(p.ty, p.tx) * 180 / Math.PI, sz / size, i + k); if (near(q.x, q.y, q.sz * 2).some((o2) => Math.hypot(o2.x - q.x, o2.y - q.y) < (o2.sz + q.sz) * 0.42)) return; put(q); });   // where rings crowd (a heart’s notch) the extra copies are left
+        const nx = szAt((d + sz * room) / Rr); d += (sz + nx) / 2 * room; k++; }
+      return out; }
     if (fit === 'border' || fit === 'both') {   // a row along the edges
       let src = rings; if (L.which === 'outer') src = [rings.slice().sort((m, n) => Math.abs(area(n)) - Math.abs(area(m)))[0]];
-      const off = L.edge === 'outside' ? size * 0.6 : L.edge === 'on' ? 0 : -size * 0.6; let n = 0;
+      const off = L.edge === 'outside' ? size * 0.75 : L.edge === 'on' ? 0 : -size * 0.75; let n = 0;   // 0.75: a copy turned any way (its box corner reaches 0.71 of its size) still clears the edge
       src.forEach((ring) => { const len = ring.reduce((t, p, i) => t + Math.hypot(p[0] - ring[(i + 1) % ring.length][0], p[1] - ring[(i + 1) % ring.length][1]), 0), N = Math.max(1, Math.floor(len / step));
         walk(ring, N, true).pts.forEach((p) => { if (out.length >= max) return; let nx = p.nx, ny = p.ny; const tx = p.x + nx * 2, ty = p.y + ny * 2; if (inside(tx, ty)) { nx = -nx; ny = -ny; }   // the normal pointing out of the space
           const X = p.x + nx * off, Y = p.y + ny * off;   // − = into the space, + = out of it
-          const q = place(X, Y, L.align === false ? 0 : Math.atan2(p.ty, p.tx) * 180 / Math.PI, 1, n); if (L.edge !== 'on' && L.edge !== 'outside' && !fits(q)) return;   // just inside: a copy that would poke out (a sharp corner) is left out
-          if (out.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < (o.sz + q.sz) * 0.42)) return; out.push(q); n++; }); });
+          const q = place(X, Y, L.align === false ? 0 : Math.atan2(p.ty, p.tx) * 180 / Math.PI, 1, n); if (L.edge !== 'on' && L.edge !== 'outside' && !(tiny ? quickFit(q) : fits(q))) return;   // just inside: a copy that would poke out (a sharp corner) is left out
+          if (near(q.x, q.y, q.sz * 1.5).some((o) => Math.hypot(o.x - q.x, o.y - q.y) < (o.sz + q.sz) * 0.42)) return; put(q); n++; }); });
       if (fit === 'border') return out; }
     const keep = (q) => { if (fit === 'inlay') return inside(q.x, q.y) || outlineOf(a).some((ring) => ring.some((p) => { const w = ap(q.M, p); return inside(w[0], w[1]); }));
-      if (!fits(q)) return false; if (fit === 'both' && segD(q.x, q.y) < size * 1.4) return false; return true; };
+      if (!(tiny ? quickFit(q) : fits(q))) return false; if (fit === 'both' && segD(q.x, q.y) < size * 1.4) return false; return true; };
     const lay = L.layout || 'scatter', cand = [];
     if (lay === 'grid' || lay === 'brick') { let row = 0; for (let y = bx[1] - step; y <= bx[3] + step; y += step * (lay === 'brick' ? 0.87 : 1), row++) for (let x = bx[0] - step + (lay === 'brick' && row % 2 ? step / 2 : 0); x <= bx[2] + step; x += step) cand.push([x, y]); }
     else if (lay === 'golden') { const cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2, Rm = Math.hypot(bx[2] - bx[0], bx[3] - bx[1]) / 2 + step, c = step * 0.56; for (let i = 0; ; i++) { const rr = c * Math.sqrt(i); if (rr > Rm || i > 20000) break; const t = i * 2.39996323; cand.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]); } }
-    else { const tries = 60 * max, md = step * 0.92, got = []; for (let i = 0; i < tries && got.length < max * 3; i++) { const x = bx[0] + r() * (bx[2] - bx[0]), y = bx[1] + r() * (bx[3] - bx[1]); if (got.every((g) => Math.hypot(g[0] - x, g[1] - y) >= md)) got.push([x, y]); } cand.push(...got); }
+    else { const tries = Math.min(400000, 60 * max), md = step * 0.92, G = new Map(), gk = (x, y) => Math.floor(x / md) + ',' + Math.floor(y / md), got = [];   // dart throwing with a grid: even, never touching
+      for (let i = 0; i < tries && got.length < max * 3; i++) { const x = bx[0] + r() * (bx[2] - bx[0]), y = bx[1] + r() * (bx[3] - bx[1]), cx0 = Math.floor(x / md), cy0 = Math.floor(y / md); let ok = true;
+        for (let a2 = -1; a2 <= 1 && ok; a2++) for (let b2 = -1; b2 <= 1 && ok; b2++) { const bk = G.get((cx0 + a2) + ',' + (cy0 + b2)); if (bk && bk.some((g) => Math.hypot(g[0] - x, g[1] - y) < md)) ok = false; }
+        if (ok) { const k = gk(x, y); if (!G.has(k)) G.set(k, []); G.get(k).push([x, y]); got.push([x, y]); } } cand.push(...got); }
     let n = out.length; for (const [x, y] of cand) { if (out.length >= max) break; if (fit !== 'inlay' && !inside(x, y)) continue; const q = place(x, y, 0, 1, n);
-      if (out.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < (o.sz + q.sz) * 0.5 * (1 + Math.min(0, L.gap || 0) / 100) * 0.9)) continue; if (keep(q)) { out.push(q); n++; } }
+      if (near(q.x, q.y, q.sz * 1.5).some((o) => Math.hypot(o.x - q.x, o.y - q.y) < (o.sz + q.sz) * 0.5 * (1 + Math.min(0, L.gap || 0) / 100) * 0.9)) continue; if (keep(q)) { put(q); n++; } }
     return out;
   }
   // the magic wand's maths: a filled mask (W × H, 1 = in) → outline rings on the 200 × 200 canvas (holes included), simplified
@@ -276,7 +307,7 @@
   async function wand(recipe, at, opt = {}) {
     if (typeof document === 'undefined') return { error: 'The magic wand needs a browser (it reads the drawn picture)' };
     const N = 400, sc = N / 200, close = Math.max(0, Math.round(opt.close == null ? 1 : opt.close)), grow = Math.round(opt.grow || 0), leave = new Set(opt.leave || []);
-    const a = render({ ...recipe, layers: (recipe.layers || []).filter((M) => !leave.has(M.id) && M.type !== 'area') }, { final: true });
+    const a = render({ ...recipe, layers: (recipe.layers || []).filter((M) => !leave.has(M.id) && M.type !== 'area') }, { final: true, room: 0 });   // the wand measures on the plain 200 frame
     const svg = `<svg xmlns="${NS}" viewBox="${a.vb.join(' ')}" width="${N}" height="${N}">${a.css ? `<style>${a.css}</style>` : ''}${a.body}</svg>`;
     const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); } catch (e) { return { error: 'Could not read the design to pick from' }; } finally { URL.revokeObjectURL(url); }
@@ -373,24 +404,26 @@
         ['pens', 'More pens', 'range', 0, 5, 1, 'Extra pens, spread round the gear at the same hole'], ['laps', 'Laps', 'range', 0, 40, 1, 'Laps round the track (0 = until the line closes)'], ...STYLE],
       d: { base: '', smooth: 0, side: 'inside', teeth: 96, gearT: 42, gear: 'round', gearN: 5, gsrc: null, pen: 75, penAng: 0, pens: 0, laps: 0, col: '#8e4ec6', w: 0.8, fill: false, op: 100, ...LOOKD } },
     follow: { l: 'Follow a line (stamps)', tip: 'Copies of an art (or a maths shape) along the lines of another layer: aligned to it or not, pushed off it, scattered, sized by a wave, every other one mirrored',
-      s: [['base', 'Line', 'layer', 0, 0, 0, 'The layer whose lines the stamps follow (an outline, a Spirograph line…)'], ['src', 'Stamp', 'src', 0, 0, 0, 'The art stamped along the line'], ['smooth', 'Round off', 'range', 0, 100, 1, 'Smooth the line first (a picture’s outline, sharp corners): 0 = exactly as it is'], ['n', 'Copies', 'range', 1, 200, 1, 'How many along each line (when Gap is 0)'], ['gap', 'Gap', 'range', 0, 400, 5, 'Space the copies by their own size instead of a count: 100 = touching, 200 = one copy’s room between (0 = use Copies)'], ['size', 'Size', 'range', 2, 120, 1, 'How big each copy is'],
+      s: [['base', 'Line', 'layer', 0, 0, 0, 'The layer whose lines the stamps follow (an outline, a Spirograph line…)'], ['src', 'Stamp', 'src', 0, 0, 0, 'The art stamped along the line'], ['smooth', 'Round off', 'range', 0, 100, 1, 'Smooth the line first (a picture’s outline, sharp corners): 0 = exactly as it is'], ['n', 'Copies', 'range', 1, 200, 1, 'How many along each line (when Gap is 0)'], ['gap', 'Gap', 'range', 0, 400, 5, 'Space the copies by their own size instead of a count: 100 = touching, 200 = one copy’s room between (0 = use Copies)'], ['size', 'Size', 'range', 1, 255, 0.5, 'How big each copy is: from 1 (tiny detail) to 255'],
         ['offset', 'Off the line', 'range', -60, 60, 1, 'Pushed out (+) or in (−) from the line'], ['scatter', 'Scatter', 'range', 0, 60, 1, 'Random push off the line'], ['drift', 'Drift', 'range', 0, 100, 1, 'Random slide along the line, in % of the gap'],
         ['align', 'Follow the turn', 'check', 0, 0, 0, 'Each copy turns with the line (off: all upright)'], ['turn', 'Turn', 'range', -180, 180, 1, 'Each copy turned, in degrees'], ['rotJ', 'Turn jitter', 'range', 0, 180, 1, 'Random turn'], ['sizeJ', 'Size jitter', 'range', 0, 90, 1, 'Random size, in %'],
         ['wave', 'Size wave', 'range', 0, 90, 1, 'Sizes rise and fall along the line, in %'], ['waveN', 'Waves', 'range', 1, 12, 1, 'Rises along the line'], ['alt', 'Every other', 'select', 0, 0, { 0: 'The same', 1: 'Mirrored', 2: 'Upside down', 3: 'Smaller', 4: 'Pushed out' }, 'What every other copy does'],
         ['from', 'Start at', 'range', 0, 100, 1, 'Where along the line the stamps start, in % (0 = the line’s start; on a ring: at the right, going round)'], ['span', 'Part of the line', 'range', 1, 100, 1, 'How much of the line gets stamps, in %: 100 = all of it, 25 = a cluster (a corner bunch, a bouquet at the bottom)'],
+        ['sizeTo', 'Grow to', 'range', 0, 255, 0.5, 'Grow along the line: the copies start at Size and end at this size (e.g. 1.5 → 60: a heart drawn in stamps that swell as it goes). 0 = off'], ['growCurve', 'Grow curve', 'range', -100, 100, 1, '0 = steady growth; − = grows fast at first; + = stays small, then swells at the end'],
         ['taper', 'Taper', 'range', 0, 100, 1, 'Smaller towards the ends of the part (a spray that thins out), in %'], ['opJ', 'Fade jitter', 'range', 0, 80, 1, 'Some copies paler than others (a watercolour depth), in %'],
         ['twin', 'Twin', 'select', 0, 0, { none: 'Just this', mirror: 'Mirrored copy (left ↔ right)', turn: 'Turned copy (opposite corner)', four: 'All four ways' }, 'A copy of the stamps across the middle: matching corner bunches without a second layer'],
         ['which', 'Lines', 'select', 0, 0, { outer: 'The outer line', all: 'Every line' }, 'Which of the layer’s lines'], ['seed', 'Seed', 'range', 1, 999, 1, 'The random numbers (the same seed: the same result)'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
       d: { base: '', smooth: 0, src: { kind: 'deco', fam: 'pstar', seed: 1 }, from: 0, span: 100, taper: 0, opJ: 0, twin: 'none', n: 16, gap: 0, size: 20, offset: 0, scatter: 0, drift: 0, align: true, turn: 0, rotJ: 0, sizeJ: 0, wave: 0, waveN: 3, alt: 0, which: 'outer', seed: 1, op: 100 } },
     fill: { l: 'Fill with stamps (paw prints, books…)', tip: 'Copies of any art (paw prints, books, flowers, a picture…) filling a space: an Area (a picked region, band, corner, frame) or any shape. Whole copies only, cut at the edge like an inlay, along the border, or a border row plus the middle',
       s: [['base', 'Space', 'layer', 0, 0, 0, 'The layer whose space gets filled: an Area (a magic-wand pick, band, corner, frame) or a shape; holes stay empty'], ['src', 'Stamp', 'src', 0, 0, 0, 'The art copied into the space'],
-        ['fit', 'Fit', 'select', 0, 0, { whole: 'Whole only (no copy cut by the edge)', inlay: 'Inlay (cut at the edge, like tiles behind a frame)', border: 'Follow the border (a row along the edge)', both: 'Border row plus whole copies in the middle' }, 'How the copies meet the edge'],
+        ['fit', 'Fit', 'select', 0, 0, { whole: 'Whole only (no copy cut by the edge)', inlay: 'Inlay (cut at the edge, like tiles behind a frame)', border: 'Follow the border (a row along the edge)', both: 'Border row plus whole copies in the middle', rings: 'Rings: the outline shrunk ring by ring to the middle (a heart made of hearts)' }, 'How the copies meet the edge'], ['sizeTo', 'Middle size', 'range', 0, 255, 0.5, 'Rings: the copies’ size at the middle (Size is at the edge), so the rings go small to large or large to small. 0 = the same size'], ['shade', 'Size by light', 'select', 0, 0, { none: 'Off (all the same size)', dome: 'Dome (big in the middle, a bulge)', bowl: 'Bowl (big at the edge, a dip)', pillow: 'Pillow (small at the edges)', ball: 'Lit ball (light from the top left)', ripple: 'Ripples (rings in the water)', wave: 'Waves (folds across)', slope: 'Slope (small at the top, big at the bottom)' }, 'A 3D look from size alone: big copies read as light or near, small ones as shadow or far (like halftone dots). Works best with a tight Grid or Brick'], ['shadeMin', 'Smallest', 'range', 0, 100, 1, 'Size by light: the smallest copies, in % of Size (0 = they vanish)'], ['shadeN', 'Ripples / folds', 'range', 1, 12, 1, 'Size by light: how many ripples or folds'], ['shadeFlip', 'Turn light round', 'check', 0, 0, 0, 'Size by light: swap big and small (a dome becomes a dent)'],
+        ['hideBase', 'Only the stamps', 'check', 0, 0, 0, 'Hide the shape it fills: only the copies show (a heart made of nothing but hearts)'], ['ramp', 'Ring sizes', 'select', 0, 0, { in: 'Edge → middle (Size to Middle size)', out: 'Middle → edge (swapped)', wave: 'Edge and middle at Size, Middle size half-way', tunnel: 'Tunnel (each ring shrinks with its size: true perspective, rings crowd to the middle)' }, 'Rings: how the size changes from ring to ring'],
         ['layout', 'Spacing', 'select', 0, 0, { scatter: 'Natural scatter (even, never touching)', grid: 'Grid', brick: 'Brick rows (every other row shifted)', golden: 'Golden spiral (sunflower seeds)' }, 'How the copies are spread through the space'],
-        ['size', 'Size', 'range', 4, 120, 1, 'How big each copy is, on the 200 × 200 canvas'], ['gap', 'Room', 'range', -40, 200, 1, 'Space between copies, in % of their size (0 = just touching, − = overlapping)'],
+        ['size', 'Size', 'range', 1, 255, 0.5, 'How big each copy is, on the 200 × 200 canvas: 1 = a tiny detail (thousands of copies), 255 = one giant copy cut by the edge'], ['gap', 'Room', 'range', -40, 200, 1, 'Space between copies, in % of their size (0 = just touching, − = overlapping)'],
         ['edge', 'Border side', 'select', 0, 0, { inside: 'Just inside the edge', on: 'On the edge', outside: 'Just outside the edge' }, 'Follow the border: where the row sits'], ['align', 'Turn with the edge', 'check', 0, 0, 0, 'Border copies turn to follow the edge (paw prints walking it); off: all upright (books on a line)'],
         ['which', 'Edges', 'select', 0, 0, { all: 'Every edge (round holes too)', outer: 'The outer edge only' }, 'Follow the border: which edges get a row'],
         ['turn', 'Turn', 'range', -180, 180, 1, 'Every copy turned, in degrees'], ['rotJ', 'Turn jitter', 'range', 0, 180, 1, 'Random turn per copy (a natural scatter of prints)'], ['sizeJ', 'Size jitter', 'range', 0, 60, 1, 'Random size per copy, in %'],
-        ['alt', 'Every other', 'select', 0, 0, { 0: 'The same', 1: 'Mirrored (left and right prints)', 2: 'Upside down' }, 'What every other copy does'], ['max', 'At most', 'range', 1, 600, 1, 'Most copies'],
+        ['alt', 'Every other', 'select', 0, 0, { 0: 'The same', 1: 'Mirrored (left and right prints)', 2: 'Upside down' }, 'What every other copy does'], ['max', 'At most', 'range', 1, 5000, 1, 'Most copies (tiny stamps can make thousands)'],
         ['seed', 'Seed', 'range', 1, 999, 1, 'The random numbers (the same seed: the same result)'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
       d: { base: '', src: { kind: 'deco', fam: 'paw', seed: 3 }, fit: 'whole', layout: 'scatter', size: 22, gap: 40, edge: 'inside', align: true, which: 'all', turn: 0, rotJ: 0, sizeJ: 0, alt: 0, max: 300, seed: 1, op: 100 } },
     fractal: { l: 'Fractal (grow on itself)', tip: 'An art grown on its own outline: copies round it, then copies round those, smaller each generation',
@@ -476,7 +509,7 @@
   function render(recipe, opt = {}) {
     const U = '_' + hash(JSON.stringify(recipe.layers || [])).slice(0, 6);   // ids unique per design, so many designs on one page never share a gradient, mask or filter
     const layers = (recipe.layers || []).map((L) => ({ ...(LAYERS[L.type] || { d: {} }).d, ...L })), byId = {}, defs = new Map(), css = new Set(), hidden = new Set(), fonts = new Set(), notes = [];
-    layers.forEach((L) => { if (L.type === 'boolean' && L.hide) { hidden.add(L.a); hidden.add(L.b); } if (L.type === 'brush' && L.bmode === 'replace') hidden.add(L.base); if (L.type === 'knock' && L.hide) { hidden.add(L.base); if (L.base2) hidden.add(L.base2); } });
+    layers.forEach((L) => { if (L.type === 'boolean' && L.hide) { hidden.add(L.a); hidden.add(L.b); } if (L.type === 'brush' && L.bmode === 'replace') hidden.add(L.base); if ((L.type === 'fill' || L.type === 'follow') && L.hideBase) hidden.add(L.base); if (L.type === 'knock' && L.hide) { hidden.add(L.base); if (L.base2) hidden.add(L.base2); } });
     const useArt = (a) => { if (!defs.has(a.id)) defs.set(a.id, `<g id="${a.id}">${a.body}</g>`); if (a.css) css.add(a.css); };
     const outlineAt = (a, M) => outlineOf(a).map((r) => r.map((p) => ap(M, p)));
     const svgOut = [];
@@ -602,7 +635,8 @@
       if (svg && L.blend && L.blend !== 'normal') svg = `<g style="mix-blend-mode:${L.blend}">${svg}</g>`;
       if (L.on !== false && !hidden.has(L.id) && svg) svgOut.push(`<g data-layer="${esc(L.id)}">${svg}</g>`); });
     const body = (defs.size ? `<defs>${[...defs.values()].join('')}</defs>` : '') + svgOut.join('');
-    return { vb: [0, 0, SZ, SZ], css: [...css].join('\n'), body, fonts: [...fonts], notes, info: layers.map((L) => L._info || ''), lines: byId };
+    const room = Math.max(0, Math.min(100, opt.room != null ? opt.room : (recipe.room || 0))), m = SZ * room / 200;   // Canvas room: 20 = the canvas 20 % larger (10 % more each side), so big stamps show past the frame
+    return { vb: m ? [-m, -m, SZ + 2 * m, SZ + 2 * m] : [0, 0, SZ, SZ], room, css: [...css].join('\n'), body, fonts: [...fonts], notes, info: layers.map((L) => L._info || ''), lines: byId };
   }
 
   // ------------------------------------------------------------------ ideas: clip art × geometry, made at random from a seed

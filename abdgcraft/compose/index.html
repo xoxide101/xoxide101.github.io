@@ -70,6 +70,7 @@
   <button class="b" id="bVary" title="Twelve variations of this design: the same layers and art, every number nudged">⟳ Variations</button>
   <button class="b" id="bAdd" title="Add a layer: a maths shape, an art, a shaped Spirograph, stamps along a line, a fractal, a boolean or text">＋ Layer ▾</button>
   <button class="b pri" id="bFillArea" title="Fill an area: click inside any space of your design (between lines, inside a shape, round a picture) and choose what goes in it: Spirograph, patterns, paw prints, books, stars, words, pen strokes…">🪄 Fill an area</button>
+  <label class="b" title="Canvas room: make the canvas larger than the 200 × 200 frame so big stamps (up to 255) and things pushed past the edge still show. 120 % = 10 % more on each side" style="display:inline-flex;gap:3px;align-items:center;font-size:12px">⛶ <select id="room" style="font-size:12px"><option value="0">100 %</option><option value="20">120 %</option><option value="40">140 %</option><option value="60">160 %</option><option value="100">200 %</option></select></label>
   <span class="sep"></span>
   <button class="b" id="bKeep" title="Add it to the Kept list (with its recipe): from there it goes on borders (Pick the one art, ✦ Border from it), into sheets, packs and ClipArtCraft">★ Keep</button>
   <button class="b" id="bSave" title="Save it: SVG (the master, with its recipe and fonts inside, 2400 px) and the formats ticked in Save as">⬇ Save</button>
@@ -157,7 +158,7 @@
   const label = (L, i) => `${i + 1} · ${(K.LAYERS[L.type] || {}).l || L.type}`;
 
   // ---- draw (debounced) and the IDs
-  function draw(now) { clearTimeout(t0); t0 = setTimeout(() => { const t = performance.now(); last = K.render(R); $('view').innerHTML = svgOf(last);
+  function draw(now) { clearTimeout(t0); t0 = setTimeout(() => { const t = performance.now(); if ($('room')) $('room').value = String(R.room || 0); last = K.render(R); $('view').innerHTML = svgOf(last);
       $('notes').replaceChildren(...last.notes.map((n) => E('div', {}, n))); localStorage.setItem(KEY, JSON.stringify(R));
       const rid = K.rid(R), aid = window.ABD_gen ? ABD_gen.sha256(last.css + last.body) : ''; $('rid').textContent = 'Recipe ' + rid.slice(0, 12); $('rid').dataset.v = rid; $('aid').textContent = 'Art ' + aid.slice(0, 12); $('aid').dataset.v = aid;
       $('info').textContent = (last.info[sel] ? last.info[sel] + ' · ' : '') + `${(last.body.length / 1024).toFixed(1)} KB · drawn in ${Math.round(performance.now() - t)} ms`; layersList(); }, now ? 0 : 60); }
@@ -259,6 +260,13 @@
       pat('◎ Maze', 'maze'), pat('◎ Spiral', 'spiral', { col: c(1) }), pat('◎ Rings', 'rings', { col: c(2) }), pat('◎ Labyrinth', 'labyrinth', { col: c(3) }),
       pat('◎ Hilbert curve', 'hilbert', { n: 5, col: c(4) }), pat('◎ Sunburst', 'sunburst', { col: c(5) }), pat('◎ Wavy lines', 'waves', { col: c(0) }), pat('◎ Beads', 'dotfill', { look: 'dots', hue: 'each', w: 1.4 }),
       pat('◎ Tile mosaic', 'tiles', { hue: 'each' }), pat('◎ Jigsaw', 'jigsaw', { col: '#475569' }),
+      ['♥ Heart of hearts', 'Rings of copies from the edge to the middle, small to large: a shape made of nothing but stamps', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'pheart', seed: q }, fit: 'rings', size: 3, sizeTo: 18 + q % 3 * 4, ramp: ['in', 'out', 'wave'][q % 3], gap: 15, align: false, max: 3000, seed: q }]],
+      ['◎ Tunnel of stamps', 'Rings that shrink in perspective to the middle (a tunnel)', [{ type: 'fill', base: id, src: { kind: 'deco', fam: ['pstar', 'pheart', 'pdiamond'][q % 3], seed: q }, fit: 'rings', size: 12, ramp: 'tunnel', gap: 10, align: true, max: 4000, seed: q }]],
+      ['● Lit ball', 'A 3D look from size alone: big copies are light, small are shadow', [{ type: 'fill', base: id, src: { kind: 'deco', fam: ['pheart', 'pstar', 'pdot'][q % 3], seed: q }, fit: 'inlay', layout: 'grid', size: 6, gap: 0, rotJ: 0, shade: 'ball', shadeMin: 5, max: 5000, seed: q }]],
+      ['◌ Ripples', 'Sizes rise and fall in rings, like ripples on water', [{ type: 'fill', base: id, src: { kind: 'deco', fam: ['pdot', 'pheart', 'pstar'][q % 3], seed: q }, fit: 'inlay', layout: 'brick', size: 5, gap: 0, rotJ: 0, shade: 'ripple', shadeN: 2 + q % 4, shadeMin: 8, max: 5000, seed: q }]],
+      ['◠ Dome', 'Big in the middle, tiny at the edge: the area bulges', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'pstar', seed: q }, fit: 'inlay', layout: 'golden', size: 6, gap: 0, rotJ: 15, shade: 'dome', shadeMin: 5, max: 5000, seed: q }]],
+      ['♥ Hearts growing round', 'Hearts follow the area’s edge, from tiny (1.5) to big', [{ type: 'follow', base: id, src: { kind: 'deco', fam: 'pheart', seed: q }, size: 1.5, sizeTo: 18 + q % 4 * 4, gap: 0, align: true, growCurve: 0 }]],
+      ['★ Stars swelling round', 'Stars along the edge that stay small, then swell at the end', [{ type: 'follow', base: id, src: { kind: 'deco', fam: 'pstar', seed: q }, size: 1.5, sizeTo: 26, growCurve: 60, gap: 0, rotJ: 20 }]],
       pic('❋ Geo roses', 'georose', { size: 22, gap: 10 }), pic('❋ Spiro stamps', 'geospiro', { size: 22, gap: 10 }), pic('❋ Sacred geometry', 'geosacred', { size: 26, gap: 5 }), pic('❋ Geometric tiles', 'geotile', { size: 24, gap: 0, layout: 'grid', rotJ: 0 }), pic('❋ Fractal stamps', 'geofractal', { size: 24, gap: 10 })];
     if (tab === 'stamps') return [['★ Stars', 'pstar'], ['♥ Hearts', 'pheart'], ['✿ Daisies', 'pdaisy'], ['✿ Flowers', 'pflower5'], ['🌻 Sunflowers', 'psunflower'], ['🍂 Leaves', 'pleaf'], ['🍁 Oak leaves', 'poakleaf'], ['🦋 Butterflies', 'pbutterfly'], ['🐝 Bees', 'pbee'], ['🐦 Birds', 'pbird'],
       ['🍄 Mushrooms', 'pmushroom'], ['🐚 Shells', 'pseashell'], ['♪ Music notes', 'pmusicnote'], ['📚 Books', 'pbook'], ['📖 Book stacks', 'pbookstack'], ['💎 Diamonds', 'pdiamond'], ['🪙 Coins', 'pcoin'], ['✨ Sparkles', 'psparkle'], ['● Dots', 'pdot'], ['🎈 Balloons', 'pballoon'],
@@ -374,6 +382,7 @@
   addEventListener('mousedown', (e) => { document.querySelectorAll('.menu').forEach((m) => { if (!m.contains(e.target) && e.target !== $('bAdd')) m.remove(); }); });
 
   // ---- 🪄 Fill an area: a magic-wand Area, picking straight away; its “Fill this area with…” pictures come up after the click
+  $('room').value = String(R.room || 0); $('room').onchange = (e) => { R.room = +e.target.value || 0; if (!R.room) delete R.room; draw(); say(R.room ? `Canvas ${100 + R.room} %: room past the frame for big stamps` : 'Canvas 100 %'); };
   $('bFillArea').onclick = () => { const L = { id: nextId(), type: 'area', ...JSON.parse(JSON.stringify(K.LAYERS.area.d)), akind: 'region' }; R.layers.push(L); sel = R.layers.length - 1;
     pickFor = L.id; $('view').style.cursor = 'crosshair'; draw(); form(); say('🪄 Click inside the design, in the space you want to fill'); };
   // ---- add a layer
