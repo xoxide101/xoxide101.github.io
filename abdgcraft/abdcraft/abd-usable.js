@@ -12,6 +12,7 @@
     { id: 'segment', l: 'Segments', tip: 'Border strips (the sides of a border) and line dividers (a decorative line across a page that fades out)' },
     { id: 'corner', l: 'Corners', tip: 'Corners that turn a strip round a bend, made to match each strip' },
     { id: 'artwork', l: 'Artwork', tip: 'Finished pieces made in Compose, ready to use: the Travel set (stamps, postmarks, tags, tickets, seals, postcards…) and Backgrounds (papers, patterns, washes; ⊞ = seamless tile). Each keeps its recipe: open it in Compose to change it, or make endless more with ✈ Travel' },
+    { id: 'texture', l: 'Textures', tip: 'Materials made of four layers (Ground colour, Form relief, Ink marks, Light gloss), each one seamless tile: the starters and My textures (kept in Textures). Each keeps its recipe: open it in Textures to change it, see it wrapped in 3D or save its material maps' },
     { id: 'mine', l: 'Mine', tip: 'What you brought in, kept in this browser: My books (photo and scanned books with their layers, from Books) and every pack in 📦 My packs' },
   ];
   const r2 = (v) => Math.round(v * 100) / 100, esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -194,7 +195,17 @@
     (window.ABDG_BG_GALLERY || []).forEach((g) => out.push({ kind: 'artwork', grp: 'Backgrounds', key: 'artwork:bg-' + g.id, label: (g.tile ? '⊞ ' : '') + g.label,
       tip: 'A background made in Compose from the maths (canvas paint, textures, stamp fills, pattern lines, finishes)' + (g.tile ? '. ⊞ It repeats with no seams' : '') + '. 🎨 Backgrounds in Compose makes endless more; 📄 Paper pack makes a matching set of twelve with a cover', vb: [0, 0, 200, 200], svg: g.svg, recipe: g.recipe,
       info: { Engine: 'Compose (ABDG_compose) + backgrounds generator', Layers: (g.recipe.layers || []).length, Seamless: g.tile ? 'yes (tile)' : 'no', Palette: g.label.split(': ')[1] || '' } })); }
-  function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed, artwork].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
+  // TEXTURES (shared/abdg-textures.js): the starters and My textures (localStorage abdg-textures, kept in Textures); the SVG is the master (four named layers)
+  function textures(out) { const T = window.ABDG_textures; if (!T) return; const slug = (n) => String(n || 'texture').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    let mine = []; try { mine = JSON.parse(localStorage.getItem('abdg-textures') || '[]'); } catch (e) { mine = []; }
+    const one = (r, grp, key) => { const code = T.code(r), N = { g: 'Ground', f: 'Form', i: 'Ink', l: 'Light' };
+      out.push({ kind: 'texture', grp, key, label: '⊞ ' + r.name, layers: code, recipe: Object.assign({ eng: 'textures' }, r), vb: [0, 0, 256, 256], get svg() { return this._s || (this._s = T.render(r, { layered: true })); },
+        tip: 'A texture of ' + code.length + ' layers (' + code.split('').map((c) => N[c]).join(', ') + '): one seamless tile. ✎ Open in Textures to change it, wrap it in 3D or save its material maps',
+        info: { Engine: 'Textures (ABDG_textures)', For: T.uses[r.use || 'material'] || r.use, Layers: code.toUpperCase() + ' (' + code.split('').map((c) => N[c] + ': ' + ((r[c] && r[c].kind) || '')).join(', ') + ')', Seamless: 'yes (tile)', Relief: r.relief ?? 50, Shine: r.shine ?? 40, Metal: r.metal || 0, Seed: r.seed } }); };
+    T.presets.forEach((r) => one(r, (T.uses[r.use] || 'Material') + ' textures', 'texture:' + slug(r.name)));
+    mine.forEach((r) => one(r, 'My textures', 'texture:my-' + slug(r.name))); }
+  window.addEventListener('storage', (e) => { if (e.key === 'abdg-textures') cache = null; });
+  function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed, artwork, textures].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
   window.addEventListener('abd-brushlib', () => { cache = null; });
   window.addEventListener('abdg-travel-art', () => { cache = null; });   // the travel pictures came in after the page
   // strips you kept in the Strip composer (abd-strips.js, this browser): frozen copies with their recipe and placement

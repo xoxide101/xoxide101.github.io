@@ -124,10 +124,11 @@
   // Bought packs (Procreate brushes and the stamps cut from them, the floral border pack) are never sent: PURCHASED says which.
   const PURCHASED = /^(brush|stamp):pc:|^stamp:my_|^segment:floral-/;
   const sendable = (x) => !!x && !PURCHASED.test(x.key || '');
-  const PART = { brush: 'brush', stamp: 'stamp', segment: 'segment', corner: 'corner', artwork: 'artwork' };
+  const PART = { brush: 'brush', stamp: 'stamp', segment: 'segment', corner: 'corner', artwork: 'artwork', texture: 'texture' };
   function subjectOf(x) { const g = String(x.grp || ''), f = String((x.info && x.info.Family) || '');
     if (x.kind === 'mine') return /^My books/.test(g) ? 'books' : 'my packs';
     if (x.kind === 'artwork') return /^Travel/.test(g) ? 'travel' : 'artwork';
+    if (x.kind === 'texture') return ((x.recipe && x.recipe.use) || 'material') + ' textures';   // paper / pigment / material / relief textures
     if (x.kind === 'brush') return 'brushes'; if (x.kind === 'stamp') return 'stamps'; if (x.kind === 'corner') return 'corners';   // what it is; the group goes in the set look-up
     if (/^Border strips/.test(g)) return 'borders'; if (/centre/i.test(g)) return 'centre pieces';
     if (/shel/i.test(g) || /shelf/.test(f)) return /collector/.test(f) ? 'collector shelves' : 'shelves';
@@ -143,14 +144,14 @@
     const marks = x.marks || (window.ABD_marks ? ABD_marks.ofPart(x) : []), part = PART[x.kind] || (x.kind === 'mine' ? 'artwork' : 'decoration');
     const subject = subjectOf(x), art = artOf(x, body0), stroke = x.kind === 'brush' ? String(x.label || '').toLowerCase().slice(0, 60) : '';
     const size = x.size || (x.info && (x.info.Size || x.info.Accent)) || '';
-    const rec = x.recipe ? { eng: x.recipe.eng || x.recipe.kind || null, seed: x.recipe.seed ?? null, o: x.recipe.o || null } : x.recipeGeo || null;
+    const rec = x.kind === 'texture' ? x.recipe : x.recipe ? { eng: x.recipe.eng || x.recipe.kind || null, seed: x.recipe.seed ?? null, o: x.recipe.o || null } : x.recipeGeo || null;   // a texture: its whole recipe (small), so ClipArtCraft can give it back exactly
     const star = !!(window.ABD_usable && ABD_usable.isFav && ABD_usable.isFav(x.key));   // ★ favourite: tag ★ (searchable in every app) and in the record
     const tags = [...new Set([subject, x.grp, part, x.label, 'abdgcraft', star ? '★' : null, ...((window.ABD_usable && ABD_usable.listsOf ? ABD_usable.listsOf(x.key) : []).map((n) => 'list:' + n))].filter(Boolean).map(tagSafe))];
     const info = Object.assign({}, x.info || {}); delete info.Baseline;
     const body = { name: String(x.label || x.key).slice(0, 120), category: x.grp || part, form: art === 'svg-bw' ? 'line art' : 'colour', style: art === 'svg-bw' ? 'line art' : 'colour', tags,
       description: `${x.label || ''} · ${x.grp || part} · ${x.tip || ''}`.slice(0, 480), source: 'ABDGCraft', author: (info.Author && x.kind === 'mine') ? String(info.Author) : 'ABDGCraft', licence: x.kind === 'mine' ? (info.Licence || 'Own collection') : 'Own work',
       hash, svg, meta: { [APP]: { key: x.key, kind: x.kind, grp: x.grp, label: x.label, fav: star, lists: window.ABD_usable && ABD_usable.listsOf ? ABD_usable.listsOf(x.key) : [], recipe: rec, info, marks, fingerprint: hash, v: V } },
-      facets: { app: 'abdgcraft', part, art, set: x.grp || '', subject, marks, ...(size ? { size: String(size) } : {}), ...(stroke ? { stroke } : {}) } };
+      facets: { app: 'abdgcraft', part, art, set: x.grp || '', subject, marks, ...(size ? { size: String(size) } : {}), ...(stroke ? { stroke } : {}), ...(x.layers ? { layers: x.layers } : {}) } };
     if (opt.png) { body.png = opt.png; body.pngExt = 'png'; }
     return body; }
   window.ABD_artclip = { APP, tagSafe, canon, known, put, record, item, recordOf, into24, diff, bringIn, send, list, svgOf, sha256, svgDoc, usableItem, sendable, PURCHASED };

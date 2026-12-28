@@ -57,6 +57,7 @@
 </header>
 <div id="bar">
   <input id="nm" title="The texture’s name (used for files and when kept)" value="Texture">
+  <select id="useSel" title="What the texture is for: Paper (a surface to paint or print on), Pigment (paint and ink settling on paper), Material (a surface for 3D and fills), Relief (only the height / bump matters)"></select>
   <button class="b" id="bRnd" title="🎲 A new texture from the maths: one kind per layer, colours that belong together (Shift: keep the layer kinds, new colours and seed)">🎲 New</button>
   <button class="b" id="bSeed" title="Same recipe, another seed: the same texture grown differently">⟳ Reseed</button>
   <button class="b" id="bUndo" title="Undo the last change (Ctrl+Z)">↶ Undo</button>
@@ -65,12 +66,13 @@
   <button class="b" id="bSvg" title="💾 Save the SVG master: one seamless tile, the four layers as real named layers (Inkscape/Illustrator see them), the recipe inside">💾 SVG (layers)</button>
   <button class="b" id="bPng" title="🖼 Save one tile as a PNG at the size picked beside it (made from the SVG)">🖼 PNG tile</button>
   <select id="pxSel" title="Size of the saved pictures and maps, in pixels"><option>512</option><option selected>1024</option><option>2048</option><option>4096</option></select>
-  <button class="b" id="bMaps" title="🧊 Save the material maps for 3D apps (3DCraft, FormaCraft, Blender, game engines) as one ZIP: colour (albedo), height, normal, roughness, gloss, plus the SVG master and material.json">🧊 Material maps (ZIP)</button>
+  <button class="b" id="bMaps" title="🧊 Save the material maps for 3D apps (3DCraft, FormaCraft, Blender, game engines) as one ZIP: colour (the texture map), height and bump, normal, roughness, gloss, plus the SVG master and material.json">🧊 Material maps (ZIP)</button>
   <span id="msg"></span>
 </div>
 <main>
   <div class="col" id="lib">
     <h3 title="Ready-made textures to start from: click one, then change anything">Starters</h3>
+    <div id="useF" style="display:flex;flex-wrap:wrap;gap:4px;padding:8px 8px 0"></div>
     <div class="grid" id="gPre"></div>
     <h3 title="Textures made from the maths: one kind per layer, colours that belong together">🎲 From the maths <button class="b" id="bMore" title="Show ten more">Ten more</button></h3>
     <div class="grid" id="gRnd"></div>
@@ -100,10 +102,10 @@
     <div class="bd" id="fin" style="padding-left:10px"></div>
     <h3 title="The material maps made from the layers. Click one to see it big; 🧊 Material maps saves them all">Maps</h3>
     <div class="maps" id="maps"></div>
-    <div class="note">Ground → <b>colour</b>. Form greys → <b>height</b> (white = high), turned into a <b>normal</b> map. Ink → painted onto the colour. Light greys → <b>gloss</b> (white = shiny; roughness is its opposite).</div>
+    <div class="note">Ground → <b>colour</b> (the texture map). Form greys → <b>height</b> (white = high): the <b>height / bump</b> map, also turned into a <b>normal</b> map. Ink → painted onto the colour. Light greys → <b>gloss</b> (white = shiny; roughness is its opposite).</div>
   </div>
 </main>
-<script src="../shared/abdg-textures.js?v=20261228-t1"></script>
+<script src="../shared/abdg-textures.js?v=20261228-t2"></script>
 <script src="../shared/abdg-savesvg.js"></script>
 <script src="three-wrap.js?v=20261228-t1"></script>
 <script>
@@ -177,7 +179,7 @@
   // ---- drawing (live = while a slider moves: the main picture only, the maps after)
   let tmr = 0, gen = 0, last = null;
   function draw(live) {
-    $('nm').value = rec.name || 'Texture';
+    $('nm').value = rec.name || 'Texture'; $('useSel').value = rec.use || 'material';
     const svg = T.render(rec, { tiles: view === 'check' ? 3 : 1, mode: mapPick && view !== 'wrap' ? mapPick : 'flat' });
     if (view !== 'wrap' && !(mapPick === 'normal')) { let im = $('view').querySelector('img'); if (!im) { im = new Image(); im.alt = 'texture'; $('view').append(im); } im.src = uri(svg); }
     clearTimeout(tmr); tmr = setTimeout(refreshMaps, live ? 220 : 30);
@@ -188,7 +190,7 @@
     if (view === 'wrap') W.update(m); }
   const tileUp = (c, t) => { const o = document.createElement('canvas'); o.width = o.height = c.width * t; const g = o.getContext('2d'); for (let i = 0; i < t; i++) for (let j = 0; j < t; j++) g.drawImage(c, i * c.width, j * c.width); return o; };
   function drawMapsBox() { const host = $('maps'); host.innerHTML = '';
-    for (const [k, l, tip] of [['albedo', 'Colour', 'Colour (albedo): Ground with Ink painted on, no light'], ['height', 'Height', 'Height: the Form layer’s greys (white = high)'], ['normal', 'Normal', 'Normal map: the height turned into surface directions, for 3D lighting'], ['gloss', 'Gloss', 'Gloss: the Light layer (white = shiny). Roughness is its opposite']]) {
+    for (const [k, l, tip] of [['albedo', 'Colour', 'Colour (the texture map, albedo): Ground with Ink painted on, no light'], ['height', 'Height', 'Height (the bump map): the Form layer’s greys, white = high'], ['normal', 'Normal', 'Normal map: the height turned into surface directions, for 3D lighting'], ['gloss', 'Gloss', 'Gloss: the Light layer (white = shiny). Roughness is its opposite']]) {
       const d = document.createElement('div'); d.title = tip + ' · click to see it big (click again for the lit texture)'; d.dataset.m = k; const c = document.createElement('canvas'); c.width = c.height = 128; c.id = 'map-' + k; d.append(c, document.createTextNode(l));
       d.onclick = () => { mapPick = mapPick === k ? '' : k; host.querySelectorAll('div').forEach((x) => x.classList.toggle('on', x.dataset.m === mapPick)); if (view === 'wrap') setView('tile'); else draw(); }; host.append(d); } }
   // ---- the wrapped 3D view
@@ -230,9 +232,13 @@
     d.onclick = () => { push(); rec = T.clone(r); drawLayers(); draw(); document.querySelectorAll('.th.on').forEach((x) => x.classList.remove('on')); d.classList.add('on'); say(`“${r.name}” opened: change anything`); };
     if (onDel) { const x = Object.assign(document.createElement('i'), { textContent: '✕', title: 'Remove from My textures' }); x.onclick = (e) => { e.stopPropagation(); onDel(); }; d.append(x); }
     host.append(d); }
-  function drawLibs() { $('gPre').innerHTML = ''; T.presets.forEach((p) => thumb(p, $('gPre'), p.name + ' · layers ' + T.code(p).toUpperCase()));
+  function drawLibs() { $('gPre').innerHTML = ''; T.presets.filter((p) => !useF || (p.use || 'material') === useF).forEach((p) => thumb(p, $('gPre'), p.name + ' · layers ' + T.code(p).toUpperCase()));
     $('gMine').innerHTML = ''; const M = mine(); if (!M.length) $('gMine').innerHTML = '<div class="empty" style="grid-column:1/4">Nothing kept yet: ★ Keep saves the texture here.</div>';
     M.forEach((r, i) => thumb(r, $('gMine'), r.name + ' · layers ' + T.code(r).toUpperCase(), () => { const N = mine(); N.splice(i, 1); localStorage.setItem(KEY, JSON.stringify(N)); drawLibs(); say('Removed from My textures'); })); }
+  let useF = '';
+  function drawUse() { const sel = $('useSel'); sel.innerHTML = Object.entries(T.uses).map(([k, l]) => `<option value="${k}">For: ${l}</option>`).join(''); sel.value = rec.use || 'material';
+    const f = $('useF'); f.innerHTML = ''; for (const [k, l] of [['', 'All'], ...Object.entries(T.uses).filter(([k]) => k !== 'relief')]) { const b = Object.assign(document.createElement('button'), { className: 'b' + (useF === k ? ' on' : ''), textContent: l, title: k ? 'Show only the ' + l.toLowerCase() + ' starters' : 'Show every starter' }); b.style.height = '22px'; b.style.fontSize = '12px'; b.onclick = () => { useF = k; drawUse(); drawLibs(); }; f.append(b); } }
+  $('useSel').onchange = () => change(() => { rec.use = $('useSel').value; });
   function more() { $('gRnd').innerHTML = ''; for (let i = 0; i < 9; i++) thumb(T.random(rndBase + i), $('gRnd'), 'From the maths, seed ' + (rndBase + i)); rndBase += 9; }
   $('bMore').onclick = more;
   // ---- the top bar
@@ -250,13 +256,16 @@
   $('bPng').onclick = async () => { const n = +$('pxSel').value; save(await png(await raster(T.render(rec), n)), `${fname()}-${n}.png`); say(`🖼 PNG tile saved (${n} px)`); };
   $('bMaps').onclick = async () => { const n = +$('pxSel').value; say(`Making ${n} px maps…`); const m = await maps(n), [tile] = await Promise.all([raster(T.render(rec), n)]), b = fname();
     const enc = async (c) => new Uint8Array(await (await png(c)).arrayBuffer());
-    const files = [{ name: `${b}/${b}_preview.png`, data: await enc(tile) }, { name: `${b}/${b}_albedo.png`, data: await enc(m.albedo) }, { name: `${b}/${b}_height.png`, data: await enc(m.height) }, { name: `${b}/${b}_normal.png`, data: await enc(m.normal) },
+    const files = [{ name: `${b}/${b}_preview.png`, data: await enc(tile) }, { name: `${b}/${b}_albedo.png`, data: await enc(m.albedo) }, { name: `${b}/${b}_height.png`, data: await enc(m.height) }, { name: `${b}/${b}_bump.png`, data: await enc(m.height) }, { name: `${b}/${b}_normal.png`, data: await enc(m.normal) },
       { name: `${b}/${b}_roughness.png`, data: await enc(m.rough) }, { name: `${b}/${b}_gloss.png`, data: await enc(m.gloss) }, { name: `${b}/${b}.svg`, data: master() },
-      { name: `${b}/material.json`, data: JSON.stringify({ name: rec.name, size: n, layers: T.code(rec), maps: { albedo: `${b}_albedo.png`, height: `${b}_height.png`, normal: `${b}_normal.png`, normalStyle: 'OpenGL (green up)', roughness: `${b}_roughness.png`, gloss: `${b}_gloss.png` }, metalness: (rec.metal ?? 0) / 100, seamless: true, recipe: rec }, null, 2) }];
+      { name: `${b}/material.json`, data: JSON.stringify({ name: rec.name, size: n, use: rec.use || 'material', layers: T.code(rec), maps: { albedo: `${b}_albedo.png`, height: `${b}_height.png`, normal: `${b}_normal.png`, bump: `${b}_bump.png`, bumpNote: 'the same greys as height (apps that ask for a bump map take this)', normalStyle: 'OpenGL (green up)', roughness: `${b}_roughness.png`, gloss: `${b}_gloss.png` }, metalness: (rec.metal ?? 0) / 100, seamless: true, recipe: rec }, null, 2) }];
     save(await ABDG_savesvg.zip(files), b + '-maps.zip'); say(`🧊 Material maps saved (${n} px, ZIP)`); };
   // for agents and scripts: the same as the buttons
   window.ABDG_texturesPage = { get: () => T.clone(rec), set: (r) => { push(); rec = T.clone(r); drawLayers(); draw(); }, view: setView, maps: (n = 512) => maps(n), master, snap3d: () => W.snap() };
-  drawMapsBox(); drawLayers(); drawLibs(); more(); draw();
+  // opened from the Library or another app: localStorage abdg-texture-open (one go), or #recipe=<json> in the address
+  try { const h = /#recipe=(.+)$/.exec(location.hash), o = h ? decodeURIComponent(h[1]) : localStorage.getItem('abdg-texture-open'); localStorage.removeItem('abdg-texture-open');
+    if (o) { const r = JSON.parse(o); delete r.eng; if (r && r.g) { rec = r; setTimeout(() => say(`“${r.name}” opened from the Library: change anything`)); } } } catch (e) { /* not a recipe */ }
+  drawMapsBox(); drawUse(); drawLayers(); drawLibs(); more(); draw();
 })();
 </script>
 </body>

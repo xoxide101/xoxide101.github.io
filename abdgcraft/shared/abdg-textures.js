@@ -37,6 +37,9 @@
       flat: ['Flat colour', 'One colour', [C('c1', 'Colour')], (L) => ({ body: rect(L.c1 || '#e9e4da') })],
       mottle: ['Mottled', 'Two colours in soft noise: stone, plaster, parchment', [C('c1', 'Colour 1'), C('c2', 'Colour 2'), N('scale', 'Size', 'The size of the blotches'), N('mix', 'Contrast', 'How strongly the two colours show')],
         (L, P, sd) => ({ defs: noise(P + 'n', { fx: 0.012 / Math.pow(2, Number(L.scale || 0) / 50), oct: 4, seed: sd, contrast: val(L, 'mix', 2.2, 0.3, 8), ramp: [L.c1 || '#e9e4da', L.c2 || '#c9c0b0'] }), body: rect('#000', ` filter="url(#${P}n)"`) })],
+      paper: ['Paper', 'A paper base: the colour of the stock with the faint cloud of its pulp (cotton, kraft, parchment, newsprint)', [C('c1', 'Paper colour'), N('cloud', 'Pulp cloud', 'How much the pulp shows as soft clouds'), N('scale', 'Size', 'How big the clouds are')],
+        (L, P, sd) => { const c = hex2(L.c1 || '#f4efe4'), d = 0.07 * Math.pow(2, Number(L.cloud || 0) / 50), dk = '#' + c.map((v) => Math.round(Math.max(0, v - d) * 255).toString(16).padStart(2, '0')).join('');
+          return { defs: noise(P + 'n', { fx: 0.02 / Math.pow(2, Number(L.scale || 0) / 50), oct: 5, seed: sd, contrast: 1.6, ramp: [dk, L.c1 || '#f4efe4'] }), body: rect('#000', ` filter="url(#${P}n)"`) }; }],
       wash: ['Watercolour wash', 'Three colours drifting slowly: washes, skies, dyed cloth', [C('c1', 'Colour 1'), C('c2', 'Colour 2'), C('c3', 'Colour 3'), N('scale', 'Size', 'How big the drifts are')],
         (L, P, sd) => ({ defs: noise(P + 'n', { fx: 0.005 / Math.pow(2, Number(L.scale || 0) / 50), oct: 2, seed: sd, contrast: 2.6, ramp: [L.c1 || '#dfe9f3', L.c2 || '#b9cfe6', L.c3 || '#f3e7d9'] }), body: rect('#000', ` filter="url(#${P}n)"`) })],
     },
@@ -44,6 +47,14 @@
       none: ['None (flat)', 'No relief', [], () => ({ body: rect('#808080') })],
       noise: ['Grain noise', 'Fine bumpy grain: paper tooth, stucco, sand', [N('scale', 'Size', 'Grain size'), N('depth', 'Roughness', 'How much the grain varies')],
         (L, P, sd) => ({ defs: noise(P + 'n', { fx: 0.06 / Math.pow(2, Number(L.scale || 0) / 50), oct: 4, seed: sd, contrast: val(L, 'depth', 1.8, 0.3, 6) }), body: rect('#000', ` filter="url(#${P}n)"`) })],
+      tooth: ['Paper tooth', 'The surface of paper: hot press (smooth), cold press (the usual watercolour grain) or rough', [['press', 'Press', 'Hot press is smooth, cold press has a soft grain, rough has big hills and hollows', 'pick', ['cold press', 'hot press', 'rough']], N('scale', 'Size', 'Size of the grain'), N('depth', 'Depth', 'How deep the hollows are')],
+        (L, P, sd) => { const pr = { 'hot press': [0.12, 0.9], 'cold press': [0.045, 2.0], rough: [0.022, 2.8] }[L.press || 'cold press'] || [0.045, 2];
+          return { defs: noise(P + 'n', { fx: pr[0] / Math.pow(2, Number(L.scale || 0) / 50), oct: 4, seed: sd, contrast: val(L, 'depth', pr[1], 0.2, 8), table: '0 0.45 0.62 0.75 0.85 1' }), body: rect('#000', ` filter="url(#${P}n)"`) }; }],
+      laid: ['Laid paper', 'The fine parallel lines of laid paper, with the wider chain lines across', [N('count', 'Lines', 'Laid lines across the tile'), N('chain', 'Chain lines', 'Chain lines across the tile')],
+        (L, P, sd) => { const n = val(L, 'count', 48, 8, 160, true), c = val(L, 'chain', 3, 1, 12, true); let b = rect(grey(0.55));
+          for (let k = 0; k < n; k++) b += `<rect x="0" y="${f2(k * S / n)}" width="${S}" height="${f2(S / n * 0.45)}" fill="${grey(0.72)}"/>`;
+          for (let k = 0; k < c; k++) b += `<rect x="${f2((k + 0.5) * S / c - 1)}" y="0" width="2" height="${S}" fill="${grey(0.4)}"/>`;
+          return { defs: noise(P + 'n', { fx: 0.05, oct: 3, seed: sd, contrast: 0.6 }), body: b + rect('#000', ` filter="url(#${P}n)" opacity=".35" style="mix-blend-mode:multiply"`) }; }],
       grain: ['Wood grain', 'Long rings and streaks: oak, pine, walnut', [N('scale', 'Ring size', 'How wide the rings are'), N('rings', 'Rings', 'How many rings'), N('stretch', 'Stretch', 'How long the streaks run')],
         (L, P, sd) => { const n = val(L, 'rings', 6, 2, 20, true), tb = Array.from({ length: n * 2 + 1 }, (_, i) => (i % 2 ? 0.85 : 0.2)).join(' ');
           return { defs: noise(P + 'n', { fx: 0.0035 / val(L, 'stretch', 1, 0.25, 4), fy: 0.03 / Math.pow(2, Number(L.scale || 0) / 50), oct: 3, seed: sd, contrast: 1.6, table: tb }), body: rect('#000', ` filter="url(#${P}n)"`) }; }],
@@ -94,6 +105,12 @@
       veins: ['Marble veins', 'Thin branching veins: marble, quartz, crackle glaze', [C('c1', 'Colour'), N('scale', 'Size', 'Vein spacing'), N('thin', 'Width', 'How thick the veins are')],
         (L, P, sd) => { const t = Math.min(0.9, val(L, 'thin', 0.12, 0.02, 0.9)), steps = 12, tb = Array.from({ length: steps }, (_, i) => (i / (steps - 1) < t ? f2(1 - i / (steps - 1) / t) : 0)).join(' ');
           return { defs: noise(P + 'n', { type: 'turbulence', fx: 0.008 / Math.pow(2, Number(L.scale || 0) / 50), oct: 5, seed: sd, contrast: 1, table: tb, alphaInk: L.c1 || '#5d6470' }), body: rect('#000', ` filter="url(#${P}n)"`) }; }],
+      granulate: ['Pigment granulation', 'Pigment settling into the hollows of the paper as fine grains (ultramarine, burnt sienna, cobalt…)', [C('c1', 'Pigment'), N('amount', 'Amount', 'How much pigment settles'), N('scale', 'Grain', 'Size of the pigment grains')],
+        (L, P, sd) => { const t = Math.min(0.95, val(L, 'amount', 0.42, 0.05, 0.95)), steps = 16, tb = Array.from({ length: steps }, (_, i) => (i / (steps - 1) < t ? f2(Math.pow(1 - i / (steps - 1) / t, 0.7)) : 0)).join(' ');
+          return { defs: noise(P + 'n', { fx: 0.24 / Math.pow(2, Number(L.scale || 0) / 50), oct: 2, seed: sd + 11, contrast: 1.7, table: tb, alphaInk: L.c1 || '#3b4fa8' }), body: rect('#000', ` filter="url(#${P}n)"`) }; }],
+      bloom: ['Pigment wash and bloom', 'A watery pigment wash: darker where it dried at the edges, with soft blooms (cauliflowers)', [C('c1', 'Pigment'), N('amount', 'Strength', 'How strong the wash is'), N('scale', 'Size', 'Size of the pools and blooms')],
+        (L, P, sd) => { const a = Math.min(1, val(L, 'amount', 0.55, 0.05, 1));
+          return { defs: noise(P + 'n', { type: 'turbulence', fx: 0.009 / Math.pow(2, Number(L.scale || 0) / 50), oct: 3, seed: sd + 5, contrast: 1, table: `0 ${f2(a * 0.35)} ${f2(a * 0.55)} ${f2(a)} ${f2(a * 0.6)} ${f2(a * 0.3)}`, alphaInk: L.c1 || '#8a3b22' }), body: rect('#000', ` filter="url(#${P}n)"`) }; }],
       hatch: ['Hatching', 'Straight engraved lines: hatching, pinstripe, brushed metal', [C('c1', 'Colour'), N('count', 'Lines', 'Lines across the tile'), N('width', 'Width', 'Line width'), ['angle', 'Angle', 'The direction of the lines', 'pick', [0, 45, 90, 135]]],
         (L) => { const n = val(L, 'count', 16, 2, 128, true), sp = S / n, wd = val(L, 'width', 0.8, 0.1, 8), a = Number(L.angle || 0); let d = '';
           for (let k = -n; k <= 2 * n; k++) { const c = k * sp; d += a === 0 ? `M-${S} ${f2(c)}H${2 * S}` : a === 90 ? `M${f2(c)} -${S}V${2 * S}` : a === 45 ? `M${f2(c + S)} ${-S}L${f2(c - 2 * S)} ${2 * S}` : `M${f2(c - S)} ${-S}L${f2(c + 2 * S)} ${2 * S}`; }
@@ -160,8 +177,18 @@
   // the layer code for ClipArtCraft's 'layers' look-up: the layers in use, in order
   const code = (rec) => ['g', 'f', 'i', 'l'].filter((k) => rec[k] && rec[k].on !== false && !(k === 'f' && rec.f.kind === 'none') && !(k === 'i' && rec.i.kind === 'none')).join('');
   // ---- ready-made textures (a start: change anything)
-  const P = (name, o) => Object.assign({ name, seed: 7, relief: 50, shine: 40, metal: 0, light: { az: 135, el: 50 } }, o);
+  const P = (name, o) => Object.assign({ name, use: 'material', seed: 7, relief: 50, shine: 40, metal: 0, light: { az: 135, el: 50 } }, o);
   const PRESETS = [
+    P('Cold-press watercolour paper', { use: 'paper', relief: 45, shine: 5, g: { on: true, kind: 'paper', c1: '#f6f2e8' }, f: { on: true, kind: 'tooth' }, i: { on: false, kind: 'flecks', c1: '#cbbfa6' }, l: { on: true, kind: 'even', level: -100 } }),
+    P('Hot-press paper', { use: 'paper', relief: 20, shine: 15, g: { on: true, kind: 'paper', c1: '#fbf9f3', cloud: -50 }, f: { on: true, kind: 'tooth', press: 'hot press' }, l: { on: true, kind: 'even', level: -70 } }),
+    P('Rough handmade paper', { use: 'paper', relief: 70, shine: 5, g: { on: true, kind: 'paper', c1: '#efe6d2', cloud: 40 }, f: { on: true, kind: 'tooth', press: 'rough' }, i: { on: true, kind: 'flecks', c1: '#b5a483', count: 30 }, l: { on: true, kind: 'even', level: -100 } }),
+    P('Kraft paper', { use: 'paper', relief: 30, shine: 10, g: { on: true, kind: 'paper', c1: '#b8916a', cloud: 50 }, f: { on: true, kind: 'noise', scale: -30, depth: -40 }, i: { on: true, kind: 'flecks', c1: '#7a5a3a', count: 60, size: -30 }, l: { on: true, kind: 'even', level: -80 } }),
+    P('Laid writing paper', { use: 'paper', relief: 30, shine: 15, g: { on: true, kind: 'paper', c1: '#f3ecdc' }, f: { on: true, kind: 'laid' }, l: { on: true, kind: 'even', level: -70 } }),
+    P('Parchment', { use: 'paper', relief: 25, shine: 20, g: { on: true, kind: 'mottle', c1: '#efdfb8', c2: '#d9be86', scale: 30, mix: 20 }, f: { on: true, kind: 'crease', depth: -60 }, l: { on: true, kind: 'patchy', level: -50 } }),
+    P('Ultramarine granulation', { use: 'pigment', relief: 40, shine: 5, g: { on: true, kind: 'paper', c1: '#f4f1ea' }, f: { on: true, kind: 'tooth' }, i: { on: true, kind: 'granulate', c1: '#2f3f9e' }, l: { on: true, kind: 'even', level: -100 } }),
+    P('Burnt sienna wash', { use: 'pigment', relief: 40, shine: 5, g: { on: true, kind: 'paper', c1: '#f6f1e6' }, f: { on: true, kind: 'tooth' }, i: { on: true, kind: 'bloom', c1: '#9a4a26' }, l: { on: true, kind: 'even', level: -100 } }),
+    P('Sap green bloom', { use: 'pigment', relief: 35, shine: 5, seed: 21, g: { on: true, kind: 'paper', c1: '#f5f2e9' }, f: { on: true, kind: 'tooth', press: 'rough', depth: -40 }, i: { on: true, kind: 'bloom', c1: '#4f7a2a', amount: 30, scale: 30 }, l: { on: true, kind: 'even', level: -100 } }),
+    P('Indigo ink granules', { use: 'pigment', relief: 30, shine: 10, seed: 3, g: { on: true, kind: 'paper', c1: '#f2efe8' }, f: { on: true, kind: 'tooth', press: 'hot press' }, i: { on: true, kind: 'granulate', c1: '#1f2a4a', amount: 40, scale: -40 }, l: { on: true, kind: 'even', level: -80 } }),
     P('Carrara marble', { relief: 12, shine: 75, g: { on: true, kind: 'mottle', c1: '#f4f2ee', c2: '#dcd8d1', scale: 20 }, f: { on: true, kind: 'noise', scale: 40, depth: -40 }, i: { on: true, kind: 'veins', c1: '#6d7380' }, l: { on: true, kind: 'even', level: 40 } }),
     P('Oak plank', { relief: 45, shine: 30, g: { on: true, kind: 'mottle', c1: '#b8834e', c2: '#8b5b31', scale: -30 }, f: { on: true, kind: 'grain' }, i: { on: true, kind: 'flecks', c1: '#5e3b1f', count: -30 }, l: { on: true, kind: 'patchy', level: -30 } }),
     P('Linen', { relief: 40, shine: 10, g: { on: true, kind: 'mottle', c1: '#ebe3d3', c2: '#ddd2bd', mix: -50 }, f: { on: true, kind: 'weave', count: 40 }, i: { on: true, kind: 'flecks', c1: '#b9a98c', count: 20, size: -20 }, l: { on: true, kind: 'even', level: -100 } }),
@@ -184,5 +211,7 @@
       g: { on: true, kind: pick(KINDS.g), c1: hsl(h, 0.45, L), c2: hsl(h + 15, 0.5, L - 0.12), c3: hsl(h + 40, 0.35, L + 0.1) }, f: { on: true, kind: pick(KINDS.f) }, i: { on: r() < 0.6, kind: pick(KINDS.i), c1: hsl(h + 180, 0.5, L < 0.5 ? 0.8 : 0.25) }, l: { on: true, kind: pick(KINDS.l) } });
     return rec;
   }
-  window.ABDG_textures = { size: S, kinds: KINDS, defaults: DEF, presets: PRESETS, render, random, clone, code, val };
+  // what a texture is for: paper (a surface to paint/print on), pigment (paint and ink settling on paper), material (a surface for 3D and fills), relief (height/bump only)
+  const USES = { paper: 'Paper', pigment: 'Pigment', material: 'Material', relief: 'Relief (bump only)' };
+  window.ABDG_textures = { uses: USES, size: S, kinds: KINDS, defaults: DEF, presets: PRESETS, render, random, clone, code, val };
 })();

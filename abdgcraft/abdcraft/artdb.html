@@ -116,10 +116,11 @@
 <script src="abd-brushtest.js?v=20261227-bt2"></script>
 <script src="../shared/abdg-travel-gallery.js?v=20261227-g2"></script>
 <script src="../shared/abdg-bg-gallery.js?v=20261228-a1"></script>
-<script src="abd-usable.js?v=20261228-u22"></script>
+<script src="../shared/abdg-textures.js?v=20261228-t2"></script>
+<script src="abd-usable.js?v=20261228-u24"></script>
 <script src="abd-strips.js?v=20261227-k5"></script>
 <script src="abd-repo.js?v=20261227-r4"></script>
-<script src="abd-artclip.js?v=20261227-c7"></script>
+<script src="abd-artclip.js?v=20261228-c9"></script>
 <script src="abd-mybooks.js?v=20261227-m11"></script>
 <script src="../shared/abdg-packin.js?v=20261227-i2"></script>
 <script>
@@ -219,7 +220,7 @@
     $('side').innerHTML = `<svg class="big u" viewBox="${x.vb.join(' ')}">${x.svg}</svg><h3 style="margin:8px 0 0">${esc(x.label)}</h3><p style="color:var(--dim);margin:4px 0">${esc(x.tip || '')}</p>
       <table><tr><td>Key</td><td><code title="Copy this to look it up or use it">${esc(x.key)}</code></td></tr><tr><td>Kind</td><td title="${esc(K.tip)}">${esc(K.l)}</td></tr><tr><td>Group</td><td>${esc(x.grp)}</td></tr>
       ${Object.entries(x.info || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
-      ${x.kind === 'brush' ? '<p style="color:var(--dim);font-size:12px">Use it: the editor’s Finish › Lines over list (pens and My brushes), or the Stroke lab.</p>' : x.kind === 'segment' || x.kind === 'corner' ? '<p style="color:var(--dim);font-size:12px">Use it: Borders (ABDCraft) for strips and corners; Shape maker › Divider for line dividers.</p>' : x.kind === 'artwork' && x.recipe ? '<p><button class="b" id="bOpenCompose" title="Open this piece in Compose with all its layers, to change it (your Compose design is kept: ↶ Back to your design)">✎ Open in Compose</button></p><p style="color:var(--dim);font-size:12px">' + (x.grp === 'Backgrounds' ? 'Compose › 🎨 Backgrounds makes endless more; 📄 Paper pack makes twelve in one palette, with a listing cover.' : 'Also in Components and the Shape maker (Travel set). Compose › ✈ Travel makes endless more; 🧳 Set makes matching ones.') + '</p>' : ''}
+      ${x.kind === 'brush' ? '<p style="color:var(--dim);font-size:12px">Use it: the editor’s Finish › Lines over list (pens and My brushes), or the Stroke lab.</p>' : x.kind === 'segment' || x.kind === 'corner' ? '<p style="color:var(--dim);font-size:12px">Use it: Borders (ABDCraft) for strips and corners; Shape maker › Divider for line dividers.</p>' : x.kind === 'texture' ? '<p><button class="b" id="bOpenTex" title="Open this texture in Textures with its four layers, to change it, see it wrapped in 3D or save its material maps">✎ Open in Textures</button></p>' : x.kind === 'artwork' && x.recipe ? '<p><button class="b" id="bOpenCompose" title="Open this piece in Compose with all its layers, to change it (your Compose design is kept: ↶ Back to your design)">✎ Open in Compose</button></p><p style="color:var(--dim);font-size:12px">' + (x.grp === 'Backgrounds' ? 'Compose › 🎨 Backgrounds makes endless more; 📄 Paper pack makes twelve in one palette, with a listing cover.' : 'Also in Components and the Shape maker (Travel set). Compose › ✈ Travel makes endless more; 🧳 Set makes matching ones.') + '</p>' : ''}
       <h4 style="margin:10px 0 2px" title="Every brush part, live">${x.pack ? '🎛 Brush parts' : x.kind === 'brush' || x.kind === 'stamp' ? '🎛 Brush parts' : '🖌 Try a brush on it'}</h4><div id="btp" style="margin:8px 0;padding:8px;border:1px solid #e3dccf;border-radius:8px;background:#faf7f0"></div>
       ${x.pack && x.pack.b.t ? `<p style="margin:6px 0 2px;color:var(--dim);font-size:12px">Procreate’s own preview:</p><img src="${x.pack.b.t}" alt="" style="width:100%;background:#222;border-radius:6px">` : ''}
       ${x.pack ? `<div class="row"><button id="utest" title="The brush tests, here in the library: every shape and object, sizes, ink, sheets">🧪 Test this brush</button></div>` : ''}
@@ -234,6 +235,7 @@
       ${x.key.startsWith('brush:my_') || x.key.startsWith('stamp:my_') ? `<div class="row"><button id="udel" title="Take this brush out of My brushes (this browser)">− Remove from My brushes</button></div>` : ''}`;
     // brush parts, live (abd-brushtest.js); stepping offers the next stamps of the same set
     if (!x.pack && window.ABD_brushtest) { const own = { svg: x.svg, vb: x.vb, label: x.label };
+      if ($('bOpenTex')) $('bOpenTex').onclick = () => { localStorage.setItem('abdg-texture-open', JSON.stringify(x.recipe)); location.href = '../textures/index.html'; };
       if ($('bOpenCompose')) $('bOpenCompose').onclick = () => { localStorage.setItem('abdg-compose-open', JSON.stringify({ label: x.label, recipe: x.recipe })); location.href = '../compose/index.html'; };
       if (x.kind === 'brush' || x.kind === 'stamp') { const C = ABD_brushtest.choices(), id = (x.kind === 'brush' ? 't:' : 'm:') + x.key.replace(/^(brush|stamp):(my_)?/, ''), c = C.find((q) => q.id === id || q.id === 'o:' + x.key.replace(/^brush:/, ''));
         if (c) ABD_brushtest.panel($('btp'), c.b, { shapes: x.kind === 'stamp' ? ['heart', 'line', 'circle'] : ['wave', 'heart', 'flower'] }); else ABD_brushtest.panel($('btp'), null, { own }); }
