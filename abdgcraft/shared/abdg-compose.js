@@ -223,6 +223,37 @@
         if (!!inAny(mid[0], mid[1], rings) === keepIn) { const p0 = at(t0), p1 = at(t1); if (!cur) { cur = [p0]; out.push(cur); } cur.push(p1); } else cur = null; } }
     return out.filter((q) => q.length > 1);
   }
+  // Fill with stamps: copies of an art spread through a space (rings, evenodd), fitted to its edge
+  function fillStamps(a, rings, L) {
+    const r = rnd((L.seed || 1) * 7919 + 13), size = Math.max(2, L.size || 22), step = size * (1 + (L.gap == null ? 40 : L.gap) / 100), max = Math.max(1, L.max || 300), out = [];
+    const xs = rings.flat(), bx = [Math.min(...xs.map((p) => p[0])), Math.min(...xs.map((p) => p[1])), Math.max(...xs.map((p) => p[0])), Math.max(...xs.map((p) => p[1]))];
+    const inside = (x, y) => !!inAny(x, y, rings);
+    const segD = (x, y) => { let d = 1e9; rings.forEach((R) => { for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const A = R[j], Bp = R[i], vx = Bp[0] - A[0], vy = Bp[1] - A[1], l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - A[0]) * vx + (y - A[1]) * vy) / l2)); d = Math.min(d, Math.hypot(x - A[0] - t * vx, y - A[1] - t * vy)); } }); return d; };
+    const place = (x, y, deg, k, n) => { const sz = size * (1 + ((L.sizeJ || 0) / 100) * (r() * 2 - 1)), alt = +L.alt || 0, odd = n % 2 === 1, ang = deg + (L.turn || 0) + (L.rotJ || 0) * (r() * 2 - 1) + (alt === 2 && odd ? 180 : 0);
+      const M = placeM(a, x, y, sz * (k || 1), ang, alt === 1 && odd, false); return { M, x, y, sz: sz * (k || 1) }; };
+    const fits = (q) => { const O = outlineOf(a).map((ring) => ring.map((p) => ap(q.M, p))); for (const ring of O) for (let i = 0; i < ring.length; i += Math.max(1, ring.length >> 5)) if (!inside(ring[i][0], ring[i][1])) return false;
+      const ob = O.flat(); if (!ob.length) return inside(q.x, q.y); const x0 = Math.min(...ob.map((p) => p[0])), y0 = Math.min(...ob.map((p) => p[1])), x1 = Math.max(...ob.map((p) => p[0])), y1 = Math.max(...ob.map((p) => p[1]));
+      return !rings.some((R) => R.some((p) => p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1 && inAny(p[0], p[1], O.length ? [O.sort((m, n) => Math.abs(area(n)) - Math.abs(area(m)))[0]] : []))); };
+    const fit = L.fit || 'whole';
+    if (fit === 'border' || fit === 'both') {   // a row along the edges
+      let src = rings; if (L.which === 'outer') src = [rings.slice().sort((m, n) => Math.abs(area(n)) - Math.abs(area(m)))[0]];
+      const off = L.edge === 'outside' ? size * 0.6 : L.edge === 'on' ? 0 : -size * 0.6; let n = 0;
+      src.forEach((ring) => { const len = ring.reduce((t, p, i) => t + Math.hypot(p[0] - ring[(i + 1) % ring.length][0], p[1] - ring[(i + 1) % ring.length][1]), 0), N = Math.max(1, Math.floor(len / step));
+        walk(ring, N, true).pts.forEach((p) => { if (out.length >= max) return; let nx = p.nx, ny = p.ny; const tx = p.x + nx * 2, ty = p.y + ny * 2; if (inside(tx, ty)) { nx = -nx; ny = -ny; }   // the normal pointing out of the space
+          const X = p.x + nx * off, Y = p.y + ny * off;   // − = into the space, + = out of it
+          const q = place(X, Y, L.align === false ? 0 : Math.atan2(p.ty, p.tx) * 180 / Math.PI, 1, n); if (L.edge !== 'on' && L.edge !== 'outside' && !fits(q)) return;   // just inside: a copy that would poke out (a sharp corner) is left out
+          if (out.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < (o.sz + q.sz) * 0.42)) return; out.push(q); n++; }); });
+      if (fit === 'border') return out; }
+    const keep = (q) => { if (fit === 'inlay') return inside(q.x, q.y) || outlineOf(a).some((ring) => ring.some((p) => { const w = ap(q.M, p); return inside(w[0], w[1]); }));
+      if (!fits(q)) return false; if (fit === 'both' && segD(q.x, q.y) < size * 1.4) return false; return true; };
+    const lay = L.layout || 'scatter', cand = [];
+    if (lay === 'grid' || lay === 'brick') { let row = 0; for (let y = bx[1] - step; y <= bx[3] + step; y += step * (lay === 'brick' ? 0.87 : 1), row++) for (let x = bx[0] - step + (lay === 'brick' && row % 2 ? step / 2 : 0); x <= bx[2] + step; x += step) cand.push([x, y]); }
+    else if (lay === 'golden') { const cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2, Rm = Math.hypot(bx[2] - bx[0], bx[3] - bx[1]) / 2 + step, c = step * 0.56; for (let i = 0; ; i++) { const rr = c * Math.sqrt(i); if (rr > Rm || i > 20000) break; const t = i * 2.39996323; cand.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]); } }
+    else { const tries = 60 * max, md = step * 0.92, got = []; for (let i = 0; i < tries && got.length < max * 3; i++) { const x = bx[0] + r() * (bx[2] - bx[0]), y = bx[1] + r() * (bx[3] - bx[1]); if (got.every((g) => Math.hypot(g[0] - x, g[1] - y) >= md)) got.push([x, y]); } cand.push(...got); }
+    let n = out.length; for (const [x, y] of cand) { if (out.length >= max) break; if (fit !== 'inlay' && !inside(x, y)) continue; const q = place(x, y, 0, 1, n);
+      if (out.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < (o.sz + q.sz) * 0.5 * (1 + Math.min(0, L.gap || 0) / 100) * 0.9)) continue; if (keep(q)) { out.push(q); n++; } }
+    return out;
+  }
   // the magic wand's maths: a filled mask (W × H, 1 = in) → outline rings on the 200 × 200 canvas (holes included), simplified
   function regionRings(mask, W, H, tol = 0.9) {
     const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && mask[y * W + x], out = new Map(), key = (x, y) => x * 100003 + y;
@@ -351,6 +382,17 @@
         ['twin', 'Twin', 'select', 0, 0, { none: 'Just this', mirror: 'Mirrored copy (left ↔ right)', turn: 'Turned copy (opposite corner)', four: 'All four ways' }, 'A copy of the stamps across the middle: matching corner bunches without a second layer'],
         ['which', 'Lines', 'select', 0, 0, { outer: 'The outer line', all: 'Every line' }, 'Which of the layer’s lines'], ['seed', 'Seed', 'range', 1, 999, 1, 'The random numbers (the same seed: the same result)'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
       d: { base: '', smooth: 0, src: { kind: 'deco', fam: 'pstar', seed: 1 }, from: 0, span: 100, taper: 0, opJ: 0, twin: 'none', n: 16, gap: 0, size: 20, offset: 0, scatter: 0, drift: 0, align: true, turn: 0, rotJ: 0, sizeJ: 0, wave: 0, waveN: 3, alt: 0, which: 'outer', seed: 1, op: 100 } },
+    fill: { l: 'Fill with stamps (paw prints, books…)', tip: 'Copies of any art (paw prints, books, flowers, a picture…) filling a space: an Area (a picked region, band, corner, frame) or any shape. Whole copies only, cut at the edge like an inlay, along the border, or a border row plus the middle',
+      s: [['base', 'Space', 'layer', 0, 0, 0, 'The layer whose space gets filled: an Area (a magic-wand pick, band, corner, frame) or a shape; holes stay empty'], ['src', 'Stamp', 'src', 0, 0, 0, 'The art copied into the space'],
+        ['fit', 'Fit', 'select', 0, 0, { whole: 'Whole only (no copy cut by the edge)', inlay: 'Inlay (cut at the edge, like tiles behind a frame)', border: 'Follow the border (a row along the edge)', both: 'Border row plus whole copies in the middle' }, 'How the copies meet the edge'],
+        ['layout', 'Spacing', 'select', 0, 0, { scatter: 'Natural scatter (even, never touching)', grid: 'Grid', brick: 'Brick rows (every other row shifted)', golden: 'Golden spiral (sunflower seeds)' }, 'How the copies are spread through the space'],
+        ['size', 'Size', 'range', 4, 120, 1, 'How big each copy is, on the 200 × 200 canvas'], ['gap', 'Room', 'range', -40, 200, 1, 'Space between copies, in % of their size (0 = just touching, − = overlapping)'],
+        ['edge', 'Border side', 'select', 0, 0, { inside: 'Just inside the edge', on: 'On the edge', outside: 'Just outside the edge' }, 'Follow the border: where the row sits'], ['align', 'Turn with the edge', 'check', 0, 0, 0, 'Border copies turn to follow the edge (paw prints walking it); off: all upright (books on a line)'],
+        ['which', 'Edges', 'select', 0, 0, { all: 'Every edge (round holes too)', outer: 'The outer edge only' }, 'Follow the border: which edges get a row'],
+        ['turn', 'Turn', 'range', -180, 180, 1, 'Every copy turned, in degrees'], ['rotJ', 'Turn jitter', 'range', 0, 180, 1, 'Random turn per copy (a natural scatter of prints)'], ['sizeJ', 'Size jitter', 'range', 0, 60, 1, 'Random size per copy, in %'],
+        ['alt', 'Every other', 'select', 0, 0, { 0: 'The same', 1: 'Mirrored (left and right prints)', 2: 'Upside down' }, 'What every other copy does'], ['max', 'At most', 'range', 1, 600, 1, 'Most copies'],
+        ['seed', 'Seed', 'range', 1, 999, 1, 'The random numbers (the same seed: the same result)'], ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
+      d: { base: '', src: { kind: 'deco', fam: 'paw', seed: 3 }, fit: 'whole', layout: 'scatter', size: 22, gap: 40, edge: 'inside', align: true, which: 'all', turn: 0, rotJ: 0, sizeJ: 0, alt: 0, max: 300, seed: 1, op: 100 } },
     fractal: { l: 'Fractal (grow on itself)', tip: 'An art grown on its own outline: copies round it, then copies round those, smaller each generation',
       s: [['src', 'Art', 'src', 0, 0, 0, 'The art that grows'], ['gens', 'Generations', 'range', 1, 4, 1, 'How many generations'], ['n', 'Copies', 'range', 2, 16, 1, 'Copies round each one'], ['decay', 'Smaller by', 'range', 15, 80, 1, 'Each generation’s size, in % of the one before'],
         ['place', 'Where', 'select', 0, 0, { on: 'On the outline', outside: 'Outside it', inside: 'Inside it' }, 'Where the copies sit on the outline'], ['spin', 'Spin', 'range', -90, 90, 1, 'Each generation turned a bit more'], ...PLACE.slice(0, 3), ['op', 'Opacity', 'range', 5, 100, 1, 'How see-through, in %']],
@@ -457,6 +499,15 @@
             let src = B.lines; if (L.which !== 'all') src = [src.slice().sort((x, y) => (y.c ? Math.abs(area(y.p)) : y.p.length) - (x.c ? Math.abs(area(x.p)) : x.p.length))[0]];
             const g = []; src.forEach((ln, k) => follow(roundOff(ln.p, ln.c, L.smooth || 0), ln.c, L, (L.seed || 1) + k * 101).forEach((q) => { const M = placeM(a, q.x, q.y, q.k, q.ang, q.fx, q.fy); g.push(`<use href="#${a.id}" transform="${mStr(M)}"${q.op < 0.995 ? ` opacity="${r2(q.op)}"` : ''}/>`); lines.push(...outlineAt(a, M).slice(0, 1).map((p) => ({ p, c: true }))); }));
             svg = `<g${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}>${g.join('')}</g>`; break; }
+          case 'fill': { const a = srcArt(L.src); if (!a) { notes.push(`Layer ${li + 1}: the stamp art is missing`); break; } useArt(a);
+            const B = byId[L.base], rings = B ? (B.parts || B.lines).filter((q) => q.c && q.p.length > 2).map((q) => q.p) : [];
+            const R0 = rings.length ? rings : [[[0, 0], [SZ, 0], [SZ, SZ], [0, SZ]]]; if (!rings.length) notes.push(`Layer ${li + 1}: no space picked: the whole canvas is filled`);
+            const R = fillStamps(a, R0, L); const g = R.map((q) => `<use href="#${a.id}" transform="${mStr(q.M)}"/>`);
+            if (L.fit === 'inlay' && g.length) { const cid = `fc_${esc(L.id)}${U}`; defs.set(cid, `<clipPath id="${cid}" clipPathUnits="userSpaceOnUse"><path d="${R0.map((p) => lineD(p, true)).join('')}" clip-rule="evenodd"/></clipPath>`);
+              svg = `<g clip-path="url(#${cid})"${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}>${g.join('')}</g>`; }
+            else svg = `<g${L.op < 100 ? ` opacity="${r2(L.op / 100)}"` : ''}>${g.join('')}</g>`;
+            R.slice(0, 400).forEach((q) => { const o = outlineAt(a, q.M).sort((m, n) => Math.abs(area(n)) - Math.abs(area(m)))[0]; if (o) parts.push({ p: o, c: true }); });   // each copy’s outline: other layers can follow or keep to them lines = R0.map((p) => ({ p, c: true }));
+            L._info = `${R.length} cop${R.length === 1 ? 'y' : 'ies'}`; break; }
           case 'fractal': { const a = srcArt(L.src); if (!a) { notes.push(`Layer ${li + 1}: the art is missing`); break; } useArt(a);
             const g = [], M0 = placeM(a, L.cx, L.cy, L.size, 0); g.push(`<use href="#${a.id}" transform="${mStr(M0)}"/>`); let hosts = [{ M: M0, size: L.size, ang: 0 }], count = 1;
             const outer = (M) => outlineAt(a, M).sort((x, y) => Math.abs(area(y)) - Math.abs(area(x)))[0];

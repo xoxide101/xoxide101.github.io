@@ -14,7 +14,46 @@ label{font-size:12px}
 the lines end exactly at the edge, so the file has true outlines and nothing hidden. Every card is a recipe: open Compose, add the same layers, and change anything.
 <label><input type="checkbox" id="guides" checked> show the dashed area guides (they are never saved)</label></p>
 <div class="g" id="g"></div>
+<script src="../abdcraft/border_icons.js?v=20261226-i2"></script>
+<script src="../abdcraft/border_icons2.js?v=20261226-i2"></script>
+<script src="../abdcraft/abd-data.js"></script>
+<script src="../abdcraft/craft-colors.js"></script>
+<script src="../abdcraft/abd-packs.js"></script>
 <script src="../abdcraft/abd-vector.js"></script>
+<script src="../shared/abdg-geotools.js"></script>
+<script src="../abdcraft/abd-geo.js?v=20261226-eg3"></script>
+<script src="../abdcraft/abd-engrave.js?v=20261226-eg2"></script>
+<script src="../abdcraft/abd-strokes.js?v=20261227-ab9"></script>
+<script src="../abdcraft/abd-brushlib.js?v=20261226-bl1"></script>
+<script src="../abdcraft/abd-shapes-nature.js"></script>
+<script src="../abdcraft/abd-shapes-plants.js"></script>
+<script src="../abdcraft/abd-shapes-xmas.js"></script>
+<script src="../abdcraft/abd-shapes-sweets.js"></script>
+<script src="../abdcraft/abd-shapes-occasions.js"></script>
+<script src="../abdcraft/abd-shapes-paws.js?v=20261226-h4"></script>
+<script src="../abdcraft/abd-shapes-compass.js"></script>
+<script src="../abdcraft/abd-shapes-dividers.js?v=20261226-sc2"></script>
+<script src="../abdcraft/abd-shapes-rows.js?v=20261227-r5"></script>
+<script src="../abdcraft/abd-shapes-shelves.js?v=20261227-h18"></script>
+<script src="../abdcraft/abd-shapes-masonry.js?v=20261227-m4"></script>
+<script src="../abdcraft/abd-shapes-land.js?v=20261227-l3"></script>
+<script src="../abdcraft/abd-shapes-town.js?v=20261227-t4"></script>
+<script src="../abdcraft/abd-shapes-collect.js?v=20261227-c3"></script>
+<script src="../abdcraft/abd-shapes-fills.js"></script>
+<script src="../abdcraft/abd-shapes-office.js"></script>
+<script src="../abdcraft/abd-shapes-network.js"></script>
+<script src="../abdcraft/abd-shapes-desk.js"></script>
+<script src="../abdcraft/abd-shapes-harvest.js"></script>
+<script src="../abdcraft/abd-shapes-leaves.js"></script>
+<script src="../abdcraft/abd-shapes-geometry.js"></script>
+<script src="../abdcraft/abd-picvary.js?v=20261226-pv3"></script>
+<script src="../abdcraft/abd-marks.js?v=20261227-mk2"></script>
+<script src="../shared/abdg-tile.js?v=20261227-t3"></script>
+<script src="../abdcraft/fonts/fonts-list.js"></script>
+<script src="../geocraft/js/vendor/perfect-freehand.js"></script>
+<script src="../geocraft/js/geom-recipe.js"></script>
+<script src="../geocraft/js/geom-symmetry.js"></script>
+<script src="../geocraft/js/geom-brush.js"></script>
 <script src="../shared/abdg-compose.js"></script>
 <script>
 'use strict';
@@ -65,8 +104,27 @@ const DEMOS = [
      { id: 'F1', type: 'shape', shape: 'rounded', size: 230, cx: 135, cy: 135, col: '#334155', w: 1.4 },
      { id: 'F2', type: 'shape', shape: 'rounded', size: 196, cx: 135, cy: 135, col: '#334155', w: 1.4 },
      { id: 'FL', type: 'shape', shape: 'flower', n: 6, inner: 55, size: 58, cx: 46, cy: 46, col: '#be185d', w: 1.4, fill: true }], { area: 'A', at: [125, 125] }],
+  // Fill with stamps: any art spread through a space
+  ['Paw prints: whole only', 'Dog prints scattered in a heart, turned at random: no print is cut by the edge',
+    [{ id: 'H', type: 'shape', shape: 'heart', size: 180, col: '#be185d', w: 1.4 },
+     { id: 'F', type: 'fill', base: 'H', src: { kind: 'deco', fam: 'paw', seed: 3, v: { animal: 7 } }, fit: 'whole', layout: 'scatter', size: 20, gap: 25, rotJ: 40, seed: 4 }]],
+  ['Paw prints walking the edge', 'Follow the border: prints turn with the edge, left and right mirrored, like a dog walked round it',
+    [{ id: 'H', type: 'shape', shape: 'ellipse', aspect: 100, size: 170, col: '#78350f', w: 1.2 },
+     { id: 'F', type: 'fill', base: 'H', src: { kind: 'deco', fam: 'paw', seed: 5, v: { animal: 7 } }, fit: 'border', size: 16, gap: 30, turn: 90, alt: 1 }]],
+  ['Books: border row and middle', 'Books along the inside of a rounded square, more books whole in the middle',
+    [{ id: 'H', type: 'shape', shape: 'rounded', size: 210, col: '#334155', w: 1.4 },
+     { id: 'F', type: 'fill', base: 'H', src: { kind: 'deco', fam: 'pbook', seed: 2 }, fit: 'both', layout: 'grid', size: 20, gap: 20, align: false }]],
+  ['Books: inlay', 'Brick rows of books cut at the edge of a circle, like tiles behind a round frame',
+    [{ id: 'H', type: 'shape', shape: 'ellipse', aspect: 100, size: 170, col: '#334155', w: 1.6 },
+     { id: 'F', type: 'fill', base: 'H', src: { kind: 'deco', fam: 'pbook', seed: 7 }, fit: 'inlay', layout: 'brick', size: 22, gap: 5 }]],
+  ['🪄 Wand + fill: prints in the corner', 'The space inside the corner picked with the wand, filled with whole cat prints on a golden spiral',
+    [{ id: 'A', type: 'area', akind: 'region', close: 1 },
+     { id: 'F', type: 'fill', base: 'A', src: { kind: 'deco', fam: 'paw', seed: 8, v: { animal: 13 } }, fit: 'whole', layout: 'golden', size: 14, gap: 30, rotJ: 25 },
+     { id: 'F1', type: 'shape', shape: 'rounded', size: 230, cx: 135, cy: 135, col: '#334155', w: 1.4 },
+     { id: 'F2', type: 'shape', shape: 'rounded', size: 196, cx: 135, cy: 135, col: '#334155', w: 1.4 },
+     { id: 'FL', type: 'shape', shape: 'flower', n: 6, inner: 55, size: 58, cx: 46, cy: 46, col: '#be185d', w: 1.4, fill: true }], { area: 'A', at: [125, 125] }],
 ];
-async function pickAll() { for (const d of DEMOS) { const w = d[3]; if (!w) continue; const A = d[2].find((L) => L.id === w.area), leave = d[2].filter((L) => L.clipTo && L.clipTo.includes(w.area)).map((L) => L.id).concat(w.area);
+async function pickAll() { for (const d of DEMOS) { const w = d[3]; if (!w) continue; const A = d[2].find((L) => L.id === w.area), leave = d[2].filter((L) => (L.clipTo && L.clipTo.includes(w.area)) || L.base === w.area).map((L) => L.id).concat(w.area);
   const W = await K.wand({ v: 1, layers: d[2] }, w.at, { close: A.close, grow: A.grow, leave }); if (W.error) d[1] += ' · ⚠ ' + W.error; else { A.rings = W.rings; A.at = w.at; } } }
 function draw() {
   const guides = document.getElementById('guides').checked, g = document.getElementById('g'); g.textContent = '';

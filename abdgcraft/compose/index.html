@@ -69,6 +69,7 @@
   <label class="b" title="Ideas in my colours: new ideas use only my saved colour sets (My colours, under Paint)" style="display:inline-flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" id="myIdeas">🎨 mine</label>
   <button class="b" id="bVary" title="Twelve variations of this design: the same layers and art, every number nudged">⟳ Variations</button>
   <button class="b" id="bAdd" title="Add a layer: a maths shape, an art, a shaped Spirograph, stamps along a line, a fractal, a boolean or text">＋ Layer ▾</button>
+  <button class="b pri" id="bFillArea" title="Fill an area: click inside any space of your design (between lines, inside a shape, round a picture) and choose what goes in it: Spirograph, patterns, paw prints, books, stars, words, pen strokes…">🪄 Fill an area</button>
   <span class="sep"></span>
   <button class="b" id="bKeep" title="Add it to the Kept list (with its recipe): from there it goes on borders (Pick the one art, ✦ Border from it), into sheets, packs and ClipArtCraft">★ Keep</button>
   <button class="b" id="bSave" title="Save it: SVG (the master, with its recipe and fonts inside, 2400 px) and the formats ticked in Save as">⬇ Save</button>
@@ -171,7 +172,7 @@
       E('button', { title: 'Copy this layer', onclick: (e) => { e.stopPropagation(); const c = JSON.parse(JSON.stringify(L)); c.id = nextId(); R.layers.splice(i + 1, 0, c); sel = i + 1; draw(); form(); } }, '⧉'),
       E('button', { title: 'Remove this layer (no asking)', onclick: (e) => { e.stopPropagation(); R.layers.splice(i, 1); sel = Math.max(0, Math.min(sel, R.layers.length - 1)); draw(); form(); } }, '×')))); }
   const srcName = (s) => { if (!s) return '—'; const a = K.srcArt(s); return a ? a.name : '(missing)'; };
-  const sumOf = (L) => (L.emph ? (L.emph > 0 ? '▲' : '▽') + Math.abs(L.emph) + ' ' : '') + ({ shape: () => K.SHAPES[L.shape] || L.shape, area: () => ({ band: 'band between two lines', corner: ({ tl: 'top-left', tr: 'top-right', bl: 'bottom-left', br: 'bottom-right' }[L.corner] || '') + ' corner', wedge: 'wedge from a point', between: `between ${refName(L.outer)} and ${refName(L.inner)}`, region: `picked region${L.at ? ` at ${Math.round(L.at[0])}, ${Math.round(L.at[1])}` : ' (not picked yet)'}` }[L.akind || 'band']), art: () => srcName(L.src), spiro: () => `${K.GEARS[L.gear || 'round'] || L.gear} gear ${L.side} ${refName(L.base)}`, follow: () => `${srcName(L.src)} ${L.gap > 0 ? 'every ' + L.gap + ' %' : '× ' + L.n} on ${refName(L.base)}`, fractal: () => `${srcName(L.src)} · ${L.gens} gen`, boolean: () => `${L.bop}: ${refName(L.a)} & ${refName(L.b)}`, text: () => `“${(L.text || '').slice(0, 18)}”`, brush: () => `${L.brush} ${L.bmode} ${refName(L.base)}`, pattern: () => `${L.kind} ${L.look === 'dots' ? 'beads ' : ''}${L.base ? 'in ' + refName(L.base) : 'canvas'}`, knock: () => `${L.rule === 'xor' ? 'exclude' : L.rule === 'nonzero' ? 'silhouette' : 'holes'} ${refName(L.base)}${L.base2 ? ' + ' + refName(L.base2) : ''}` }[L.type] || (() => ''))();
+  const sumOf = (L) => (L.emph ? (L.emph > 0 ? '▲' : '▽') + Math.abs(L.emph) + ' ' : '') + ({ shape: () => K.SHAPES[L.shape] || L.shape, fill: () => `${srcName(L.src)} · ${({ whole: 'whole', inlay: 'inlay', border: 'border', both: 'border + middle' })[L.fit || 'whole']} in ${refName(L.base)}`, area: () => ({ band: 'band between two lines', corner: ({ tl: 'top-left', tr: 'top-right', bl: 'bottom-left', br: 'bottom-right' }[L.corner] || '') + ' corner', wedge: 'wedge from a point', between: `between ${refName(L.outer)} and ${refName(L.inner)}`, region: `picked region${L.at ? ` at ${Math.round(L.at[0])}, ${Math.round(L.at[1])}` : ' (not picked yet)'}` }[L.akind || 'band']), art: () => srcName(L.src), spiro: () => `${K.GEARS[L.gear || 'round'] || L.gear} gear ${L.side} ${refName(L.base)}`, follow: () => `${srcName(L.src)} ${L.gap > 0 ? 'every ' + L.gap + ' %' : '× ' + L.n} on ${refName(L.base)}`, fractal: () => `${srcName(L.src)} · ${L.gens} gen`, boolean: () => `${L.bop}: ${refName(L.a)} & ${refName(L.b)}`, text: () => `“${(L.text || '').slice(0, 18)}”`, brush: () => `${L.brush} ${L.bmode} ${refName(L.base)}`, pattern: () => `${L.kind} ${L.look === 'dots' ? 'beads ' : ''}${L.base ? 'in ' + refName(L.base) : 'canvas'}`, knock: () => `${L.rule === 'xor' ? 'exclude' : L.rule === 'nonzero' ? 'silhouette' : 'holes'} ${refName(L.base)}${L.base2 ? ' + ' + refName(L.base2) : ''}` }[L.type] || (() => ''))();
   const refName = (id) => { const i = R.layers.findIndex((L) => L.id === id); return i < 0 ? '(none)' : '#' + (i + 1); };
 
   // ---- my colour sets (kept in this browser) and colours taken from a picture
@@ -238,8 +239,34 @@
     say(`🪄 Picked: ${W.rings.length} outline${W.rings.length === 1 ? '' : 's'}, ${W.cover} % of the canvas${W.cover > 90 ? ' (it ran out round the design: raise Close gaps or click a closed space)' : ''}`); }
   window.ComposePick = (id, x, y) => { const L = R.layers.find((M) => M.id === id); return L ? pickRegion(L, [x, y]) : Promise.resolve(); };   // the same pick for AIs and scripts
 
+  // ---- “Fill this area with…”: live thumbnails of the design with each kind of fill tried in the area; one click adds it
+  let fillSeed = 1;
+  function fillIdeas(A) { const id = A.id, q = fillSeed, keep = { clipTo: [id], clipCut: true }, own = A.akind === 'region' || A.akind === 'between' || A.akind === 'corner' ? id : '';
+    const n = (t) => `${t}${Date.now().toString(36).slice(-3)}${Math.floor(Math.random() * 1e4)}`;
+    return [
+      ['✦ Spirograph', 'A Spirograph cut to the area', [{ type: 'spiro', base: own, side: 'inside', teeth: 120 + (q * 13) % 60, gearT: 31 + (q * 7) % 30, pen: 85 + (q * 3) % 15, col: '#7a3fbf', w: 0.5, ...keep }]],
+      ['◎ Pattern lines', 'Lines that fill the area: a maze, spiral or rings', [{ type: 'pattern', base: id, kind: ['maze', 'spiral', 'rings', 'labyrinth', 'hilbert'][q % 5], n: 8, seed: q, col: '#0f766e', w: 0.8, look: 'solid', hue: 'one', clipTo: [id] }]],
+      ['🐾 Paw prints', 'Whole paw prints scattered through the area (none cut)', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'paw', seed: q, v: { animal: Math.round((1 + (q % 3)) * 100 / 15) } }, fit: 'whole', layout: 'scatter', size: 16, gap: 30, rotJ: 35, seed: q }]],
+      ['🐾 Prints round the edge', 'Paw prints walking the border, left and right', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'paw', seed: q, v: { animal: 7 } }, fit: 'border', size: 13, gap: 35, turn: 90, alt: 1, seed: q }]],
+      ['📚 Books', 'Books in brick rows, cut at the edge like an inlay', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'pbook', seed: q }, fit: 'inlay', layout: 'brick', size: 18, gap: 5, seed: q }]],
+      ['★ Stars', 'Stars on a golden spiral, whole only', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'pstar', seed: q }, fit: 'whole', layout: 'golden', size: 12, gap: 45, sizeJ: 30, seed: q }]],
+      ['Aa Words round it', 'Text set along the area’s edge (pick the font after)', [{ type: 'text', text: '✦ MADE WITH LOVE ✦ HAND AND MATHS ✦', base: id, col: '#b8860b', fsize: 9 }]],
+      ['🖌 Pen strokes', 'The area’s edge inked with a natural brush', [{ type: 'brush', base: id, brush: ['sumie', 'dippen', 'pencil', 'charcoal'][q % 4], bw: 2.2, col: '#1f2937', char: 40, bmode: 'trace' }]],
+    ].map(([name, tip, layers]) => ({ name, tip, layers: layers.map((L) => ({ id: n('f'), ...L })) })); }
+  function fillTray(A, F) { const at = R.layers.indexOf(A), tray = E('div', { class: 'filltray', style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px' });
+    const ok = A.akind !== 'region' || (Array.isArray(A.rings) && A.rings.length);
+    F.append(E('div', { class: 'f wide', style: 'display:block', title: 'Try what can go in this area: click a picture to add it (it is kept to the area and goes just above the Area layer: move the Area down the list to put the fill under your design)' },
+      E('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:2px' }, E('b', { style: 'font-size:13px' }, '🎨 Fill this area with…'),
+        E('button', { class: 'b sm', type: 'button', title: 'Other variations of every idea', onclick: () => { fillSeed++; form(); } }, '🎲 Other ideas'),
+        E('small', {}, ok ? 'click one to add it, then change anything' : 'pick the region first (🪄 below)')), tray));
+    if (!ok) return;
+    fillIdeas(A).forEach((idea) => { const rec = { ...R, layers: [...R.layers.slice(0, at + 1), ...idea.layers, ...R.layers.slice(at + 1)] }, b = E('button', { type: 'button', title: idea.tip, style: 'border:1px solid #ccc;border-radius:6px;background:#fff;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:11px' });
+      const pic = E('div', { style: 'width:100%;aspect-ratio:1' }); b.append(pic, E('span', {}, idea.name)); tray.append(b);
+      requestAnimationFrame(() => { try { pic.innerHTML = svgOf(K.render(rec, { final: true }), ' style="width:100%;height:100%"'); } catch (e) { pic.textContent = '✗'; } });
+      b.onclick = () => { R.layers.splice(at + 1, 0, ...idea.layers); sel = at + 1; draw(); form(); say(`Added: ${idea.name} (kept to the area). Change it below, or ↑ ↓ to move it`); }; }); }
+
   function form() { const L = R.layers[sel], F = $('form'); F.textContent = ''; if (!L) { $('ptitle').textContent = 'No layers: ＋ Layer or ✨ Ideas'; return; }
-    const def = K.LAYERS[L.type]; $('ptitle').textContent = label(L, sel); $('ptitle').title = def.tip;
+    const def = K.LAYERS[L.type]; $('ptitle').textContent = label(L, sel); $('ptitle').title = def.tip; if (L.type === 'area') fillTray(L, F);
     def.s.forEach(([k, lab, kind, lo, hi, st, tip]) => { if (HIDE.has(k) || (k === 'pFade')) return; const v = L[k] == null ? def.d[k] : L[k], set = (x) => { L[k] = x; draw(); };
       if (L.type === 'area' && AREA_ONLY[k] && !AREA_ONLY[k].includes(L.akind || 'band')) return;   // only the settings of this kind of area
       if (kind === 'pick') { const n = Array.isArray(L.rings) ? L.rings.length : 0;
@@ -316,6 +343,9 @@
   addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.pop, .menu').forEach((p) => p.remove()); });
   addEventListener('mousedown', (e) => { document.querySelectorAll('.menu').forEach((m) => { if (!m.contains(e.target) && e.target !== $('bAdd')) m.remove(); }); });
 
+  // ---- 🪄 Fill an area: a magic-wand Area, picking straight away; its “Fill this area with…” pictures come up after the click
+  $('bFillArea').onclick = () => { const L = { id: nextId(), type: 'area', ...JSON.parse(JSON.stringify(K.LAYERS.area.d)), akind: 'region' }; R.layers.push(L); sel = R.layers.length - 1;
+    pickFor = L.id; $('view').style.cursor = 'crosshair'; draw(); form(); say('🪄 Click inside the design, in the space you want to fill'); };
   // ---- add a layer
   $('bAdd').onclick = (e) => { document.querySelectorAll('.menu').forEach((m) => m.remove()); const r = e.target.getBoundingClientRect(), m = E('div', { class: 'menu', style: `left:${r.left}px;top:${r.bottom + 4}px` });
     Object.entries(K.LAYERS).forEach(([t, d]) => m.append(E('button', { type: 'button', title: d.tip, onclick: () => { const L = { id: nextId(), type: t, ...JSON.parse(JSON.stringify(d.d)) }; const prev = R.layers[sel];
