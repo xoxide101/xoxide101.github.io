@@ -29,6 +29,9 @@
     let defs = `<linearGradient id="${uid}hl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>`
       + `<radialGradient id="${uid}gl"><stop offset="0" stop-color="#fff3c4" stop-opacity=".8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>`;
     let back = '', out = '', REAL = '';
+    // SAME LOOK = SAME SIZE: every book gets a fingerprint (FNV-1a hash of its design: kind, colour, style; a real book: its own id).
+    // The first book with a fingerprint sets its width and height; every later book that matches is drawn exactly that size.
+    const SZ = new Map(), fp = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
     const TAG = (k, t) => `\u0001${k}${t}\u0002`;   // marks a piece as books (b) or plants & things (t) so each layer can get its own effects
     const fill = (c) => (bw ? '#fff' : c), line = (c, w) => (bw ? ` stroke="#111" stroke-width="${r(w || 0.6)}"` : c ? ` stroke="${c}" stroke-width="${r(w || 0.5)}"` : '');
     const plankH = H * 0.055;
@@ -216,7 +219,7 @@
     const arr0 = o.arr == null ? 1 : Math.round(o.arr), arr = arr0 > 0 ? Math.min(4, arr0) : 1 + Math.floor(bkR() * 4);
     const pastel = ['#e8b4b8', '#a8d5ba', '#f6d6a8', '#a7c7e7', '#d4b8e0', '#f2c6a0', '#b8e0d2', '#e6e2a8'];
     function runSpec(ik, s) { const c1 = pick(T.b), c2 = pick(T.b), two = rs() < 0.4, same = rs() < 0.6, J = (a) => a * R(0.985, 1.015);
-      const U = (hA, hB, wA, wB, nA, nB, col, extra) => { const h = s * R(hA, hB), w = s * R(wA, wB); return Object.assign({ n: nA + Math.floor(R(0, nB - nA + 1)), h: () => J(h), w: () => w, col }, extra || {}); };
+      const U = (hA, hB, wA, wB, nA, nB, col, extra) => { const h = s * R(hA, hB), w = s * R(wA, wB); return Object.assign({ n: nA + Math.floor(R(0, nB - nA + 1)), h: () => (J(h), h), w: () => w, col }, extra || {}); };
       const V = (hA, hB, wA, wB, nA, nB, col) => ({ n: nA + Math.floor(R(0, nB - nA + 1)), h: () => s * R(hA, hB), w: () => s * R(wA, wB), col });
       switch (ik) {
         case 'set': return U(0.72, 0.9, 0.11, 0.15, 4, 10, (i) => (two && i % 2 ? c2 : c1), { st: pick([0, 1, 2, 2, 3]), vol: true });
@@ -367,6 +370,8 @@
           // a real book keeps its own proportions: height from its millimetres (or the shelf's), thickness = height × (spine width ÷ height)
           const mb = pickMine(rk); if (mb) { const asp = mb.w > 0 && mb.h > 0 ? mb.w / mb.h : mb.mm && mb.mm[0] > 0 && mb.mm[1] > 0 ? mb.mm[0] / mb.mm[1] : 0.12;   // the picture's own width ÷ height: never squeezed or stretched h = Math.min(s * 0.98, s * 0.98 * Math.min(1.08, (mb.mm && mb.mm[1] ? mb.mm[1] : 225) / 250) * (0.96 + 0.04 * mr()));
             w = h * asp; if (w > s * 0.34) { w = s * 0.34; h = w / asp; } if (w < s * 0.03) { w = s * 0.03; h = Math.min(s * 0.98, w / asp); } if (x1 - x < w) break; }   // keep the ratio: if it must change size, both sides change
+          { const k = fp(mb ? 'm' + mb.id : [rk, c, sp.st, sp.v].join('|')), z = SZ.get(k);
+            if (z) { if (x1 - x < (mb ? z[0] : z[0] * 0.7)) break; w = Math.min(x1 - x, z[0]); h = z[1]; } else SZ.set(k, [mb ? w : Math.max(w, w0), h]); }
           const leanIt = i === n - 1 && !stiff && rs() < lean * 0.5 && x1 - x > s * 0.35, a = leanIt ? R(8, 16) : 0, dx = leanIt ? h * Math.sin(a * Math.PI / 180) : 0, xs = x + dx * 0.9;
           const pg = pm && rk !== 'magfile' && rs() < pm, sv = mb ? photo(rk, xs, floor, w, h, myBook(xs, floor, w, h, mb)) : pg ? pagesOut(rk, xs, floor, w, h, c) : item(rk, sp, i, xs, floor, w, h, c);
           const put = (t) => { if (mb) REAL += t; else g += TAG('b', t); };   // real books go above the texture filter: photos stay true
