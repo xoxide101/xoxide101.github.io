@@ -16,7 +16,14 @@
   const hex = (h) => (h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h);
   const mix = (a, b, t) => { const q = (h) => [1, 3, 5].map((i) => parseInt(hex(h).slice(i, i + 2), 16)); const A = q(a), B = q(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join(''); };
   const KINDS = ['', 'kitchen', 'dish display', 'glassware', 'picture frames', 'collectables', 'toy cars', 'board games', 'board games and books', 'flowers and plants', 'lamps and candles', 'curio mix'];
-  const ARTS = ['', 'landscapes', 'portraits', 'abstract', 'botanical', 'still life', 'seascapes', 'line drawings', 'bright pop'];
+  const ARTS = ['', 'landscapes', 'portraits', 'abstract', 'botanical', 'still life', 'seascapes', 'line drawings', 'bright pop', 'famous paintings', 'drawn and famous mixed'];
+  // famous paintings in the frames: the light versions (paintings/mini.js, made by qa/paintings-mini.js), loaded the first time they are wanted;
+  // when they arrive the app is told to draw again (abd-data-loaded). Until then the frame shows a drawn picture.
+  const CBASE = ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '');
+  let miniWait = null;
+  function mini() { if (window.ABD_PAINT_MINI) return window.ABD_PAINT_MINI; if (!miniWait && typeof document !== 'undefined') { miniWait = 1; const sc = document.createElement('script'); sc.src = CBASE + 'paintings/mini.js';
+      sc.onload = () => dispatchEvent(new CustomEvent('abd-data-loaded', { detail: { key: 'paintings-mini' } })); sc.onerror = () => console.warn('ABD collector shelves: paintings/mini.js missing (node qa/paintings-mini.js makes it)'); document.head.append(sc); }
+    return null; }
   const PATS = ['', 'plain', 'blue and white', 'floral', 'stripes', 'gold rim', 'polka dots', 'Delft windmill', 'rose bouquet', 'blue willow scene', 'folk peacock eyes', 'painted fruit', 'geometric border'];
   const SHELVES = ['', 'wood', 'light oak', 'dark walnut', 'white painted', 'black metal', 'glass', 'rustic crate', 'floating white'];
   const SHC = [null, '#8a5a34', '#c9a26a', '#4a3022', '#f1eee8', '#2a2a2c', '#cfe6ea', '#a07a4a', '#f6f4ef'];
@@ -116,7 +123,7 @@
         + (bw ? '' : `<rect x="${r(x + u * 0.2)}" y="${r(fl - h * 0.3)}" width="${r(w - u * 0.4)}" height="${r(h * 0.3 - u * 0.2)}" fill="#a85a1a" opacity=".75"/>`) + E(cx, fl - h * 0.9, u * 0.7, u * 0.7, bw ? '#fff' : '#dcecf0', S(0.35, '#8aa0a8')) + shine(x + w * 0.22, fl - h * 0.28, h * 0.25), w + u]; },
       frame(x, fl) { const fw = u * R(4.5, 8), fh = u * R(5, 8.2), y = fl - fh, fc = pick(['#c8a040', '#2a2a2c', '#8a5a34', '#f4f0e8', '#a8783a']), b = u * R(0.5, 0.9), mat = rs() < 0.6, ix = x + b + (mat ? u * 0.6 : 0), iy = y + b + (mat ? u * 0.6 : 0), iw = fw - 2 * (ix - x), ih = fh - 2 * (iy - y);
         let s = shadow(x, fw, fl) + `<rect x="${r(x)}" y="${r(y)}" width="${r(fw)}" height="${r(fh)}" fill="${F(fc)}"${S(0.45, dk(fc, 0.3))}/>` + (mat ? `<rect x="${r(x + b)}" y="${r(y + b)}" width="${r(fw - 2 * b)}" height="${r(fh - 2 * b)}" fill="${F('#f6f2e8')}"${S(0.3)}/>` : '');
-        s += picture(ix, iy, iw, ih, art || 1 + Math.floor(rs() * 8)); if (fc === '#c8a040' && !bw) s += `<rect x="${r(x + b * 0.4)}" y="${r(y + b * 0.4)}" width="${r(fw - b * 0.8)}" height="${r(fh - b * 0.8)}" fill="none" stroke="#f0d890" stroke-width=".3"/>`; return [s, fw + u * 0.8]; },
+        s += picture(ix, iy, iw, ih, art === 10 ? (rs() < 0.5 ? 9 : 1 + Math.floor(rs() * 8)) : art || 1 + Math.floor(rs() * 8)); if (fc === '#c8a040' && !bw) s += `<rect x="${r(x + b * 0.4)}" y="${r(y + b * 0.4)}" width="${r(fw - b * 0.8)}" height="${r(fh - b * 0.8)}" fill="none" stroke="#f0d890" stroke-width=".3"/>`; return [s, fw + u * 0.8]; },
       vase(x, fl) { const w = u * R(2.2, 3.2), h = u * R(3, 4.5), c = col(), cx = x + w / 2; let s = '';
         for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * 0.32 + R(-0.1, 0.1), L = u * R(3, 5), ex = cx + Math.cos(a) * L, ey = fl - h + Math.sin(a) * L; s += `<path d="M${r(cx)} ${r(fl - h)}Q${r(cx + Math.cos(a) * L * 0.3)} ${r(fl - h - L * 0.5)} ${r(ex)} ${r(ey)}" fill="none" stroke="${bw ? ink : '#4a7a3a'}" stroke-width=".45"/>`;
           const bc = pick(['#e84a6a', '#f0c030', '#e88ab0', '#fff4e0', '#c84aa8', '#f08a3a']); for (let q = 0; q < 6; q++) { const aa = q / 6 * 6.283; s += `<circle cx="${r(ex + Math.cos(aa) * u * 0.55)}" cy="${r(ey + Math.sin(aa) * u * 0.55)}" r="${r(u * 0.45)}" fill="${F(bc)}"${S(0.25)}/>`; } s += `<circle cx="${r(ex)}" cy="${r(ey)}" r="${r(u * 0.35)}" fill="${F('#f0c030')}"${S(0.25)}/>`;
@@ -184,6 +191,10 @@
     };
     // ── a picture inside a frame, by art style
     function picture(x, y, w, h, a) { const id = uid + 'p' + Math.round(x * 10) + Math.round(y * 10); let s = '';
+      if (a === 9) { const M = bw ? null : mini(), K = M ? Object.keys(M) : [], key = K.length ? K[Math.floor(rs() * K.length)] : null;   // a famous painting (colour only; black and white draws a line picture)
+        if (key) { const P = M[key], sid = uid + 'pm' + key; if (defs.indexOf(`id="${sid}"`) < 0) defs += `<symbol id="${sid}" viewBox="0 0 ${P.w} ${P.h}" preserveAspectRatio="xMidYMid slice">${P.s}</symbol>`;
+          return `<use href="#${sid}" x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}"><title>${P.t}</title></use>`; }
+        a = bw ? 7 : 1 + Math.floor(rs() * 8); }
       const bg = { 1: '#bcd8ec', 2: '#d8c8a8', 3: '#f4f0e8', 4: '#f4efe2', 5: '#3a3028', 6: '#a8d0e8', 7: '#fbf8f0', 8: pick(['#f0c020', '#e86ab8', '#2a8ae8']) }[a];
       if (bw) { s += `<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" fill="#fff"${S(0.3)}/>`; } else s += `<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" fill="${bg}"/>`;
       const L = (d, c, sw) => `<path d="${d}" fill="none" stroke="${bw ? ink : c}" stroke-width="${sw || 0.4}" stroke-linecap="round"/>`;
@@ -224,7 +235,7 @@
   const list = (A) => A.slice(1).map((n, i) => (i + 1) + ' ' + n).join(', ');
   ABD_geo.addShape('collect', { l: 'Collector shelves', grp: 'Scenes & rows', tip: 'Shelves of the other things people keep: kitchenware, dishes, glasses, picture frames, collectables, toy cars, board games, plants, lamps and candles',
     mainPart: 'collect', noLight: () => true, pal: { collect: '#8a5a34' },
-    s: [['kind', 'Kind', 1, 1, 11, list(KINDS), 1], ['cart', 'Art in frames', 0, 0, 8, '0 = a mix; ' + list(ARTS), 1], ['cpat', 'Dish pattern', 0, 0, 12, '0 = a mix; ' + list(PATS), 1], ['csh', 'Shelf', 0, 0, 8, '0 = by the seed; ' + list(SHELVES), 1],
+    s: [['kind', 'Kind', 1, 1, 11, list(KINDS), 1], ['cart', 'Art in frames', 0, 0, 10, '0 = a mix of drawn pictures; ' + list(ARTS), 1], ['cpat', 'Dish pattern', 0, 0, 12, '0 = a mix; ' + list(PATS), 1], ['csh', 'Shelf', 0, 0, 8, '0 = by the seed; ' + list(SHELVES), 1],
       ['cpal', 'Colours', 0, 0, 5, '0 = the kind’s own; 1 warm, 2 cool, 3 pastel, 4 earthy, 5 bright', 1], ['ctiers', 'Shelves', 1, 1, 3, 'How many shelves, one above the other', 1], ['cdens', 'Density', 0, 55, 100, 'Sparse … packed'], ['hang', 'Hanging plants', 0, 0, 100, 'Plants hanging from the shelf above'], ['det', 'Details', 0, 60, 100, 'Leaves, grain, patterns'], ['tex', 'Texture', 0, 30, 100, 'Surface: 0 flat colour; more = a bump map']],
     base(o, x) { return { sd: Math.floor(x.rs() * 1e6) }; },
     parts: [{ id: 'collect', l: 'Shelf', tip: 'The shelf', draw: (x) => `<g transform="translate(0 45)">${render(x.o, x.geo.sd, 200, 110, x.uid + 'cl', x.mode === 'bw')}</g>` }] });

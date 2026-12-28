@@ -104,7 +104,7 @@
 <script src="abd-shapes-masonry.js?v=20261227-m4"></script>
 <script src="abd-shapes-land.js?v=20261227-l3"></script>
 <script src="abd-shapes-town.js?v=20261227-t4"></script>
-<script src="abd-shapes-collect.js?v=20261227-c3"></script>
+<script src="abd-shapes-collect.js?v=20261228-c4"></script>
 <script src="abd-shapes-paws.js?v=20261226-h4"></script>
 <script src="abd-shapes-compass.js"></script>
 <script src="abd-artspots.js?v=20261227-as3"></script>
@@ -117,7 +117,7 @@
 <script src="../shared/abdg-travel-gallery.js?v=20261227-g2"></script>
 <script src="../shared/abdg-bg-gallery.js?v=20261228-a1"></script>
 <script src="../shared/abdg-textures.js?v=20261228-t2"></script>
-<script src="abd-usable.js?v=20261228-u24"></script>
+<script src="abd-usable.js?v=20261228-u25"></script>
 <script src="abd-strips.js?v=20261227-k5"></script>
 <script src="abd-repo.js?v=20261227-r4"></script>
 <script src="abd-artclip.js?v=20261228-c9"></script>
@@ -276,6 +276,7 @@
     $('addtag').onclick = () => { db.tag(key, $('tagin').value, true); tags(); side(key); };
     $('deltag').onclick = () => { db.tag(key, $('tagin').value, false); tags(); side(key); show(); };
   }
+  addEventListener('abd-data-loaded', (e) => { if (e.detail && e.detail.key === 'paintings-mini') try { show(); } catch (er) { /* not ready */ } });   // famous paintings arrived: draw the shelves with frames again
   // —— ClipArtCraft: out (update-in-place) and in (tags/★ merged, new clip art added)
   let shown = [], shownU = [];
   async function srv() { const S = await ABD_repo.server(); return { url: S.url, h: await ABD_repo.headers(S.url) }; }
