@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Shaders check</title>
+<style>body{font:11px system-ui;margin:8px;background:#eee}div{display:inline-block;width:150px;margin:3px;vertical-align:top}canvas{width:150px;height:110px;display:block;background:#fff}</style>
+<body><script src="../shaders/abdg-shaders.js"></script><script>
+(async () => { const out = []; for (const s of ABDG_shaders.list) { const d = document.createElement('div'); try { const c = await ABDG_shaders.render(s.id, ABDG_shaders.params(s.id), 300, 220); d.append(c); out.push([s.id, 'ok']); } catch (e) { out.push([s.id, 'ERR ' + e.message]); } d.append(s.label + ' (' + s.presets.length + ')'); document.body.append(d); } window.RESULT = out; })();
+</script></body>

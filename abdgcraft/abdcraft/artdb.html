@@ -117,8 +117,9 @@
 <script src="../shared/abdg-travel-gallery.js?v=20261227-g2"></script>
 <script src="../shared/abdg-bg-gallery.js?v=20261228-a1"></script>
 <script src="paintings/index.js"></script>
-<script src="../shared/abdg-textures.js?v=20261228-t2"></script>
-<script src="abd-usable.js?v=20261228-u26"></script>
+<script src="../shared/abdg-textures.js?v=20261228-t3"></script>
+<script src="../shared/abdg-texpics.js?v=20261228-p1"></script>
+<script src="abd-usable.js?v=20261228-u27"></script>
 <script src="abd-strips.js?v=20261227-k5"></script>
 <script src="abd-repo.js?v=20261227-r4"></script>
 <script src="abd-artclip.js?v=20261228-c10"></script>
@@ -277,7 +278,7 @@
     $('addtag').onclick = () => { db.tag(key, $('tagin').value, true); tags(); side(key); };
     $('deltag').onclick = () => { db.tag(key, $('tagin').value, false); tags(); side(key); show(); };
   }
-  addEventListener('abd-data-loaded', (e) => { if (e.detail && e.detail.key === 'paintings-mini') try { show(); } catch (er) { /* not ready */ } });   // famous paintings arrived: draw the shelves with frames again
+  addEventListener('abd-data-loaded', (e) => { if (e.detail && (e.detail.key === 'paintings-mini' || e.detail.key === 'texture-pics')) try { show(); } catch (er) { /* not ready */ } });   // famous paintings arrived: draw the shelves with frames again
   // —— ClipArtCraft: out (update-in-place) and in (tags/★ merged, new clip art added)
   let shown = [], shownU = [];
   async function srv() { const S = await ABD_repo.server(); return { url: S.url, h: await ABD_repo.headers(S.url) }; }

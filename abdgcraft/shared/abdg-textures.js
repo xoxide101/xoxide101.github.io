@@ -136,6 +136,19 @@
       form: ['From the relief', 'The raised parts shine, the hollows stay dull: polished tops, worn edges', [N('level', 'Shine', 'How glossy the raised parts are')], null],   // (made from the Form layer: see layerOf)
     },
   };
+  // PICTURE and SHADER layers (any of the four): L.src is a seamless tile the page made (from a photo, a scan or a Paper shader).
+  // Ground and Ink use it as it is; Form and Light take only its greys (Contrast and Level change them).
+  const PIC = (k) => (L, P) => { let src = L.src || ''; if (src.startsWith('pic:')) src = (window.ABDG_texpicCache || {})[src.slice(4)] || '';
+    const c = val(L, 'contrast', 1, 0.2, 5), b = Number(L.level || 0) / 200;
+    if (!src) return { body: rect(k === 'g' ? '#d8d4cc' : k === 'i' ? 'none' : '#808080') };
+    const grey = k === 'f' || k === 'l', inv = k === 'l' && L.invert;
+    const flt = grey ? `<filter id="${P}q" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer>${['R', 'G', 'B'].map((ch) => `<feFunc${ch} type="linear" slope="${f2(inv ? -c : c)}" intercept="${f2((inv ? 0.5 + 0.5 * c : 0.5 - 0.5 * c) + b)}"/>`).join('')}</feComponentTransfer></filter>` : '';
+    return { defs: flt, body: `<image href="${src}" x="0" y="0" width="${S}" height="${S}" preserveAspectRatio="none"${grey ? ` filter="url(#${P}q)"` : ''}/>` }; };
+  const picSet = (k) => (k === 'f' || k === 'l' ? [N('contrast', 'Contrast', 'How strongly the greys differ'), N('level', 'Level', 'Lighter or darker overall')] : []);
+  for (const k of ['g', 'f', 'i', 'l']) {
+    KINDS[k].picture = ['Picture', 'A picture used as this layer: a photo, scan or texture file (made seamless). A single picture that is the whole texture goes in Ground, and its detail makes Form', picSet(k), PIC(k)];
+    KINDS[k].shader = ['Shader (Paper shaders)', 'A Paper shader drawn as this layer: paper texture, grain gradient, mesh gradient, voronoi, perlin noise, waves, warp… (made seamless)', picSet(k), PIC(k)];
+  }
   const DEF = { g: { on: true, kind: 'mottle', c1: '#e9e4da', c2: '#cfc5b3' }, f: { on: true, kind: 'noise' }, i: { on: false, kind: 'speckle', c1: '#3a3a3a' }, l: { on: true, kind: 'even' } };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
@@ -154,7 +167,9 @@
     const big = (id, extra = '') => `<rect x="${-S}" y="${-S}" width="${W + 2 * S}" height="${W + 2 * S}" fill="url(#${id})"${extra}/>`, flatGrey = (v) => `<rect x="0" y="0" width="${W}" height="${W}" fill="${grey(v)}"/>`;
     const grp = (id, label, body, style = '') => (layered ? `<g id="${id}" inkscape:groupmode="layer" inkscape:label="${label}"${style}>${body}</g>` : `<g${style}>${body}</g>`);
     let body = '';
-    if (mode === 'height') body = pat.f && on('f') ? big(pat.f) : flatGrey(0.5);
+    if (mode === 'ground') body = pat.g ? big(pat.g) : flatGrey(0.85); // one layer on its own (for files named name.ground / name.ink)
+    else if (mode === 'ink') body = pat.i ? big(pat.i) : '';
+    else if (mode === 'height') body = pat.f && on('f') ? big(pat.f) : flatGrey(0.5);
     else if (mode === 'gloss') body = pat.l ? big(pat.l) : flatGrey(0);
     else {
       body += grp('ground', '1 Ground', pat.g ? big(pat.g) : flatGrey(0.85));
@@ -213,5 +228,11 @@
   }
   // what a texture is for: paper (a surface to paint/print on), pigment (paint and ink settling on paper), material (a surface for 3D and fills), relief (height/bump only)
   const USES = { paper: 'Paper', pigment: 'Pigment', material: 'Material', relief: 'Relief (bump only)' };
-  window.ABDG_textures = { uses: USES, size: S, kinds: KINDS, defaults: DEF, presets: PRESETS, render, random, clone, code, val };
+  // FILE NAMES that match the layering: name.ground / name.form / name.ink / name.light (one layer each), name.flat (one picture that is the
+  // whole texture: sorted into Ground, with Form made from its detail). Other usual names are understood too.
+  const FILE_ROLE = [[/\.(ground|albedo|base_?colou?r|diffuse|colou?r|col)$/i, 'g'], [/\.(form|height|bump|disp(lacement)?|relief)$/i, 'f'], [/\.(normal|nrm|nor)$/i, 'n'],
+    [/\.(ink|detail|marks?|overlay)$/i, 'i'], [/\.(light|gloss|specular|spec|shine)$/i, 'l'], [/\.(rough(ness)?)$/i, 'r'], [/\.(flat|preview|full|texture|tex)$/i, 'flat']];
+  function roleOf(fileName) { const base = String(fileName).replace(/\.[a-z0-9]+$/i, '').replace(/[_\- ](ground|albedo|base_?colou?r|diffuse|colou?r|form|height|bump|disp(lacement)?|normal|nrm|ink|detail|light|gloss|specular|rough(ness)?|flat|preview)$/i, (m) => '.' + m.slice(1));
+    for (const [re, r] of FILE_ROLE) if (re.test(base)) return { role: r, name: base.replace(re, '') }; return { role: 'flat', name: base }; }
+  window.ABDG_textures = { uses: USES, roleOf, LAYER_FILE: { g: 'ground', f: 'form', i: 'ink', l: 'light' }, size: S, kinds: KINDS, defaults: DEF, presets: PRESETS, render, random, clone, code, val };
 })();

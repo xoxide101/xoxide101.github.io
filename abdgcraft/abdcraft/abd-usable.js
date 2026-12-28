@@ -218,7 +218,9 @@
         tip: 'A texture of ' + code.length + ' layers (' + code.split('').map((c) => N[c]).join(', ') + '): one seamless tile. ✎ Open in Textures to change it, wrap it in 3D or save its material maps',
         info: { Engine: 'Textures (ABDG_textures)', For: T.uses[r.use || 'material'] || r.use, Layers: code.toUpperCase() + ' (' + code.split('').map((c) => N[c] + ': ' + ((r[c] && r[c].kind) || '')).join(', ') + ')', Seamless: 'yes (tile)', Relief: r.relief ?? 50, Shine: r.shine ?? 40, Metal: r.metal || 0, Seed: r.seed } }); };
     T.presets.forEach((r) => one(r, (T.uses[r.use] || 'Material') + ' textures', 'texture:' + slug(r.name)));
-    mine.forEach((r) => one(r, 'My textures', 'texture:my-' + slug(r.name))); }
+    mine.forEach((r) => one(r, 'My textures', 'texture:my-' + slug(r.name)));
+    // textures made from pictures keep them in the picture store (abdg-texpics.js): load them, then draw again
+    const PX = window.ABDG_texpics; if (PX && !PX.ready(mine)) PX.need(mine).then((n) => { if (n) { cache = null; dispatchEvent(new CustomEvent('abd-data-loaded', { detail: { key: 'texture-pics' } })); } }).catch(() => 0); }
   window.addEventListener('storage', (e) => { if (e.key === 'abdg-textures') cache = null; });
   function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed, artwork, paintings, textures].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
   window.addEventListener('abd-brushlib', () => { cache = null; });

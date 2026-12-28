@@ -62,6 +62,10 @@
   <button class="b" id="bSeed" title="Same recipe, another seed: the same texture grown differently">⟳ Reseed</button>
   <button class="b" id="bUndo" title="Undo the last change (Ctrl+Z)">↶ Undo</button>
   <span class="sep"></span>
+  <button class="b" id="bOpen" title="📂 Open pictures as textures (or drop them on the page). Files named by layer go together: name.ground / name.form / name.ink / name.light (also _albedo, _height, _normal, _roughness…). One picture that is the whole texture goes in Ground, and the gaps are filled: Form from its detail, Light from the Form. Many textures at once: each is made and kept in My textures">📂 Open pictures</button>
+  <input type="file" id="fOpen" accept="image/*" multiple hidden>
+  <label title="⊞ Make opened pictures and shader layers seamless: the edges are blended across so the tile repeats with no seam"><input type="checkbox" id="seam" checked> ⊞ Seamless</label>
+  <span class="sep"></span>
   <button class="b pri" id="bKeep" title="★ Keep it in My textures (this browser), with its recipe, to open and change later">★ Keep</button>
   <button class="b" id="bSvg" title="💾 Save the SVG master: one seamless tile, the four layers as real named layers (Inkscape/Illustrator see them), the recipe inside">💾 SVG (layers)</button>
   <button class="b" id="bPng" title="🖼 Save one tile as a PNG at the size picked beside it (made from the SVG)">🖼 PNG tile</button>
@@ -76,6 +80,8 @@
     <div class="grid" id="gPre"></div>
     <h3 title="Textures made from the maths: one kind per layer, colours that belong together">🎲 From the maths <button class="b" id="bMore" title="Show ten more">Ten more</button></h3>
     <div class="grid" id="gRnd"></div>
+    <h3 title="Paper shaders (paper-design/shaders, Apache-2.0): each one drawn from a formula, used as a layer. Click one to start a texture with it in its layer: Ground (colour), Form (relief), Ink (marks) or Light (shine)">✨ Shaders</h3>
+    <div class="grid" id="gSh"></div>
     <h3 title="Your kept textures (in this browser). Click to open; ✕ removes">★ My textures</h3>
     <div class="grid" id="gMine"></div>
   </div>
@@ -105,7 +111,9 @@
     <div class="note">Ground → <b>colour</b> (the texture map). Form greys → <b>height</b> (white = high): the <b>height / bump</b> map, also turned into a <b>normal</b> map. Ink → painted onto the colour. Light greys → <b>gloss</b> (white = shiny; roughness is its opposite).</div>
   </div>
 </main>
-<script src="../shared/abdg-textures.js?v=20261228-t2"></script>
+<script src="../shared/abdg-textures.js?v=20261228-t3"></script>
+<script src="../shared/abdg-texpics.js?v=20261228-p1"></script>
+<script src="../shaders/abdg-shaders.js?v=20261228-s1"></script>
 <script src="../shared/abdg-savesvg.js"></script>
 <script src="three-wrap.js?v=20261228-t1"></script>
 <script>
@@ -132,7 +140,134 @@
   function roughOf(gc) { const n = gc.width, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(gc, 0, 0); const im = g.getImageData(0, 0, n, n), d = im.data, s = 0.2 + 0.8 * (rec.shine ?? 50) / 100;
     for (let o = 0; o < d.length; o += 4) { const v = 255 - d[o] * s; d[o] = d[o + 1] = d[o + 2] = v; } g.putImageData(im, 0, 0); return c; }
   async function maps(n) { const [albedo, height, gloss] = await Promise.all(['albedo', 'height', 'gloss'].map((m) => raster(T.render(rec, { mode: m }), n)));
-    return { albedo, height, normal: normalOf(height, rec.relief ?? 50), gloss, rough: roughOf(gloss) }; }
+    let normal = normalOf(height, rec.relief ?? 50); const gn = rec.given && rec.given.normal && PX.cache[rec.given.normal.slice(4)];
+    if (gn) normal = await new Promise((ok) => { const im = new Image(); im.onload = () => { const c = mk(n); c.getContext('2d').drawImage(im, 0, 0, n, n); ok(c); }; im.onerror = () => ok(normal); im.src = gn; });
+    return { albedo, height, normal, gloss, rough: roughOf(gloss) }; }
+  // ---- PICTURES as layers: crop to a square, make seamless, find the detail (for Form), keep in the picture store
+  const PX = window.ABDG_texpics, SH = window.ABDG_shaders, TILE = 1024;
+  const mk = (n) => Object.assign(document.createElement('canvas'), { width: n, height: n });
+  // any picture → n × n (the centre square), blended across its edges so it repeats with no seam: each way in turn,
+  // the picture shifted half a tile (its seam now in the middle) shows near the edges, the picture itself in the middle
+  // does the picture already repeat? its opposite edges match about as well as neighbouring pixels do
+  function tiles(src) { const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data, L = (x, y) => { const o = (y * w + x) * 4; return 0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]; }; let edge = 0, near = 0, k = 0;
+    for (let y = 0; y < h; y++) { edge += Math.abs(L(0, y) - L(w - 1, y)); near += Math.abs(L(0, y) - L(1, y)) + Math.abs(L(w - 1, y) - L(w - 2, y)); k++; }
+    for (let x = 0; x < w; x++) { edge += Math.abs(L(x, 0) - L(x, h - 1)); near += Math.abs(L(x, 0) - L(x, 1)) + Math.abs(L(x, h - 1) - L(x, h - 2)); k++; }
+    return edge / k <= 1.6 * (near / (2 * k)) + 2; }
+  function seamless(src, n = TILE, on = $('seam').checked) { const c = mk(n), g = c.getContext('2d', { willReadFrequently: true }), w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, q = Math.min(w, h);
+    if (on && tiles(src)) { g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h, 0, 0, n, n); c.tiled = 'already'; return c; }   // a tile already: whole, stretched to the square (keeps repeating)
+    g.drawImage(src, (w - q) / 2, (h - q) / 2, q, q, 0, 0, n, n); if (!on) return c;
+    evenLight(c);   // a photo: even out its big light falloff (dark edges, a lamp to one side) so blending the edges leaves no dark cross
+    const im = g.getImageData(0, 0, n, n), h2 = n >> 1, wt = new Float32Array(n);
+    for (let x = 0; x < n; x++) { const e = Math.min(x + 0.5, n - x - 0.5) / n, t = Math.min(1, e / 0.22); wt[x] = t * t * (3 - 2 * t); }
+    for (const ax of [0, 1]) { const a = im.data, b = new Uint8ClampedArray(a);
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4, so = ax ? (((y + h2) % n) * n + x) * 4 : (y * n + (x + h2) % n) * 4, w1 = wt[ax ? y : x];
+        for (let k = 0; k < 4; k++) a[o + k] = b[o + k] * w1 + b[so + k] * (1 - w1); } }
+    g.putImageData(im, 0, 0); return c; }
+  // divide out the light over big distances (a blur a quarter of the picture wide), keep the stains, grain and colour
+  function evenLight(c) { const n = c.width, g = c.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, n, n), d = im.data, M = [0, 0, 0];
+    const bb = mk(n), bbg = bb.getContext('2d', { willReadFrequently: true }); bbg.filter = `blur(${Math.round(n / 8)}px)`; bbg.drawImage(c, 0, 0); bbg.filter = 'none'; const B2 = bbg.getImageData(0, 0, n, n).data;
+    for (let o = 0; o < d.length; o += 4) for (let k = 0; k < 3; k++) M[k] += d[o + k]; for (let k = 0; k < 3; k++) M[k] /= d.length / 4;
+    for (let o = 0; o < d.length; o += 4) for (let k = 0; k < 3; k++) { const L = Math.max(8, B2[o + k]); d[o + k] = Math.min(255, d[o + k] * (0.25 + 0.75 * M[k] / L)); }
+    g.putImageData(im, 0, 0); return c; }
+  // the fine detail of a picture as greys (128 = flat): the picture minus a blurred copy of itself (wrapping, so it tiles), evened out
+  function detail(c, r = 10) { const n = c.width, big = mk(n * 3), bg = big.getContext('2d'); for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) bg.drawImage(c, x * n, y * n);
+    const bl = mk(n), g = bl.getContext('2d', { willReadFrequently: true }); g.filter = `blur(${Math.round(r * n / 512)}px)`; g.drawImage(big, -n, -n); g.filter = 'none';
+    const A = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, n, n).data, B = g.getImageData(0, 0, n, n), d = B.data, L = new Float32Array(n * n); let s2 = 0;
+    for (let i = 0, o = 0; i < L.length; i++, o += 4) { const v = (0.3 * A[o] + 0.59 * A[o + 1] + 0.11 * A[o + 2]) - (0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]); L[i] = v; s2 += v * v; }
+    const k = 46 / (Math.sqrt(s2 / L.length) || 1); for (let i = 0, o = 0; i < L.length; i++, o += 4) { d[o] = d[o + 1] = d[o + 2] = 128 + L[i] * k; d[o + 3] = 255; }
+    g.putImageData(B, 0, 0); return bl; }
+  // Ink from a picture: white = see-through, dark marks kept (with their colour)
+  function inkOf(c) { const n = c.width, g = c.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, n, n), d = im.data;
+    for (let o = 0; o < d.length; o += 4) { const l = 0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]; d[o + 3] = Math.min(d[o + 3], 255 - l); } g.putImageData(im, 0, 0); return c; }
+  const keepPic = (c, alpha, persist) => PX.put(alpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9), persist).then((id) => 'pic:' + id);
+  const loadImg = (file) => new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { ok(im); setTimeout(() => URL.revokeObjectURL(u), 1000); }; im.onerror = () => no(new Error('not a picture: ' + file.name)); im.src = u; });
+  const useOf = (name) => (/paper|parchment|kraft|card|vellum|papyrus/i.test(name) ? 'paper' : /water ?colou?r|ink|pigment|paint|wash|gouache/i.test(name) ? 'pigment' : 'material');
+  // one texture from files that belong together (by name): sorted by layer; what is missing is filled in
+  async function fromFiles(name, F) { const r = { name: name.replace(/[-_]+/g, ' ').trim() || 'Picture texture', use: useOf(name), seed: 7, relief: 50, shine: 20, metal: 0, light: { az: 135, el: 50 }, from: 'pictures' };
+    const pic = async (f) => seamless(await loadImg(f));
+    // one grey picture = a height map (bump textures): it belongs in Form, the Ground gets a plain base colour
+    if (F.flat && !F.g && !F.f) { const im = await loadImg(F.flat), t = mk(64), tg = t.getContext('2d', { willReadFrequently: true }); tg.drawImage(im, 0, 0, 64, 64); const d = tg.getImageData(0, 0, 64, 64).data; let sat = 0;
+      for (let o = 0; o < d.length; o += 4) sat += Math.max(d[o], d[o + 1], d[o + 2]) - Math.min(d[o], d[o + 1], d[o + 2]);
+      if (sat / (d.length / 4) < 6) { F = Object.assign({}, F, { f: F.flat }); delete F.flat; r.use = 'relief' === r.use ? r.use : r.use === 'paper' ? 'paper' : 'material'; r.relief = 65; r.grey = true; } }
+    const base = F.g || F.flat; let gc = null;
+    if (base) { gc = await pic(base); r.g = { on: true, kind: 'picture', src: await keepPic(gc, false, true) }; } else r.g = r.grey ? { on: true, kind: 'mottle', c1: '#c9c3b8', c2: '#a8a196', filled: 'a plain base (the picture was a height map)' } : { on: true, kind: 'paper', c1: '#ede6d8' };
+    if (F.f) r.f = { on: true, kind: 'picture', src: await keepPic(await pic(F.f), false, true) };
+    else if (gc) r.f = { on: true, kind: 'picture', src: await keepPic(detail(gc), false, true), filled: 'detail of the Ground picture' };
+    else r.f = { on: true, kind: 'noise' };
+    r.i = F.i ? { on: true, kind: 'picture', src: await keepPic(inkOf(await pic(F.i)), true, true) } : { on: false, kind: 'none' };
+    if (F.l) r.l = { on: true, kind: 'picture', src: await keepPic(await pic(F.l), false, true) };
+    else if (F.r) r.l = { on: true, kind: 'picture', invert: true, src: await keepPic(await pic(F.r), false, true) };
+    else r.l = { on: true, kind: 'form', level: -60, filled: 'from the Form layer' };
+    if (F.n) r.given = { normal: await keepPic(await pic(F.n), false, true) };
+    r.files = Object.fromEntries(Object.entries(F).map(([k, f]) => [k, f.name]));
+    return r; }
+  async function openFiles(list) { const files = [...list].filter((f) => /^image\//.test(f.type) && !/svg/.test(f.type)); if (!files.length) { say('No pictures in that'); return; }
+    const groups = new Map(); for (const f of files) { const { role, name } = T.roleOf(f.name), key = name.toLowerCase(); if (!groups.has(key)) groups.set(key, { name, F: {} }); groups.get(key).F[role] = f; }
+    const made = []; let i = 0;
+    for (const { name, F } of groups.values()) { say(`📂 Making ${++i} of ${groups.size}: “${name}” (${Object.keys(F).map((k) => T.LAYER_FILE[k] || k).join(', ')})…`);
+      try { made.push(await fromFiles(name, F)); } catch (e) { console.warn(e); } await new Promise((ok) => setTimeout(ok)); }
+    if (!made.length) { say('Those pictures could not be read'); return; }
+    if (made.length > 1) { const M = mine(); for (const r of made) { r.t = Date.now(); const j = M.findIndex((x) => x.name === r.name); if (j >= 0) M.splice(j, 1); M.unshift(r); } localStorage.setItem(KEY, JSON.stringify(M.slice(0, 2000))); drawLibs(); }
+    push(); rec = T.clone(made[0]); drawLayers(); draw();
+    say(made.length > 1 ? `📂 ${made.length} textures made and kept in My textures (the first is open)` : `📂 “${made[0].name}” made: ${made[0].grey ? 'a grey picture, so it went in Form as the relief (height map); Ground got a plain base, Light comes from the Form' : made[0].files.flat ? 'one picture, so Form was made from its detail and Light from the Form' : 'layers from the file names: ' + Object.keys(made[0].files).map((k) => T.LAYER_FILE[k] || k).join(', ')}`); }
+  $('bOpen').onclick = () => $('fOpen').click(); $('fOpen').onchange = () => { openFiles($('fOpen').files); $('fOpen').value = ''; };
+  addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  addEventListener('drop', (e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); openFiles(e.dataTransfer.files); });
+  // ---- SHADERS as layers (Paper shaders): which layer each belongs in, its settings as zero-centred adjustments of a preset
+  const SH_ROLE = { 'mesh-gradient': 'g', 'static-mesh-gradient': 'g', 'static-radial-gradient': 'g', 'grain-gradient': 'g', 'color-panels': 'g', 'smoke-ring': 'g', 'gem-smoke': 'g', 'god-rays': 'g', metaballs: 'g', warp: 'g', swirl: 'g', spiral: 'g', 'dot-orbit': 'g', 'neuro-noise': 'g', 'pulsing-border': 'g', 'liquid-metal': 'l', 'lens-distortion': 'g',
+    'paper-texture': 'f', 'perlin-noise': 'f', 'simplex-noise': 'f', voronoi: 'f', waves: 'f', 'fluted-glass': 'f', water: 'l', 'halftone-dots': 'i', 'halftone-cmyk': 'i', dithering: 'i', 'dot-grid': 'i', 'image-dithering': 'i' };
+  // picture filters: they take the layers under them as their picture (the others draw on their own)
+  const FEED = new Set(['fluted-glass', 'image-dithering', 'halftone-dots', 'halftone-cmyk', 'lens-distortion']);
+  const SH_SKIP = new Set(['heatmap']), SIZING = new Set(['fit', 'originX', 'originY', 'offsetX', 'offsetY', 'worldWidth', 'worldHeight', 'speed']);
+  const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}/i.test(v);
+  function shParams(sh) { const p = SH.params(sh.id, sh.preset); if (!p) return null; const A = sh.adj || {};
+    for (const [k, d] of Object.entries(A)) { const v = p[k]; if (typeof v !== 'number' || !d) continue;
+      if (k === 'rotation' || k === 'angle') p[k] = v + d * 1.8; else if (k === 'frame') p[k] = v + d * 300; else if (k === 'seed') p[k] = v + d;
+      else if (v === 0) p[k] = d / 100; else p[k] = v * Math.pow(2, d / 50); if (Number.isInteger(v) && Math.abs(v) >= 2 && k !== 'rotation') p[k] = Math.max(1, Math.round(p[k])); }
+    for (const [k, c] of Object.entries(sh.cols || {})) { if (Array.isArray(p[k]) && Array.isArray(c)) c.forEach((cc, j) => { if (cc) p[k][j] = cc; }); else if (c && !Array.isArray(c)) p[k] = c; }
+    return p; }
+  // draw the shader for layer k (image filters get the Ground under them as their picture)
+  async function shaderSrc(k, L, n = TILE, persist = false) { if (!SH || !L.sh) return; const p = shParams(L.sh); if (!p) return;
+    let img; if (FEED.has(L.sh.id) && k !== 'g') { const base = T.clone(rec); base[k] = { on: false, kind: 'none' }; img = await raster(T.render(base, { mode: 'ground' }), 512).then((c) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = c.toDataURL(); })); }
+    let c = await SH.render(L.sh.id, p, n, n, { image: img }); c = seamless(c, n, L.seam !== false && $('seam').checked);
+    L.src = await keepPic(k === 'i' ? inkOf(c) : c, k === 'i', persist); }
+  const pending = new Set();
+  // fill in what a recipe needs before it can be drawn: stored pictures, and shader layers not drawn yet
+  async function fill(r, persist) { await PX.need(r).catch(() => 0); for (const k of ['g', 'f', 'i', 'l']) { const L = r[k]; if (L && L.kind === 'shader' && L.sh && (!L.src || !PX.ready({ s: L.src }))) await shaderSrc(k, L, TILE, persist); } }
+  const isReady = (r) => PX.ready(r) && ['g', 'f', 'i', 'l'].every((k) => !(r[k] && r[k].kind === 'shader' && r[k].sh && !r[k].src));
+  function shaderBody(k, L, bd) {
+    const row = document.createElement('div'); row.style.cssText = 'grid-column:1/4;display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:2px 0';
+    const s1 = document.createElement('select'); s1.title = 'Which Paper shader draws this layer'; s1.style.maxWidth = '150px';
+    for (const [lk, ln] of Object.entries(LN)) { const og = document.createElement('optgroup'); og.label = 'For ' + ln; for (const x of SH.list) if (!SH_SKIP.has(x.id) && (SH_ROLE[x.id] || 'g') === lk) og.append(Object.assign(document.createElement('option'), { value: x.id, textContent: x.label + (FEED.has(x.id) ? ' (filters the layers under it)' : '') })); s1.append(og); }
+    const s2 = document.createElement('select'); s2.title = 'A ready-made look of this shader (its preset)';
+    L.sh = L.sh || { id: { g: 'grain-gradient', f: 'paper-texture', i: 'halftone-dots', l: 'water' }[k], preset: '', adj: {}, cols: {} };
+    s1.value = L.sh.id; (SH.list.find((x) => x.id === L.sh.id) || { presets: [] }).presets.forEach((n) => s2.append(Object.assign(document.createElement('option'), { value: n, textContent: n }))); s2.value = L.sh.preset || s2.options[0]?.value || '';
+    const redo = (live) => { L.src = ''; draw(live); };
+    s1.onchange = () => change(() => { L.sh = { id: s1.value, preset: '', adj: {}, cols: {} }; L.src = ''; drawLayers(); });
+    s2.onchange = () => change(() => { L.sh.preset = s2.value; L.sh.adj = {}; L.sh.cols = {}; L.src = ''; drawLayers(); });
+    const dice = Object.assign(document.createElement('button'), { className: 'b', textContent: '🎲', title: 'A variation: every setting nudged a little, a new moment and seed' }); dice.style.height = '22px';
+    dice.onclick = () => change(() => { const p = SH.params(L.sh.id, L.sh.preset); L.sh.adj = {}; for (const [kk, v] of Object.entries(p)) if (typeof v === 'number' && !SIZING.has(kk)) L.sh.adj[kk] = Math.round((Math.random() * 2 - 1) * (kk === 'frame' || kk === 'seed' ? 100 : 35)); L.src = ''; drawLayers(); });
+    const sm = Object.assign(document.createElement('label'), { title: 'Make this layer seamless (blend its edges across)' }); const cb = Object.assign(document.createElement('input'), { type: 'checkbox', checked: L.seam !== false }); cb.onchange = () => change(() => { L.seam = cb.checked; L.src = ''; }); sm.append(cb, ' ⊞');
+    row.append(s1, s2, dice, sm); bd.append(row);
+    const p = SH.params(L.sh.id, L.sh.preset) || {}; L.sh.adj = L.sh.adj || {}; L.sh.cols = L.sh.cols || {};
+    const nice = (kk) => kk.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+    for (const [kk, v] of Object.entries(p)) {
+      if (SIZING.has(kk)) continue;
+      if (typeof v === 'number') slider(L.sh.adj, kk, nice(kk), nice(kk) + ' (the preset’s ' + kk + ' is ' + (+v.toFixed(3)) + (kk === 'frame' ? ': the moment in the animation' : '') + ')', bd, (live) => { if (live) return; redo(false); });
+      else if (isHex(v) || (Array.isArray(v) && v.some(isHex))) { const arr = Array.isArray(v), vals = arr ? v : [v], wrap = document.createElement('span'); wrap.style.cssText = 'display:flex;gap:2px;flex-wrap:wrap';
+        vals.forEach((cv, j) => { if (!isHex(cv)) return; const cur = arr ? (L.sh.cols[kk] || [])[j] : L.sh.cols[kk]; const ci = Object.assign(document.createElement('input'), { type: 'color', value: (cur || cv).slice(0, 7), title: nice(kk) + (arr ? ' ' + (j + 1) : '') }); ci.style.width = '24px';
+          ci.onchange = () => change(() => { if (arr) { const a = L.sh.cols[kk] = L.sh.cols[kk] || []; a[j] = ci.value + cv.slice(7); } else L.sh.cols[kk] = ci.value + cv.slice(7); L.src = ''; }); wrap.append(ci); });
+        bd.append(Object.assign(document.createElement('span'), { textContent: nice(kk), title: nice(kk) }), wrap, document.createElement('span')); }
+    }
+    bd.append(Object.assign(document.createElement('div'), { textContent: 'Paper shaders · paper-design/shaders (Apache-2.0)', style: 'grid-column:1/4;color:#9ca3af;font-size:11px' }));
+  }
+  function pictureBody(k, L, bd) { const row = document.createElement('div'); row.style.cssText = 'grid-column:1/4;display:flex;gap:6px;align-items:center;margin:2px 0';
+    const b = Object.assign(document.createElement('button'), { className: 'b', textContent: '📂 Choose picture', title: 'Pick a picture for the ' + LN[k] + ' layer (made seamless when ⊞ Seamless is ticked)' }); b.style.height = '22px';
+    const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+    b.onclick = () => f.click(); f.onchange = async () => { if (!f.files[0]) return; const c = seamless(await loadImg(f.files[0])), src = await keepPic(k === 'i' ? inkOf(c) : c, k === 'i', false); change(() => { L.src = src; L.file = f.files[0].name; }); };
+    const im = Object.assign(document.createElement('img'), { alt: '', title: L.file || L.filled || 'this layer’s picture' }); im.style.cssText = 'width:34px;height:34px;object-fit:cover;border:1px solid #cbd5e1;border-radius:3px'; const u = L.src && L.src.startsWith('pic:') ? PX.cache[L.src.slice(4)] : L.src; if (u) im.src = u; else im.style.visibility = 'hidden';
+    row.append(b, f, im, Object.assign(document.createElement('span'), { textContent: L.file || L.filled || (u ? '' : 'no picture yet'), style: 'color:#6b7280;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px' })); bd.append(row); }
   // ---- the layers panel
   function slider(L, k, label, tip, wrap, onch) {
     const v = Number(L[k] || 0), r = Object.assign(document.createElement('input'), { type: 'range', min: -100, max: 100, step: 1, value: v, title: tip + ' (0 = normal)' }), out = Object.assign(document.createElement('span'), { className: 'v', textContent: (v > 0 ? '+' : '') + v, title: 'Double-click: back to 0 (normal)' });
@@ -152,6 +287,7 @@
       sel.value = L.kind; sel.onchange = () => change(() => { L.kind = sel.value; drawLayers(); });
       hd.append(eye, badge, Object.assign(document.createElement('span'), { className: 'ln', textContent: LN[k], title: TIP[k] }), sel);
       const bd = document.createElement('div'); bd.className = 'bd'; const def = K[L.kind] || K[Object.keys(K)[0]]; bd.title = def[1];
+      if (L.kind === 'picture') pictureBody(k, L, bd); else if (L.kind === 'shader') { if (SH) shaderBody(k, L, bd); else bd.append(Object.assign(document.createElement('span'), { textContent: 'The shaders did not load (shaders/abdg-shaders.js)', style: 'grid-column:1/4;color:#b91c1c' })); }
       for (const [key, label, tip, type, opts] of def[2]) {
         if (type === 'colour') { const c = Object.assign(document.createElement('input'), { type: 'color', value: L[key] || '#808080', title: tip || label }); c.onpointerdown = push; c.oninput = () => { L[key] = c.value; draw(true); }; c.onchange = () => draw();
           bd.append(Object.assign(document.createElement('span'), { textContent: label, title: tip || label }), c, document.createElement('span')); }
@@ -159,7 +295,7 @@
           bd.append(Object.assign(document.createElement('span'), { textContent: label, title: tip }), s, document.createElement('span')); }
         else slider(L, key, label, tip, bd, (live) => draw(live));
       }
-      if (!def[2].length) bd.append(Object.assign(document.createElement('span'), { textContent: 'No settings', style: 'grid-column:1/4;color:#9ca3af' }));
+      if (!def[2].length && L.kind !== 'shader' && L.kind !== 'picture') bd.append(Object.assign(document.createElement('span'), { textContent: 'No settings', style: 'grid-column:1/4;color:#9ca3af' }));
       div.append(hd, bd); host.append(div);
     }
     const fin = $('fin'); fin.innerHTML = '';
@@ -179,6 +315,7 @@
   // ---- drawing (live = while a slider moves: the main picture only, the maps after)
   let tmr = 0, gen = 0, last = null;
   function draw(live) {
+    if (!isReady(rec)) { const r = rec; if (!pending.has(r)) { pending.add(r); say('✨ Drawing the picture layers…'); fill(r).then(() => { pending.delete(r); if (r === rec) { drawLayers(); draw(live); say(''); } }).catch((e) => { pending.delete(r); say('A picture layer could not be drawn: ' + e.message); }); } return; }
     $('nm').value = rec.name || 'Texture'; $('useSel').value = rec.use || 'material';
     const svg = T.render(rec, { tiles: view === 'check' ? 3 : 1, mode: mapPick && view !== 'wrap' ? mapPick : 'flat' });
     if (view !== 'wrap' && !(mapPick === 'normal')) { let im = $('view').querySelector('img'); if (!im) { im = new Image(); im.alt = 'texture'; $('view').append(im); } im.src = uri(svg); }
@@ -228,7 +365,7 @@
   $('shape').onchange = () => W.shape(); $('rep').oninput = () => { $('repV').textContent = $('rep').value; W.reps(); };
   // ---- libraries: starters, from the maths, mine
   const mine = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
-  function thumb(r, host, tip, onDel) { const d = document.createElement('div'); d.className = 'th'; d.title = tip || r.name; const im = new Image(); im.loading = 'lazy'; im.alt = r.name; im.src = uri(T.render(r)); d.append(im, Object.assign(document.createElement('span'), { textContent: r.name }));
+  function thumb(r, host, tip, onDel) { const d = document.createElement('div'); d.className = 'th'; d.title = tip || r.name; const im = new Image(); im.loading = 'lazy'; im.alt = r.name; if (isReady(r)) im.src = uri(T.render(r)); else fill(r).then(() => { im.src = uri(T.render(r)); }).catch(() => 0); d.append(im, Object.assign(document.createElement('span'), { textContent: r.name }));
     d.onclick = () => { push(); rec = T.clone(r); drawLayers(); draw(); document.querySelectorAll('.th.on').forEach((x) => x.classList.remove('on')); d.classList.add('on'); say(`“${r.name}” opened: change anything`); };
     if (onDel) { const x = Object.assign(document.createElement('i'), { textContent: '✕', title: 'Remove from My textures' }); x.onclick = (e) => { e.stopPropagation(); onDel(); }; d.append(x); }
     host.append(d); }
@@ -239,6 +376,11 @@
   function drawUse() { const sel = $('useSel'); sel.innerHTML = Object.entries(T.uses).map(([k, l]) => `<option value="${k}">For: ${l}</option>`).join(''); sel.value = rec.use || 'material';
     const f = $('useF'); f.innerHTML = ''; for (const [k, l] of [['', 'All'], ...Object.entries(T.uses).filter(([k]) => k !== 'relief')]) { const b = Object.assign(document.createElement('button'), { className: 'b' + (useF === k ? ' on' : ''), textContent: l, title: k ? 'Show only the ' + l.toLowerCase() + ' starters' : 'Show every starter' }); b.style.height = '22px'; b.style.fontSize = '12px'; b.onclick = () => { useF = k; drawUse(); drawLibs(); }; f.append(b); } }
   $('useSel').onchange = () => change(() => { rec.use = $('useSel').value; });
+  // the ✨ Shaders shelf: each shader as a texture starter, in the layer it belongs to
+  function base(name) { return { name, use: 'material', seed: 7, relief: 40, shine: 20, metal: 0, light: { az: 135, el: 50 }, g: { on: true, kind: 'paper', c1: '#efe9dd' }, f: { on: false, kind: 'none' }, i: { on: false, kind: 'none' }, l: { on: true, kind: 'even', level: -60 } }; }
+  function shaderStarter(x) { const k = SH_ROLE[x.id] || 'g', r = base(x.label); r[k] = { on: true, kind: 'shader', sh: { id: x.id, preset: x.presets[0], adj: {}, cols: {} } }; if (k === 'f') r.relief = 60; if (k === 'l') { r.shine = 70; r.f = { on: true, kind: 'noise', depth: -50 }; } return r; }
+  async function drawShaders() { const host = $('gSh'); host.innerHTML = ''; if (!SH) { host.innerHTML = '<div class="empty" style="grid-column:1/4">The shaders did not load.</div>'; return; }
+    for (const x of SH.list) { if (SH_SKIP.has(x.id)) continue; const r = shaderStarter(x), k = SH_ROLE[x.id] || 'g'; thumb(r, host, `${x.label}: a Paper shader in the ${LN[k]} layer (${x.presets.length} looks: ${x.presets.join(', ')})`); await new Promise((ok) => setTimeout(ok, 0)); } }
   function more() { $('gRnd').innerHTML = ''; for (let i = 0; i < 9; i++) thumb(T.random(rndBase + i), $('gRnd'), 'From the maths, seed ' + (rndBase + i)); rndBase += 9; }
   $('bMore').onclick = more;
   // ---- the top bar
@@ -251,21 +393,23 @@
   const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   const master = () => T.render(rec, { layered: true }).replace('<defs>', `<metadata><abdg-texture xmlns="https://xoxide101.github.io/abdgcraft/ns" layers="${T.code(rec)}">${JSON.stringify(rec).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</abdg-texture></metadata><defs>`);
   const png = (c) => new Promise((ok) => c.toBlob(ok, 'image/png'));
-  $('bKeep').onclick = () => { const M = mine(), r = T.clone(rec); r.t = Date.now(); const i = M.findIndex((x) => x.name === r.name); if (i >= 0) M.splice(i, 1); M.unshift(r); localStorage.setItem(KEY, JSON.stringify(M.slice(0, 300))); drawLibs(); say(`★ “${r.name}” kept in My textures (layers ${T.code(r).toUpperCase()})`); };
+  $('bKeep').onclick = async () => { for (const id of PX.refs(rec)) if (PX.cache[id]) await PX.put(PX.cache[id], true); const M = mine(), r = T.clone(rec); r.t = Date.now(); const i = M.findIndex((x) => x.name === r.name); if (i >= 0) M.splice(i, 1); M.unshift(r); localStorage.setItem(KEY, JSON.stringify(M.slice(0, 300))); drawLibs(); say(`★ “${r.name}” kept in My textures (layers ${T.code(r).toUpperCase()})`); };
   $('bSvg').onclick = () => { save(new Blob([master()], { type: 'image/svg+xml' }), fname() + '.svg'); say('💾 SVG master saved: four named layers, the recipe inside'); };
   $('bPng').onclick = async () => { const n = +$('pxSel').value; save(await png(await raster(T.render(rec), n)), `${fname()}-${n}.png`); say(`🖼 PNG tile saved (${n} px)`); };
   $('bMaps').onclick = async () => { const n = +$('pxSel').value; say(`Making ${n} px maps…`); const m = await maps(n), [tile] = await Promise.all([raster(T.render(rec), n)]), b = fname();
     const enc = async (c) => new Uint8Array(await (await png(c)).arrayBuffer());
     const files = [{ name: `${b}/${b}_preview.png`, data: await enc(tile) }, { name: `${b}/${b}_albedo.png`, data: await enc(m.albedo) }, { name: `${b}/${b}_height.png`, data: await enc(m.height) }, { name: `${b}/${b}_bump.png`, data: await enc(m.height) }, { name: `${b}/${b}_normal.png`, data: await enc(m.normal) },
+      { name: `${b}/${b}.flat.png`, data: await enc(tile) }, { name: `${b}/${b}.ground.png`, data: await enc(await raster(T.render(rec, { mode: 'ground' }), n)) }, { name: `${b}/${b}.form.png`, data: await enc(m.height) },
+      ...(rec.i && rec.i.on !== false && rec.i.kind !== 'none' ? [{ name: `${b}/${b}.ink.png`, data: await enc(await raster(T.render(rec, { mode: 'ink' }), n)) }] : []), { name: `${b}/${b}.light.png`, data: await enc(m.gloss) },
       { name: `${b}/${b}_roughness.png`, data: await enc(m.rough) }, { name: `${b}/${b}_gloss.png`, data: await enc(m.gloss) }, { name: `${b}/${b}.svg`, data: master() },
-      { name: `${b}/material.json`, data: JSON.stringify({ name: rec.name, size: n, use: rec.use || 'material', layers: T.code(rec), maps: { albedo: `${b}_albedo.png`, height: `${b}_height.png`, normal: `${b}_normal.png`, bump: `${b}_bump.png`, bumpNote: 'the same greys as height (apps that ask for a bump map take this)', normalStyle: 'OpenGL (green up)', roughness: `${b}_roughness.png`, gloss: `${b}_gloss.png` }, metalness: (rec.metal ?? 0) / 100, seamless: true, recipe: rec }, null, 2) }];
+      { name: `${b}/material.json`, data: JSON.stringify({ name: rec.name, size: n, use: rec.use || 'material', layers: T.code(rec), layerFiles: { flat: `${b}.flat.png`, ground: `${b}.ground.png`, form: `${b}.form.png`, ink: rec.i && rec.i.on !== false && rec.i.kind !== 'none' ? `${b}.ink.png` : null, light: `${b}.light.png`, note: 'one file per layer (Ground colour, Form height, Ink marks, Light gloss); .flat is all of them together. 📂 Open pictures reads these names back' }, maps: { albedo: `${b}_albedo.png`, height: `${b}_height.png`, normal: `${b}_normal.png`, bump: `${b}_bump.png`, bumpNote: 'the same greys as height (apps that ask for a bump map take this)', normalStyle: 'OpenGL (green up)', roughness: `${b}_roughness.png`, gloss: `${b}_gloss.png` }, metalness: (rec.metal ?? 0) / 100, seamless: true, recipe: rec }, null, 2) }];
     save(await ABDG_savesvg.zip(files), b + '-maps.zip'); say(`🧊 Material maps saved (${n} px, ZIP)`); };
   // for agents and scripts: the same as the buttons
   window.ABDG_texturesPage = { get: () => T.clone(rec), set: (r) => { push(); rec = T.clone(r); drawLayers(); draw(); }, view: setView, maps: (n = 512) => maps(n), master, snap3d: () => W.snap() };
   // opened from the Library or another app: localStorage abdg-texture-open (one go), or #recipe=<json> in the address
   try { const h = /#recipe=(.+)$/.exec(location.hash), o = h ? decodeURIComponent(h[1]) : localStorage.getItem('abdg-texture-open'); localStorage.removeItem('abdg-texture-open');
     if (o) { const r = JSON.parse(o); delete r.eng; if (r && r.g) { rec = r; setTimeout(() => say(`“${r.name}” opened from the Library: change anything`)); } } } catch (e) { /* not a recipe */ }
-  drawMapsBox(); drawUse(); drawLayers(); drawLibs(); more(); draw();
+  drawMapsBox(); drawUse(); drawLayers(); drawLibs(); more(); draw(); setTimeout(drawShaders, 300);
 })();
 </script>
 </body>
