@@ -370,10 +370,11 @@
     const q = E('input', { type: 'search', placeholder: 'Search', title: 'Search by name' }), grid = E('div', { class: 'grid' }), tabs = E('div', { class: 'tabs' }); let tab = 'deco';
     const seed = E('input', { type: 'number', value: 1, min: 1, max: 9999, style: 'width:70px', title: 'Decorations: the seed (the same seed: the same picture)' });
     const look = E('select', { title: 'Decorations: colour, black and white, or one ink' }, E('option', { value: 'colour' }, 'Colour'), E('option', { value: 'bw' }, 'Black and white'), E('option', { value: 'one' }, 'One ink'));
-    const T = { deco: 'Decorations', geo: 'Geometry & maths', pic: 'Pictures', kept: 'Kept', file: 'SVG file…' };
+    const T = { deco: 'Decorations', geo: 'Geometry & maths', shape: 'Maths shapes', pic: 'Pictures', kept: 'Kept', file: 'SVG file…' };
     Object.entries(T).forEach(([k, l]) => tabs.append(E('button', { class: 'b sm' + (k === tab ? ' on' : ''), type: 'button', title: l, onclick: () => { if (k === 'file') { $('file').dataset.for = 'src'; $('file').onpick = (art, name) => { done({ kind: 'svg', name, art }); pop.remove(); }; $('file').click(); return; } tab = k; tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.textContent === l)); fill(); } }, l)));
     function fill() { const t = q.value.trim().toLowerCase(); let L = [];
       if (tab === 'deco' || tab === 'geo') L = Object.keys(ABD_geo.shapes).filter((f) => (tab === 'geo') === /^geo/.test(f)).map((f) => ({ name: (ABD_geo.shapes[f].l || f).replace(/ \(.*/, ''), ref: () => ({ kind: 'deco', fam: f, seed: +seed.value || 1, mode: look.value }) }));
+      if (tab === 'shape') { const cols = ['#b91c1c', '#1d4ed8', '#0f766e', '#b8860b', '#7a3fbf', '#1f2937']; L = Object.keys(K.SHAPES).filter((k2) => k2 !== 'canvas').map((k2, i) => ({ name: K.SHAPES[k2], ref: () => ({ kind: 'shape', shape: k2, n: k2 === 'star' ? 5 : k2 === 'polygon' ? 6 : k2 === 'stamp' ? 6 : 8, inner: k2 === 'rect' ? 15 : 45, aspect: k2 === 'rect' ? 40 : 80, col: cols[(+seed.value || 1) % cols.length] }) })); }
       if (tab === 'pic') L = Object.keys(ICONS).filter((id) => !/^<image/.test(ICONS[id][1] || '')).map((id) => ({ name: ICONS[id][0], ref: () => ({ kind: 'pic', id }) }));
       if (tab === 'kept') L = (ABD_gen.kept || []).filter((k) => k.body).map((k) => ({ name: k.n, ref: () => ({ kind: 'svg', name: k.n, art: { vb: k.vb, css: k.css || '', body: k.body } }) }));
       L = L.filter((x) => !t || x.name.toLowerCase().includes(t)).slice(0, 160);

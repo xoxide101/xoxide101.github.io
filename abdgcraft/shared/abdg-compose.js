@@ -33,6 +33,7 @@
       if (ref.kind === 'deco' && window.ABD_geo && ABD_geo.shapes[ref.fam]) { const m = ABD_geo.make({ kind: 'deco', fam: ref.fam, v: ref.v || {}, seed: ref.seed || 1, mode: ref.mode || 'colour', look: ref.look });
         a = { name: (ABD_geo.shapes[ref.fam].l || ref.fam).replace(/ \(.*/, ''), vb: m.vb, css: m.css || '', body: m.body }; }
       else if (ref.kind === 'pic' && IC() && IC()[ref.id] && !/^<image/.test(IC()[ref.id][1])) a = { name: IC()[ref.id][0], vb: [0, 0, 24, 24], css: '', body: IC()[ref.id][1] };
+      else if (ref.kind === 'shape') { const ring = shapeRing({ ...ref, size: 100, cx: 50, cy: 50 }); a = { name: SHAPES[ref.shape] || 'Shape', vb: [0, 0, 100, 100], css: '', body: `<path d="${lineD(ring, true)}" fill="${ref.col || '#b91c1c'}"${ref.line ? ` stroke="${ref.line}" stroke-width="${ref.lw || 3}"` : ''}/>` }; }   // any maths shape as a stamp (airmail stripes, confetti, tiles…)
       else if (ref.kind === 'svg' && ref.art) a = { name: ref.name || 'Art', vb: ref.art.vb, css: ref.art.css || '', body: ref.art.body };
     } catch (e) { a = null; }
     if (a) { a.id = 'cs' + hash(a.css + a.body); a.box = inkBox(a); a.outline = null; }
@@ -78,7 +79,7 @@
   const mStr = (M) => `matrix(${M.map((v) => r2(v * 1000) / 1000).join(' ')})`;
 
   // ------------------------------------------------------------------ maths outlines
-  const SHAPES = { polygon: 'Polygon', star: 'Star', ellipse: 'Circle / ellipse', superformula: 'Superformula', heart: 'Heart', rounded: 'Rounded square', gear: 'Gear (teeth)', flower: 'Flower (lobes)', reuleaux: 'Reuleaux (curved polygon)', drop: 'Drop (teardrop)', capsule: 'Capsule (pill)', stamp: 'Postage stamp (perforated edge)', tag: 'Luggage tag', ticket: 'Ticket (notched sides)', canvas: 'Whole canvas (a background)' };
+  const SHAPES = { polygon: 'Polygon', star: 'Star', ellipse: 'Circle / ellipse', superformula: 'Superformula', heart: 'Heart', rounded: 'Rounded square', gear: 'Gear (teeth)', flower: 'Flower (lobes)', reuleaux: 'Reuleaux (curved polygon)', drop: 'Drop (teardrop)', capsule: 'Capsule (pill)', rect: 'Rectangle (rounded corners)', stamp: 'Postage stamp (perforated edge)', tag: 'Luggage tag', ticket: 'Ticket (notched sides)', canvas: 'Whole canvas (a background)' };
   function shapeRing(o) { const n = Math.max(3, Math.round(o.n || 6)), R = (o.size || 150) / 2, cx = o.cx == null ? C : o.cx, cy = o.cy == null ? C : o.cy, rot = ((o.turn || 0) - 90) * Math.PI / 180, P = [];
     const polar = (f, m = 360) => { const pts = []; let mx = 0; for (let i = 0; i < m; i++) { const t = i / m * TAU, r = f(t); mx = Math.max(mx, Math.abs(r)); pts.push([t, r]); } return pts.map(([t, r]) => [r / (mx || 1), t]); };
     if (o.shape === 'canvas') return [[0, 0], [SZ, 0], [SZ, SZ], [0, SZ]];
@@ -91,6 +92,10 @@
         const k = R / 17; return H.map(([x, y]) => rotP([x * k, y * k + R * 0.08], (o.turn || 0) * Math.PI / 180, cx, cy)); }
       case 'drop': { const Q = []; for (let i = 0; i < 240; i++) { const t = i / 240 * TAU; Q.push([R * 0.85 * Math.sin(t) * Math.sin(t / 2), -R * Math.cos(t)]); } return Q.map((q) => rotP(q, (o.turn || 0) * Math.PI / 180, cx, cy)); }
       case 'capsule': { const a = R * (o.aspect || 50) / 100, h = Math.max(0, R - a), Q = []; for (let i = 0; i <= 60; i++) { const t = Math.PI + i / 60 * Math.PI; Q.push([a * Math.cos(t), -h + a * Math.sin(t)]); } for (let i = 0; i <= 60; i++) { const t = i / 60 * Math.PI; Q.push([a * Math.cos(t), h + a * Math.sin(t)]); }
+        return Q.map((q) => rotP(q, (o.turn || 0) * Math.PI / 180, cx, cy)); }
+      case 'rect': { const w = R, h = R * (o.aspect || 100) / 100, rc = Math.min(w, h) * Math.max(0, Math.min(100, o.inner == null ? 0 : o.inner)) / 100, Q = [];   // Aspect = height in % of the width, Inner = corner rounding in %
+        const arc = (cx2, cy2, a0) => { for (let j = 0; j <= 12; j++) { const t = a0 + j / 12 * Math.PI / 2; Q.push([cx2 + rc * Math.cos(t), cy2 + rc * Math.sin(t)]); } };
+        if (!rc) Q.push([-w, -h], [w, -h], [w, h], [-w, h]); else { arc(w - rc, -h + rc, -Math.PI / 2); arc(w - rc, h - rc, 0); arc(-w + rc, h - rc, Math.PI / 2); arc(-w + rc, -h + rc, Math.PI); }
         return Q.map((q) => rotP(q, (o.turn || 0) * Math.PI / 180, cx, cy)); }
       case 'stamp': case 'tag': case 'ticket': {   // travel shapes: Aspect = height in % of the width, Sides = perforations per short side (stamp) / notch size (ticket)
         const w = R, h = R * (o.aspect || 80) / 100, Q = [];
