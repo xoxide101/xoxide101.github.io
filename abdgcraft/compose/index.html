@@ -145,7 +145,7 @@
 <script src="../shared/abdg-compose.js?v=20261228-c4"></script>
 <script src="../shared/abdg-starters.js"></script>
 <script src="../shared/abdg-travel.js"></script>
-<script src="../shared/abdg-backgrounds.js?v=20261228-b6"></script>
+<script src="../shared/abdg-backgrounds.js?v=20261228-b7"></script>
 <script>
 'use strict';
 (function () {
@@ -441,15 +441,24 @@
   // ◐ STUDIO + COLOUR MAPS: designs in greys, coloured by a ramp (R.cmap, dark → light); the ramp is part of the recipe, so it saves and loads with it
   if (window.ABDG_backgrounds && ABDG_backgrounds.ramps) { const B = ABDG_backgrounds, MINE = 'abdg-ramps-mine', mine = () => { try { return JSON.parse(localStorage.getItem(MINE)) || {}; } catch (e) { return {}; } };
     let stSeed = 1 + Math.floor(Math.random() * 999), rcSeed = 1 + Math.floor(Math.random() * 999);
-    const fillSel = () => { const M = mine(); $('cmapSel').replaceChildren(E('option', { value: '' }, 'No colour map'), E('option', { value: '🎲' }, '🎲 A ramp from the maths'),
+    const fillSel = () => { const M = mine(); $('cmapSel').replaceChildren(E('option', { value: '' }, 'No colour map'), E('option', { value: '🎲' }, '🎲 A ramp from the maths'), E('option', { value: '🖼' }, '🖼 From a picture…'),
       E('optgroup', { label: 'Ramps' }, ...Object.keys(B.ramps).map((k) => E('option', { value: k }, k))), ...(Object.keys(M).length ? [E('optgroup', { label: 'My ramps' }, ...Object.keys(M).map((k) => E('option', { value: 'mine:' + k }, k)))] : []),
       E('option', { value: '*', hidden: true }, 'Own ramp')); };
+    // 🖼 a ramp from a picture: a photo, painting or swatch card; the dark-to-light colours it is made of become the ramp
+    let picWait = null; const picIn = E('input', { type: 'file', accept: 'image/*,.svg', id: 'cmapPic', hidden: true, title: 'A picture for 🖼 From a picture' }); document.body.append(picIn);
+    picIn.onchange = () => { const f = picIn.files && picIn.files[0], done = picWait || ((st, nm) => { if (st) { setMap(st, 'own ramp'); say(`🖼 ${nm}: the picture’s colours, dark to light, as a ramp. Change any swatch, ☆ to keep it`); } }); picWait = null; picIn.value = ''; if (!f) return done(null);
+      const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const k = Math.min(1, 160 / Math.max(im.naturalWidth || 160, im.naturalHeight || 160)), w = Math.max(1, Math.round((im.naturalWidth || 160) * k)), h = Math.max(1, Math.round((im.naturalHeight || 160) * k)), cv = document.createElement('canvas');
+        cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u);
+        let st = null; try { st = B.rampFromPixels(g.getImageData(0, 0, w, h).data, 5); } catch (e) { st = null; } done(st, 'From ' + f.name.replace(/\.[^.]+$/, '').slice(0, 24)); };
+      im.onerror = () => { URL.revokeObjectURL(u); say('That picture could not be opened here'); done(null); }; im.src = u; };
+    const rampFromPicture = (done) => { picWait = done; picIn.click(); };
     const setMap = (stops, name) => { if (!stops) { delete R.cmap; delete R.ramp; } else { R.cmap = stops.slice(); R.ramp = name; } draw(); };
     window._syncCmap = () => { const has = Array.isArray(R.cmap) && R.cmap.length > 1, M = mine(), v = !has ? '' : B.ramps[R.ramp] ? R.ramp : M[R.ramp] ? 'mine:' + R.ramp : '*'; if ($('cmapSel').value !== v) $('cmapSel').value = v;
       $('cmapSw').replaceChildren(...(has ? R.cmap.map((c, i) => { const inp = E('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(c) ? c : '#808080', title: `Ramp colour ${i + 1} of ${R.cmap.length} (${i === 0 ? 'the darkest parts' : i === R.cmap.length - 1 ? 'the lightest parts' : 'the middle greys'}): change it to recolour live`, style: 'width:18px;height:18px;padding:0;border:0;background:none;cursor:pointer' });
         inp.oninput = () => { R.cmap[i] = inp.value; R.ramp = 'own ramp'; draw(); }; return inp; }) : [])); $('bRampSave').hidden = !has; };
     fillSel();
     $('cmapSel').onchange = (e) => { const v = e.target.value; if (!v) { setMap(null); say('Colour map off: the design’s own colours'); return; }
+      if (v === '🖼') { rampFromPicture((st, nm) => { if (!st) { _syncCmap(); return; } setMap(st, 'own ramp'); say(`🖼 ${nm}: the picture’s colours, dark to light, as a ramp. Change any swatch, ☆ to keep it`); }); return; }
       if (v === '🎲') { const st = B.randomRamp(rcSeed++); setMap(st, 'own ramp'); say('🎲 A ramp from the maths: lightness climbs, hue drifts. Change any swatch, ☆ to keep it'); return; }
       if (v.startsWith('mine:')) { const k = v.slice(5); setMap(mine()[k], k); say(`◐ ${k} (my ramp)`); return; } setMap(B.ramps[v], v); say(`◐ Colour map: ${v}. Dark parts take the first colour, light parts the last`); };
     $('bRampSave').onclick = () => { if (!Array.isArray(R.cmap)) return; const nm = (prompt('Name for this ramp (kept in My ramps):', R.ramp && R.ramp !== 'own ramp' ? R.ramp + ' (mine)' : 'My ramp ' + (Object.keys(mine()).length + 1)) || '').trim(); if (!nm) return;
@@ -465,12 +474,12 @@
       say('🌈 This design in twelve colour maps (the last three from the maths): click one to use it, 📦 to pack all twelve with a cover'); };
     // the same ramp picker for ONE layer (layer panel › Colour map): each layer can take its own ramp, e.g. a gold heart on a midnight ground
     window._cmapField = (L, tip) => { const sel = E('select', { title: tip, style: 'flex:1;min-width:0' }), sw = E('span', { style: 'display:inline-flex;gap:1px' }), M = mine();
-      sel.append(E('option', { value: '' }, 'None (its own colours)'), E('option', { value: '🎲' }, '🎲 A ramp from the maths'), E('optgroup', { label: 'Ramps' }, ...Object.keys(B.ramps).map((k) => E('option', { value: k }, k))),
+      sel.append(E('option', { value: '' }, 'None (its own colours)'), E('option', { value: '🎲' }, '🎲 A ramp from the maths'), E('option', { value: '🖼' }, '🖼 From a picture…'), E('optgroup', { label: 'Ramps' }, ...Object.keys(B.ramps).map((k) => E('option', { value: k }, k))),
         ...(Object.keys(M).length ? [E('optgroup', { label: 'My ramps' }, ...Object.keys(M).map((k) => E('option', { value: 'mine:' + k }, k)))] : []), E('option', { value: '*', hidden: true }, 'Own ramp'));
       const has = () => Array.isArray(L.cmap) && L.cmap.length > 1, paint = () => { sw.replaceChildren(...(has() ? L.cmap.map((c, i) => { const inp = E('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(c) ? c : '#808080', title: `Ramp colour ${i + 1} of ${L.cmap.length} for this layer (${i === 0 ? 'its darkest parts' : i === L.cmap.length - 1 ? 'its lightest parts' : 'its middle greys'})`, style: 'width:18px;height:18px;padding:0;border:0;background:none;cursor:pointer' });
         inp.oninput = () => { L.cmap[i] = inp.value; L.cmapName = 'own ramp'; sel.value = '*'; draw(); }; return inp; }) : [])); };
       sel.value = !has() ? '' : B.ramps[L.cmapName] ? L.cmapName : M[L.cmapName] ? 'mine:' + L.cmapName : '*';
-      sel.onchange = () => { const v = sel.value; if (!v) { L.cmap = null; delete L.cmapName; } else if (v === '🎲') { L.cmap = B.randomRamp(rcSeed++); L.cmapName = 'own ramp'; sel.value = '*'; } else if (v.startsWith('mine:')) { L.cmap = mine()[v.slice(5)].slice(); L.cmapName = v.slice(5); } else { L.cmap = B.ramps[v].slice(); L.cmapName = v; } paint(); draw(); };
+      sel.onchange = () => { const v = sel.value; if (v === '🖼') { rampFromPicture((st) => { if (st) { L.cmap = st; L.cmapName = 'own ramp'; } sel.value = has() ? '*' : ''; paint(); draw(); }); return; } if (!v) { L.cmap = null; delete L.cmapName; } else if (v === '🎲') { L.cmap = B.randomRamp(rcSeed++); L.cmapName = 'own ramp'; sel.value = '*'; } else if (v.startsWith('mine:')) { L.cmap = mine()[v.slice(5)].slice(); L.cmapName = v.slice(5); } else { L.cmap = B.ramps[v].slice(); L.cmapName = v; } paint(); draw(); };
       paint(); return E('div', { class: 'f wide', title: tip }, E('label', {}, '◐ Colour map'), E('div', { style: 'display:flex;gap:4px;align-items:center;flex-wrap:wrap' }, sel, sw)); };
     $('bStudio').onclick = () => { const ks = Object.keys(B.studioKinds), L = []; for (let i = 0; i < 12; i++) L.push(B.make(ks[(stSeed + i) % ks.length], stSeed * 37 + i)); stSeed++; grid(L);
       say('◐ Twelve studio backgrounds: made in greys, coloured by a colour map. Open one, then 🌈 Recolour or pick a ramp'); };

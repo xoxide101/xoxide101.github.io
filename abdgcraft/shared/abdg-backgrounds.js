@@ -122,7 +122,22 @@
   function variations(rec, count = 12, seed = 1) { const names = Object.keys(RAMPS), out = [], r = rnd(seed * 97 + 3), used = new Set([rec.ramp]);
     while (out.length < count) { if (out.length >= count - 3) { const rr = randomRamp(seed * 13 + out.length); out.push(recolour(rec, rr)); continue; } const nm = names[Math.floor(r() * names.length)]; if (used.has(nm)) { if (used.size >= names.length) used.clear(); continue; } used.add(nm); out.push(recolour(rec, nm)); }
     return out; }
+  // ---- a ramp from a picture: the pixels sorted dark → light, cut into n equal bands; each band gives its DOMINANT hue (the
+  // chroma-weighted hue bin holding most of it, averaged inside that bin), so a sunset gives plum → coral → gold, not mud.
+  // rgba = Uint8ClampedArray (canvas ImageData.data); see-through pixels are left out. → ['#rrggbb', …] (dark first)
+  function rampFromPixels(rgba, n = 5) {
+    const px = []; for (let i = 0; i < rgba.length; i += 4) { if (rgba[i + 3] < 128) continue; const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2]; px.push([0.2126 * r + 0.7152 * g + 0.0722 * b, r, g, b]); }
+    if (px.length < n) return null; px.sort((x, y) => x[0] - y[0]);
+    const hex = (v) => '#' + v.map((c) => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0')).join(''), out = [];
+    for (let k = 0; k < n; k++) {
+      const band = px.slice(Math.floor(k * px.length / n), Math.max(Math.floor((k + 1) * px.length / n), Math.floor(k * px.length / n) + 1)), bins = Array.from({ length: 13 }, () => ({ w: 0, s: [0, 0, 0], c: 0 }));
+      for (const [, r, g, b] of band) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), ch = mx - mn; let bi = 12;   // bin 12 = the greys
+        if (ch > 18) { let h = mx === r ? ((g - b) / ch) % 6 : mx === g ? (b - r) / ch + 2 : (r - g) / ch + 4; bi = Math.floor(((h * 60 + 360) % 360) / 30); }
+        const B = bins[bi], w = bi === 12 ? 0.6 : 1 + ch / 64; B.w += w; B.c++; B.s[0] += r; B.s[1] += g; B.s[2] += b; }
+      const best = bins.reduce((x, y) => (y.w > x.w ? y : x)); out.push(hex(best.s.map((v) => v / best.c)));
+    }
+    return out; }
   Object.assign(KINDS, STUDIO); STILES.forEach((k) => TILES.push(k));
   const make0 = make; make = function (kind, seed, pal) { return STUDIO[kind] ? studio(kind, seed) : make0(kind, seed, pal); };
-  window.ABDG_backgrounds = { kinds: KINDS, tiles: TILES, palettes: PAL.map((p) => p[4]), make, mix, paperPack, cover, studio, studioKinds: STUDIO, ramps: RAMPS, randomRamp, recolour, variations };
+  window.ABDG_backgrounds = { kinds: KINDS, tiles: TILES, palettes: PAL.map((p) => p[4]), make, mix, paperPack, cover, studio, studioKinds: STUDIO, ramps: RAMPS, randomRamp, rampFromPixels, recolour, variations };
 })();
