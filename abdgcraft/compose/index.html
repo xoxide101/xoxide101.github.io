@@ -240,30 +240,60 @@
   window.ComposePick = (id, x, y) => { const L = R.layers.find((M) => M.id === id); return L ? pickRegion(L, [x, y]) : Promise.resolve(); };   // the same pick for AIs and scripts
 
   // ---- “Fill this area with…”: live thumbnails of the design with each kind of fill tried in the area; one click adds it
-  let fillSeed = 1;
-  function fillIdeas(A) { const id = A.id, q = fillSeed, keep = { clipTo: [id], clipCut: true }, own = A.akind === 'region' || A.akind === 'between' || A.akind === 'corner' ? id : '';
-    const n = (t) => `${t}${Date.now().toString(36).slice(-3)}${Math.floor(Math.random() * 1e4)}`;
-    return [
-      ['✦ Spirograph', 'A Spirograph cut to the area', [{ type: 'spiro', base: own, side: 'inside', teeth: 120 + (q * 13) % 60, gearT: 31 + (q * 7) % 30, pen: 85 + (q * 3) % 15, col: '#7a3fbf', w: 0.5, ...keep }]],
-      ['◎ Pattern lines', 'Lines that fill the area: a maze, spiral or rings', [{ type: 'pattern', base: id, kind: ['maze', 'spiral', 'rings', 'labyrinth', 'hilbert'][q % 5], n: 8, seed: q, col: '#0f766e', w: 0.8, look: 'solid', hue: 'one', clipTo: [id] }]],
-      ['🐾 Paw prints', 'Whole paw prints scattered through the area (none cut)', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'paw', seed: q, v: { animal: Math.round((1 + (q % 3)) * 100 / 15) } }, fit: 'whole', layout: 'scatter', size: 16, gap: 30, rotJ: 35, seed: q }]],
-      ['🐾 Prints round the edge', 'Paw prints walking the border, left and right', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'paw', seed: q, v: { animal: 7 } }, fit: 'border', size: 13, gap: 35, turn: 90, alt: 1, seed: q }]],
-      ['📚 Books', 'Books in brick rows, cut at the edge like an inlay', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'pbook', seed: q }, fit: 'inlay', layout: 'brick', size: 18, gap: 5, seed: q }]],
-      ['★ Stars', 'Stars on a golden spiral, whole only', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'pstar', seed: q }, fit: 'whole', layout: 'golden', size: 12, gap: 45, sizeJ: 30, seed: q }]],
-      ['Aa Words round it', 'Text set along the area’s edge (pick the font after)', [{ type: 'text', text: '✦ MADE WITH LOVE ✦ HAND AND MATHS ✦', base: id, col: '#b8860b', fsize: 9 }]],
-      ['🖌 Pen strokes', 'The area’s edge inked with a natural brush', [{ type: 'brush', base: id, brush: ['sumie', 'dippen', 'pencil', 'charcoal'][q % 4], bw: 2.2, col: '#1f2937', char: 40, bmode: 'trace' }]],
-    ].map(([name, tip, layers]) => ({ name, tip, layers: layers.map((L) => ({ id: n('f'), ...L })) })); }
-  function fillTray(A, F) { const at = R.layers.indexOf(A), tray = E('div', { class: 'filltray', style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px' });
-    const ok = A.akind !== 'region' || (Array.isArray(A.rings) && A.rings.length);
-    F.append(E('div', { class: 'f wide', style: 'display:block', title: 'Try what can go in this area: click a picture to add it (it is kept to the area and goes just above the Area layer: move the Area down the list to put the fill under your design)' },
-      E('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:2px' }, E('b', { style: 'font-size:13px' }, '🎨 Fill this area with…'),
-        E('button', { class: 'b sm', type: 'button', title: 'Other variations of every idea', onclick: () => { fillSeed++; form(); } }, '🎲 Other ideas'),
-        E('small', {}, ok ? 'click one to add it, then change anything' : 'pick the region first (🪄 below)')), tray));
+  let fillSeed = 1, fillTab = 'designs', fillFit = 'whole';
+  const ANIMALS = ['Dog', 'Cat', 'Lion', 'Bear', 'Rabbit', 'Raccoon', 'Mouse', 'Bird', 'Duck', 'Deer', 'Horse', 'Human foot', 'Elephant', 'Dinosaur', 'Frog'];
+  const FILL_TABS = { designs: '✦ Designs', stamps: '★ Stamps', paws: '🐾 Paw prints', seasons: '🎃 Seasons', words: 'Aa Words', pens: '🖌 Pen strokes' };
+  const FITS = { whole: 'Whole', inlay: 'Inlay (cut)', border: 'Border', both: 'Border + middle' };
+  function fillIdeas(A, tab) { const id = A.id, q = fillSeed, keep = { clipTo: [id], clipCut: true }, own = A.akind === 'region' || A.akind === 'between' || A.akind === 'corner' ? id : '';
+    const stamp = (name, src, o = {}) => [name, `${name}: copies fill the area (${FITS[fillFit]})`, [{ type: 'fill', base: id, src, fit: fillFit, layout: o.layout || ['scatter', 'golden', 'brick', 'grid'][q % 4], size: o.size || 15, gap: o.gap == null ? 35 : o.gap, rotJ: o.rotJ == null ? 25 : o.rotJ, sizeJ: o.sizeJ || 15, alt: o.alt || 0, turn: o.turn || 0, seed: q }]];
+    const pic = (name, fam, o) => stamp(name, { kind: 'deco', fam, seed: q }, o);
+    const spiro = (name, o) => [name, 'A Spirograph cut to the area', [{ type: 'spiro', base: own, side: 'inside', teeth: 96, gearT: 41, pen: 85, col: '#7a3fbf', w: 0.5, ...o, ...keep }]];
+    const pat = (name, kind, o = {}) => [name, `Pattern lines: ${name.replace(/^\S+ /, '')}, kept to the area`, [{ type: 'pattern', base: id, kind, n: 8, seed: q, col: '#0f766e', w: 0.8, look: 'solid', hue: 'one', ...o, clipTo: [id] }]];
+    const C = ['#7a3fbf', '#be185d', '#0f766e', '#b8860b', '#c2410c', '#1d4ed8'], c = (k) => C[(q + k) % C.length];
+    if (tab === 'designs') return [
+      spiro('✦ Spirograph', { teeth: 120 + (q * 13) % 60, gearT: 31 + (q * 7) % 30, pen: 85 + (q * 3) % 15, col: c(0) }),
+      spiro('✦ Three pens', { teeth: 144, gearT: 55 + q % 9, pen: 92, pens: 2, col: c(1), w: 0.4 }),
+      spiro('✦ Tight lace', { teeth: 200, gearT: 71 + q % 13, pen: 98, col: c(2), w: 0.3 }),
+      spiro('✦ Scallops round the edge', { base: id, side: 'outside', teeth: 180, gearT: 10 + q % 5, pen: 140, col: c(3), w: 0.5 }),
+      spiro('✦ Loops round the edge', { base: id, side: 'inside', teeth: 160, gearT: 12 + q % 6, pen: 150, col: c(4), w: 0.45 }),
+      pat('◎ Maze', 'maze'), pat('◎ Spiral', 'spiral', { col: c(1) }), pat('◎ Rings', 'rings', { col: c(2) }), pat('◎ Labyrinth', 'labyrinth', { col: c(3) }),
+      pat('◎ Hilbert curve', 'hilbert', { n: 5, col: c(4) }), pat('◎ Sunburst', 'sunburst', { col: c(5) }), pat('◎ Wavy lines', 'waves', { col: c(0) }), pat('◎ Beads', 'dotfill', { look: 'dots', hue: 'each', w: 1.4 }),
+      pat('◎ Tile mosaic', 'tiles', { hue: 'each' }), pat('◎ Jigsaw', 'jigsaw', { col: '#475569' }),
+      pic('❋ Geo roses', 'georose', { size: 22, gap: 10 }), pic('❋ Spiro stamps', 'geospiro', { size: 22, gap: 10 }), pic('❋ Sacred geometry', 'geosacred', { size: 26, gap: 5 }), pic('❋ Geometric tiles', 'geotile', { size: 24, gap: 0, layout: 'grid', rotJ: 0 }), pic('❋ Fractal stamps', 'geofractal', { size: 24, gap: 10 })];
+    if (tab === 'stamps') return [['★ Stars', 'pstar'], ['♥ Hearts', 'pheart'], ['✿ Daisies', 'pdaisy'], ['✿ Flowers', 'pflower5'], ['🌻 Sunflowers', 'psunflower'], ['🍂 Leaves', 'pleaf'], ['🍁 Oak leaves', 'poakleaf'], ['🦋 Butterflies', 'pbutterfly'], ['🐝 Bees', 'pbee'], ['🐦 Birds', 'pbird'],
+      ['🍄 Mushrooms', 'pmushroom'], ['🐚 Shells', 'pseashell'], ['♪ Music notes', 'pmusicnote'], ['📚 Books', 'pbook'], ['📖 Book stacks', 'pbookstack'], ['💎 Diamonds', 'pdiamond'], ['🪙 Coins', 'pcoin'], ['✨ Sparkles', 'psparkle'], ['● Dots', 'pdot'], ['🎈 Balloons', 'pballoon'],
+      ['☕ Coffee', 'pcoffee'], ['🧁 Cupcakes', 'pcupcake'], ['🌵 Cacti', 'pcactus'], ['🌙 Moons', 'pmoon'], ['☀ Suns', 'psun'], ['🌈 Rainbows', 'prainbow'], ['🧩 Puzzle', 'ppuzzle'], ['🌹 Roses', 'prose']].map(([n, f]) => pic(n, f));
+    if (tab === 'paws') return [...ANIMALS.map((a, k) => stamp('🐾 ' + a, { kind: 'deco', fam: 'paw', seed: q, v: { animal: Math.round((k + 1) * 100 / 15) } }, { size: 15, rotJ: 30 })),
+      ['🐾 Dog walking the edge', 'Prints along the border, left and right', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'paw', seed: q, v: { animal: 7 } }, fit: 'border', size: 13, gap: 35, turn: 90, alt: 1, seed: q }]],
+      ['🐾 Cat walking the edge', 'Prints along the border, left and right', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'paw', seed: q, v: { animal: 13 } }, fit: 'border', size: 11, gap: 40, turn: 90, alt: 1, seed: q }]],
+      ['👣 Footprints', 'Footprints walking the border', [{ type: 'fill', base: id, src: { kind: 'deco', fam: 'paw', seed: q, v: { animal: 80 } }, fit: 'border', size: 13, gap: 40, turn: 90, alt: 1, seed: q }]]];
+    if (tab === 'seasons') return [['🎃 Pumpkins', 'ppumpkin'], ['👻 Ghosts', 'pghost'], ['🦇 Bats', 'pbat'], ['🍬 Candy corn', 'pcandycorn'], ['🕸 Spider webs', 'pspiderweb'], ['🐈‍⬛ Black cats', 'pblackcat'], ['🍁 Maple leaves', 'pmaple'], ['🌰 Acorns', 'pacorn'], ['🦃 Turkeys', 'pturkey'],
+      ['🎄 Trees', 'ptree'], ['❄ Snowflakes', 'psnowflake'], ['⛄ Snowmen', 'psnowman'], ['🎁 Gifts', 'pgift'], ['🍭 Candy canes', 'pcandycane'], ['🔔 Bells', 'pjinglebell'], ['🍪 Gingerbread', 'pgingerbread'], ['🧦 Stockings', 'pstocking'],
+      ['💌 Love letters', 'ploveletter'], ['🎈 Heart balloons', 'pheartballoon'], ['☘ Shamrocks', 'pshamrock'], ['🍀 Four-leaf', 'pfourleaf'], ['🥚 Eggs', 'pegg'], ['🐰 Bunnies', 'pbunny'], ['🐣 Chicks', 'pchick'], ['🌷 Tulips', 'ptulip'],
+      ['🎆 Fireworks', 'pfirework'], ['🍉 Watermelons', 'pwatermelon'], ['⛱ Beach', 'pbeachumbrella'], ['🎓 Grad caps', 'pgradcap'], ['🎂 Birthday cakes', 'pbirthdaycake'], ['🎉 Party poppers', 'ppartypopper']].map(([n, f]) => pic(n, f));
+    if (tab === 'words') { const fonts = (window.CRAFT_FONTS || [['Inter', 'Sans serif']]).map(([n]) => n); const F2 = (k) => fonts[(q * 3 + k) % fonts.length];
+      const W = ['✦ MADE WITH LOVE ✦ HAND AND MATHS ✦', '❦ HAPPY BIRTHDAY ❦ HAPPY BIRTHDAY ❦', '★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★', '✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿', '♪ ♫ ♪ ♫ ♪ ♫ ♪ ♫ ♪ ♫ ♪ ♫', 'MERRY CHRISTMAS • MERRY CHRISTMAS •', '∞ FOREVER ∞ ALWAYS ∞ FOREVER ∞ ALWAYS', 'Once upon a time, in a little house…'];
+      return W.map((t, k) => [`Aa ${t.replace(/[^\w ]/g, '').trim().split(' ').slice(0, 2).join(' ') || t.slice(0, 3)} · ${F2(k)}`, `“${t}” round the area’s edge in ${F2(k)}`, [{ type: 'text', text: t, base: id, font: F2(k), col: c(k), fsize: 8 + (k % 3) * 2 }]]); }
+    if (tab === 'pens') { const B = Object.entries((window.GeoBrush && GeoBrush.BRUSH_PRESETS) || { sumie: { name: 'Sumi-e' } });
+      return [...B.map(([k2, b]) => [`🖌 ${b.name}`, `The area’s edge drawn with ${b.name}`, [{ type: 'brush', base: id, brush: k2, bw: 2.2, col: '#1f2937', char: 45, bmode: 'trace' }]]),
+        ...B.slice(0, 6).map(([k2, b], k) => { const sid = 'p' + k; return [`✦🖌 Spiro in ${b.name}`, `A Spirograph in the area, painted with ${b.name}`, [{ id: sid, type: 'spiro', base: own, side: 'inside', teeth: 96, gearT: 37 + k * 4, pen: 80, col: c(k), w: 0.5, ...keep }, { type: 'brush', base: sid, brush: k2, bw: 1.2, col: c(k), char: 35, bmode: 'replace', ...keep }]]; })]; }
+    return []; }
+  const uniq = (layers) => { const map = {}; const out = layers.map((L) => { const nid = 'f' + Math.random().toString(36).slice(2, 8); if (L.id) map[L.id] = nid; return { ...L, id: nid }; }); out.forEach((L) => { if (map[L.base]) L.base = map[L.base]; }); return out; };
+  function fillTray(A, F) { const at = R.layers.indexOf(A), ok = A.akind !== 'region' || (Array.isArray(A.rings) && A.rings.length);
+    const tabs = E('div', { style: 'display:flex;flex-wrap:wrap;gap:4px;margin:4px 0' }, ...Object.entries(FILL_TABS).map(([k, l]) => E('button', { class: 'b sm' + (fillTab === k ? ' pri' : ''), type: 'button', title: 'Show ' + l.replace(/^\S+ /, '').toLowerCase() + ' ideas', onclick: () => { fillTab = k; form(); } }, l)));
+    const fits = E('div', { style: 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11.5px' }, E('span', { title: 'How the stamps meet the area’s edge' }, 'Fit:'), ...Object.entries(FITS).map(([k, l]) => E('button', { class: 'b sm' + (fillFit === k ? ' pri' : ''), type: 'button', title: { whole: 'Whole copies only: none cut by the edge', inlay: 'Copies cut at the edge, like tiles behind a frame', border: 'A row of copies along the edge', both: 'A row along the edge plus whole copies in the middle' }[k], onclick: () => { fillFit = k; form(); } }, l)));
+    const tray = E('div', { class: 'filltray', style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px;max-height:560px;overflow:auto' });
+    F.append(E('div', { class: 'f wide', style: 'display:block', title: 'Try what can go in this area: click a picture to add it (kept to the area, just above the Area layer: move the Area down the list to put the fill under your design)' },
+      E('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, E('b', { style: 'font-size:13px' }, '🎨 Fill this area with…'),
+        E('button', { class: 'b sm', type: 'button', title: 'Other variations of every idea (colours, gears, spacing, seeds)', onclick: () => { fillSeed++; form(); } }, '🎲 Other ideas'),
+        E('button', { class: 'b sm', type: 'button', title: 'Fill it with any picture you choose (a decoration, a picture, something Kept or an SVG file)', onclick: (e) => { if (!ok) return; const L = { id: 'f' + Math.random().toString(36).slice(2, 8), type: 'fill', ...JSON.parse(JSON.stringify(K.LAYERS.fill.d)), base: A.id, fit: fillFit };
+          pickSrc(e.target, (src) => { L.src = src; R.layers.splice(at + 1, 0, L); sel = at + 1; draw(); form(); say('Added: your picture fills the area. Change it below'); }); } }, '🖼 Your own picture…'),
+        E('small', {}, ok ? 'click one to add it, then change anything' : 'pick the region first (🪄 below)')), tabs, (fillTab === 'stamps' || fillTab === 'paws' || fillTab === 'seasons' || fillTab === 'designs') ? fits : '', tray));
     if (!ok) return;
-    fillIdeas(A).forEach((idea) => { const rec = { ...R, layers: [...R.layers.slice(0, at + 1), ...idea.layers, ...R.layers.slice(at + 1)] }, b = E('button', { type: 'button', title: idea.tip, style: 'border:1px solid #ccc;border-radius:6px;background:#fff;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:11px' });
-      const pic = E('div', { style: 'width:100%;aspect-ratio:1' }); b.append(pic, E('span', {}, idea.name)); tray.append(b);
-      requestAnimationFrame(() => { try { pic.innerHTML = svgOf(K.render(rec, { final: true }), ' style="width:100%;height:100%"'); } catch (e) { pic.textContent = '✗'; } });
-      b.onclick = () => { R.layers.splice(at + 1, 0, ...idea.layers); sel = at + 1; draw(); form(); say(`Added: ${idea.name} (kept to the area). Change it below, or ↑ ↓ to move it`); }; }); }
+    fillIdeas(A, fillTab).forEach(([name, tip, layers0], k) => { const b = E('button', { type: 'button', title: tip, style: 'border:1px solid #ccc;border-radius:6px;background:#fff;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.15' });
+      const pic = E('div', { style: 'width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:#999' }, '…'); b.append(pic, E('span', {}, name)); tray.append(b);
+      setTimeout(() => { if (!pic.isConnected) return; try { const L2 = uniq(layers0), rec = { ...R, layers: [...R.layers.slice(0, at + 1), ...L2, ...R.layers.slice(at + 1)] }; pic.innerHTML = svgOf(K.render(rec, { final: true }), ' style="width:100%;height:100%"'); } catch (e) { pic.textContent = '✗'; } }, 30 + k * 25);
+      b.onclick = () => { const L2 = uniq(layers0); R.layers.splice(at + 1, 0, ...L2); sel = at + L2.length; draw(); form(); say(`Added: ${name} (kept to the area). Change it below, or ↑ ↓ to move it`); }; }); }
 
   function form() { const L = R.layers[sel], F = $('form'); F.textContent = ''; if (!L) { $('ptitle').textContent = 'No layers: ＋ Layer or ✨ Ideas'; return; }
     const def = K.LAYERS[L.type]; $('ptitle').textContent = label(L, sel); $('ptitle').title = def.tip; if (L.type === 'area') fillTray(L, F);
