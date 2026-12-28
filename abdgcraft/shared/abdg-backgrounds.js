@@ -14,9 +14,9 @@
     damask: 'Tone-on-tone roses (damask feel)', sunburst: 'Sunburst', stripes: 'Pinstripes', waves: 'Wavy stripes', rings: 'Ripple rings', mosaic: 'Mosaic fade',
     marble: 'Marble', wood: 'Wood grain', linen: 'Linen and kraft', wash: 'Watercolour wash' };
   const TILES = ['polka', 'ditsy', 'starfield', 'confetti', 'geotiles', 'damask', 'linen'];
-  function make(kind, seed = 1) {
+  function make(kind, seed = 1, pal) {
     const r = rnd(seed * 7919 + 13), pick = (a) => a[Math.floor(r() * a.length)], num = (a, b) => a + Math.floor(r() * (b - a + 1));
-    const night = ['starfield', 'bokeh'].includes(kind), P = night ? pick([PAL[6], PAL[10]]) : pick(PAL.filter((p, i) => i !== 6 && i !== 10 && !(kind === 'wash' && i === 9))), [paper, ink, acc, light] = P;
+    const night = ['starfield', 'bokeh'].includes(kind), P = pal != null ? PAL[pal % PAL.length] : night ? pick([PAL[6], PAL[10]]) : pick(PAL.filter((p, i) => i !== 6 && i !== 10 && !(kind === 'wash' && i === 9))), [paper, ink, acc, light] = P;
     let n = 0; const id = () => 'B' + (++n);
     const BG = (col, o = {}) => Object.assign({ id: id(), type: 'shape', shape: 'canvas', col, w: 0, fill: true, op: 100 }, o);
     const grad = (a, b, how = 'linear', ang = 90) => ({ paint: how, scheme: 'custom', stops: [a, b], pAngle: ang, paintHow: 'replace' });
@@ -40,7 +40,7 @@
       case 'mosaic': L = [BG(paper), PAT('tiles', { n: num(8, 14), hue: 'palEach', scheme: 'custom', stops: [ink, acc, light], w: 0.6 }), FIN('paper', { col: paper, amt: 20 })]; break;
       case 'marble': L = [BG(pick(['#f4f2ee', '#eceae6', light]), { tex: 'marble', texAmt: num(55, 85), texHow: 'multiply', texScale: num(-40, 40), texSeed: num(1, 999) }), FIN('paper', { col: '#ffffff', amt: 15 })]; break;
       case 'wood': L = [BG(pick(['#c8a27a', '#b5885c', '#d9b98f', '#8b5e3c']), { tex: 'wood', texAmt: num(60, 90), texHow: 'multiply', texScale: num(-30, 30), texSeed: num(1, 999) })]; break;
-      case 'linen': L = [BG(pick([paper, '#e9dcc4', '#d8c3a0']), { tex: 'linen', texAmt: num(40, 70), texHow: 'multiply', texSeed: num(1, 999) }), FIN(pick(['kraft', 'canvas', 'paper']), { amt: 30 })]; break;
+      case 'linen': L = [BG(pal != null ? light : pick([paper, '#e9dcc4', '#d8c3a0']), { tex: 'linen', texAmt: num(40, 70), texHow: 'multiply', texSeed: num(1, 999) }), FIN(pal != null ? pick(['canvas', 'paper']) : pick(['kraft', 'canvas', 'paper']), { amt: 30 })]; break;   // in a paper pack: the palette's own light colour, no kraft
       default: /* wash */ L = [BG(paper, grad(light, acc, pick(['linear', 'radial']), num(0, 359))), FIN('watercolour', { base: 'B1', amt: num(45, 75) }), FIN('paper', { col: paper, amt: 30 })];
     }
     const rec = { v: 1, name: `${KINDS[kind] || 'Background'}: ${P[4]}`, layers: L };
@@ -48,5 +48,8 @@
     return rec;
   }
   function mix(seed = 1, count = 12, kind) { const ks = Object.keys(KINDS), out = []; for (let i = 0; i < count; i++) out.push(make(kind && kind !== 'all' ? kind : ks[(seed * 5 + i) % ks.length], seed * 101 + i)); return out; }
-  window.ABDG_backgrounds = { kinds: KINDS, tiles: TILES, palettes: PAL.map((p) => p[4]), make, mix };
+  // a digital paper pack: twelve papers in ONE palette (the kinds that take the palette's colours), like the packs sold as sets
+  const PACK = ['wash', 'polka', 'ditsy', 'stripes', 'damask', 'waves', 'polka', 'rings', 'mosaic', 'sunburst', 'ditsy', 'linen'];
+  function paperPack(seed = 1, pal) { const p = pal != null ? pal : [0, 1, 2, 3, 4, 5, 7, 8, 11][seed % 9]; return PACK.map((k, i) => { const r = make(k, seed * 31 + i, p); r.pal = PAL[p][4]; return r; }); }
+  window.ABDG_backgrounds = { kinds: KINDS, tiles: TILES, palettes: PAL.map((p) => p[4]), make, mix, paperPack };
 })();
