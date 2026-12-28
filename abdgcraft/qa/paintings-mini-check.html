@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Light paintings check</title>
+<style>body{font:11px system-ui;margin:8px;background:#eee}div{display:inline-block;width:120px;margin:3px;vertical-align:top}svg{width:120px;background:#fff;display:block}</style>
+<body><script src="../abdcraft/paintings/mini.js"></script><script>
+for (const [k, p] of Object.entries(ABD_PAINT_MINI).slice(0, 30)) document.body.insertAdjacentHTML('beforeend', `<div><svg viewBox="0 0 ${p.w} ${p.h}">${p.s}</svg>${k} ${p.t}</div>`);
+</script></body>

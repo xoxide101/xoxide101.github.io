@@ -8,6 +8,5 @@ abdcraft/packs/
 data/
 __pycache__/
 
-# famous paintings: data files (48 MB) and cleaned SVG masters live in data/paintings; rebuild with qa/paintings-clean.py, deploy to the server
-abdcraft/paintings/
+# famous paintings: abdcraft/paintings is in git since 2026-12-28 (our own AI-made tracings); cleaned SVG masters stay in data/paintings; rebuild with qa/paintings-clean.py and qa/paintings-mini.js
 qa/_tmp-paint/
