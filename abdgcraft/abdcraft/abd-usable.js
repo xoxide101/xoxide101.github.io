@@ -11,6 +11,7 @@
     { id: 'stamp', l: 'Stamps', tip: 'Brush shapes: the mark a brush lays down, stretched along a line or stamped again and again' },
     { id: 'segment', l: 'Segments', tip: 'Border strips (the sides of a border) and line dividers (a decorative line across a page that fades out)' },
     { id: 'corner', l: 'Corners', tip: 'Corners that turn a strip round a bend, made to match each strip' },
+    { id: 'artwork', l: 'Artwork', tip: 'Finished pieces made in Compose, ready to use: the Travel set (stamps, postmarks, tags, tickets, seals, postcards…). Each keeps its recipe: open it in Compose to change it, or make endless more with ✈ Travel' },
     { id: 'mine', l: 'Mine', tip: 'What you brought in, kept in this browser: My books (photo and scanned books with their layers, from Books) and every pack in 📦 My packs' },
   ];
   const r2 = (v) => Math.round(v * 100) / 100, esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -186,7 +187,11 @@
     (window.ABD_FLORAL || []).forEach(([n, w, h, P], i) => out.push({ kind: 'segment', grp: 'Your floral borders', key: 'segment:floral-' + (i + 1), label: n, tip: 'From your Floral Border pack: a line or segment (on the server only)', vb: [0, 0, w, h], svg: P.map((d) => `<path d="${d}" fill="#2a1d14"/>`).join(''), info: { Source: 'Floral Border pack (purchased, never in a repo)', Size: Math.round(w) + ' × ' + Math.round(h) } }));
     artSpots(out, 'segment'); artSpots(out, 'corner');
   }
-  function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
+  // ARTWORK: finished pieces shown by default (shared/abdg-travel-gallery.js: the Travel set, rendered once from Compose recipes)
+  function artwork(out) { (window.ABDG_TRAVEL_GALLERY || []).forEach((g) => out.push({ kind: 'artwork', grp: 'Travel set', key: 'artwork:travel-' + g.id, label: g.label,
+    tip: 'A travel piece made in Compose from maths shapes, text and stamps (made-up place). ✈ Travel in Compose makes endless more; 🧳 Set makes matching ones', vb: [0, 0, 200, 200], svg: g.svg, recipe: g.recipe,
+    info: { Engine: 'Compose (ABDG_compose) + travel generator', Layers: (g.recipe.layers || []).length, Place: 'made up', Colours: 'colour' } })); }
+  function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed, artwork].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
   window.addEventListener('abd-brushlib', () => { cache = null; });
   // strips you kept in the Strip composer (abd-strips.js, this browser): frozen copies with their recipe and placement
   const KEPT = 'My strips (kept)';

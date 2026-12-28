@@ -124,9 +124,10 @@
   // Bought packs (Procreate brushes and the stamps cut from them, the floral border pack) are never sent: PURCHASED says which.
   const PURCHASED = /^(brush|stamp):pc:|^stamp:my_|^segment:floral-/;
   const sendable = (x) => !!x && !PURCHASED.test(x.key || '');
-  const PART = { brush: 'brush', stamp: 'stamp', segment: 'segment', corner: 'corner' };
+  const PART = { brush: 'brush', stamp: 'stamp', segment: 'segment', corner: 'corner', artwork: 'artwork' };
   function subjectOf(x) { const g = String(x.grp || ''), f = String((x.info && x.info.Family) || '');
     if (x.kind === 'mine') return /^My books/.test(g) ? 'books' : 'my packs';
+    if (x.kind === 'artwork') return /^Travel/.test(g) ? 'travel' : 'artwork';
     if (x.kind === 'brush') return 'brushes'; if (x.kind === 'stamp') return 'stamps'; if (x.kind === 'corner') return 'corners';   // what it is; the group goes in the set look-up
     if (/^Border strips/.test(g)) return 'borders'; if (/centre/i.test(g)) return 'centre pieces';
     if (/shel/i.test(g) || /shelf/.test(f)) return /collector/.test(f) ? 'collector shelves' : 'shelves';

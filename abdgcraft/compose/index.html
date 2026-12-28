@@ -158,6 +158,9 @@
     { id: 'L4', type: 'text', text: '✿', font: 'Inter', fsize: 9, bold: false, base: 'L1', start: 0, repeat: 30, spacing: 4, side: 'in', cx: 100, cy: 100, turn: 0, col: '#be123c', op: 70 } ] };
   let R, sel = 0, last = null, t0 = 0;
   try { R = JSON.parse(localStorage.getItem(KEY)); } catch (e) { R = null; } if (!R || !Array.isArray(R.layers)) R = JSON.parse(JSON.stringify(START));
+  // a piece sent from another page (the Art library's ✎ Open in Compose): your design is kept in 'abdg-compose-before' first, ↶ brings it back
+  let opened = null; try { opened = JSON.parse(localStorage.getItem('abdg-compose-open') || 'null'); } catch (e) { opened = null; } localStorage.removeItem('abdg-compose-open');
+  if (opened && opened.recipe && Array.isArray(opened.recipe.layers)) { localStorage.setItem('abdg-compose-before', JSON.stringify(R)); R = opened.recipe; localStorage.setItem(KEY, JSON.stringify(R)); } else opened = null;
   const say = (t) => { $('say').textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { $('say').textContent = ''; }, 6000); };
   const nextId = () => { let n = 1; while (R.layers.some((L) => L.id === 'L' + n)) n++; return 'L' + n; };
   const label = (L, i) => `${i + 1} · ${(K.LAYERS[L.type] || {}).l || L.type}`;
@@ -413,6 +416,8 @@
       requestAnimationFrame(() => { try { const a = K.render(rec); b.innerHTML = svgOf(a); } catch (e) { b.textContent = '✗'; } if (deco) deco(b, rec); b.onclick = () => { R = rec; sel = 0; draw(true); form(); say('Working on ' + rec.name); }; }); }); }
   let travelSeed = 1 + Math.floor(Math.random() * 999);
   if (window.ABDG_travel) { $('travelKind').append(E('option', { value: '' }, 'All kinds'), ...Object.entries(ABDG_travel.kinds).map(([k2, l]) => E('option', { value: k2 }, l)));
+    if (opened) setTimeout(() => { $('ideas').classList.add('on'); $('ideas').prepend(E('div', { style: 'grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:4px 2px' }, E('b', {}, `✎ Opened “${opened.label || 'a piece'}” from the library`),
+      E('button', { class: 'b', type: 'button', style: 'border:1px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer;width:auto;height:auto;aspect-ratio:auto;min-height:0', title: 'Put back the design you had before this one was opened', onclick: (ev) => { try { R = JSON.parse(localStorage.getItem('abdg-compose-before')); } catch (e) { return; } if (!R || !Array.isArray(R.layers)) return; localStorage.setItem(KEY, JSON.stringify(R)); location.reload(); } }, '↶ Back to your design'))); say(`✎ ${opened.label || 'The piece'} is open: change any layer. Your own design is kept (↶ Back to your design)`); }, 400);
     $('bTravelSet').onclick = () => { const L = ABDG_travel.set(travelSeed++); grid(L); const place = L[0].name.split(' set:')[0];
       $('ideas').prepend(E('div', { style: 'grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:4px 2px' }, E('b', {}, `🧳 ${place}: a matching set of ${L.length}`),
         E('button', { class: 'b pri', type: 'button', style: 'background:#2563eb;color:#fff;border:0;border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer;width:auto;height:auto;aspect-ratio:auto;min-height:0', title: 'Send these pieces to the pack maker as one bundle (SVG masters, PNG, JPG, preview sheet, recipes)', onclick: async () => { if (!window.ABD_pack) return; const items = []; for (let i = 0; i < L.length; i++) items.push({ n: `${place} ${String(i + 1).padStart(2, '0')} ${L[i].name.split(': ')[1]}`, ...(await finishedOf(L[i])) }); ABD_pack.open(items); say(`📦 The ${place} set is in the pack maker`); } }, '📦 Pack this set'),

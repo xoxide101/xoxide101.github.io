@@ -53,6 +53,7 @@
     { id: 'pictures', name: 'Pictures', subjects: '@pictures' },
     { id: 'safety', name: 'Safety signs (ISO 7010: warning, prohibition, mandatory, fire, safe condition)', subjects: '@safety' },
     { id: 'lineart', name: 'Line art (colouring pages)', subjects: '@lineart' },   // the line-art masters, by the group of the picture each was drawn from   // one subject per picture group
+    { id: 'travel', name: 'Travel & post', subjects: { 'Travel set (stamps, tags, tickets, seals, postcards)': ['list:travel'] } },   // abd-shapes-travel.js: the 20 baked travel pieces; Compose › ✈ Travel makes more
     { id: 'more', name: 'More shapes', subjects: '@rest' },         // every shape family no other section has
   ];
   const SKEY = 'abdcraft-gen-sections';
@@ -461,7 +462,8 @@
   let toast = null; const say = (txt, ms = 4000) => { if (!toast) { toast = E('div', { role: 'status', style: 'position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:9600;background:#1f2937;color:#fff;border-radius:8px;padding:8px 14px;font:13px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.3)' }); document.body.append(toast); } toast.textContent = txt; clearTimeout(say.t); if (ms) say.t = setTimeout(() => { if (toast) { toast.remove(); toast = null; } }, ms); };
   // a seed's own take on a shape: each slider moved by up to ±30 (of ±100), the same for the same seed; kinds and styles (small whole-number pickers) stay as they are
   const FIXED = ['w', 'edge', 'seed', 'wild', 'bkc'];   // the background tone stays where it is (space keeps its night blue)
-  const varyFor = (fam, seed) => { const v = {}; (ABD_geo.settingsOf ? ABD_geo.settingsOf('deco', fam) : []).forEach((s, j) => { const [k, , mn, def, mx, , int] = s; if (k === 'scheme' && def) return;   // artist pictures and rebuilt masters keep their own colours (a nudge turned brown groundhogs olive) if (FAM()[fam] && FAM()[fam].fixed && FAM()[fam].fixed.includes(k)) return;   // a named item keeps what makes it that item
+  const varyFor = (fam, seed) => { const v = {}; (ABD_geo.settingsOf ? ABD_geo.settingsOf('deco', fam) : []).forEach((s, j) => { const [k, , mn, def, mx, , int] = s; if (k === 'scheme' && def) return;   // artist pictures and rebuilt masters keep their own colours (a nudge turned brown groundhogs olive)
+      if (FAM()[fam] && FAM()[fam].fixed && FAM()[fam].fixed.includes(k)) return;   // a named item keeps what makes it that item (this check had slipped inside the comment above)
       if (window.ABD_paintings && /^painting/.test(fam) && ABD_paintings.KEEP.includes(k)) return;   // a painting is kept as painted (like a photo): its look changes only when you change it
       if (FIXED.includes(k) || (int && mx - mn <= 6)) return; const d = Math.round((rndAt(seed * 31 + j * 7 + 3) * 2 - 1) * 30); if (d) v[k] = d; }); return v; };
   // pictures: plain unless you choose a backing or a wheel (slider positions: Backing 0–7 and Layout 0–6 are whole steps of 100/7 and 100/6)

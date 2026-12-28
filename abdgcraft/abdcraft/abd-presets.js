@@ -35,6 +35,7 @@
   (K('ABD_sea').KINDS || []).forEach((l, i) => P(by(i + 1, [['sea-shells', [1, 2, 3, 4, 5, 6, 7, 8]], ['sea-creatures', [9, 10, 11, 12, 13, 14, 15]], ['sea-fish', [16, 17, 18, 19, 20, 21, 22, 23]], ['sea-nautical', [24, 25, 26, 27]]]), 'sea', l, { kind: i + 1 }));
   (K('ABD_bakery').KINDS || []).forEach((l, i) => P(by(i + 1, [['sw-bakes', [2, 3, 6, 7, 8, 9, 10, 12, 16, 17, 18, 19]], ['sw-sweets', [1, 5, 13, 14, 15]], ['sw-ice', [4, 11, 25]], ['fruit-slices', [20, 21, 22, 23, 24]]]), 'bakery', l, { kind: i + 1 }));
   [['Chocolate donut', 1, 2, 'sw-sweets'], ['Mint macaron', 2, 4, 'sw-bakes'], ['Lemon macaron', 2, 6, 'sw-bakes'], ['Chocolate cupcake', 3, 2, 'sw-bakes'], ['Mint ice cream', 4, 4, 'sw-ice'], ['Raspberry lollipop', 5, 8, 'sw-sweets']].forEach(([l, k, f, list]) => P(list, 'bakery', l, { kind: k, flavour: f }));
+  each('travel', 'travel', 'kind');   // the 20 travel pieces (abd-shapes-travel.js), one item each
   const PARTY = K('ABD_party').KINDS || []; PARTY.forEach((l, i) => P(by(i + 1, [['li-fireworks', [1, 2, 3, 4, 5, 6]], ['li-balloons', [7, 8, 9, 10, 11]], ['li-prizes', [18, 19, 20]], ['li-holiday', [21, 22, 23, 24]]]) === 'misc' ? 'li-party' : by(i + 1, [['li-fireworks', [1, 2, 3, 4, 5, 6]], ['li-balloons', [7, 8, 9, 10, 11]], ['li-prizes', [18, 19, 20]], ['li-holiday', [21, 22, 23, 24]]]), 'party', l, { kind: i + 1 }));
   // ---- space: every planet, moon, dwarf planet, asteroid, galaxy and craft by name
   const SPC = K('ABD_space');
