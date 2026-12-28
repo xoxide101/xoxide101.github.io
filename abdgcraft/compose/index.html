@@ -145,7 +145,7 @@
 <script src="../shared/abdg-compose.js"></script>
 <script src="../shared/abdg-starters.js"></script>
 <script src="../shared/abdg-travel.js"></script>
-<script src="../shared/abdg-backgrounds.js?v=20261228-b3"></script>
+<script src="../shared/abdg-backgrounds.js?v=20261228-b4"></script>
 <script>
 'use strict';
 (function () {
@@ -433,7 +433,7 @@
     $('bBg').onclick = () => { grid(B.mix(bgSeed++, 12, $('bgKind').value), (b, rec) => { if (rec.tile) b.title = rec.name + ' · ⊞ repeats with no seams (Tiled view shows it): click to work on it'; }); say('🎨 Twelve backgrounds from the maths (⊞ = seamless tile): click one to open it, 🎨 again for more'); };
     $('bPaperPack').onclick = () => { const L = B.paperPack(bgSeed++); grid(L); const pal = L[0].pal;
       $('ideas').prepend(E('div', { style: 'grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:4px 2px' }, E('b', {}, `📄 ${pal}: a matching paper pack of ${L.length}`),
-        E('button', { class: 'b pri', type: 'button', style: 'background:#2563eb;color:#fff;border:0;border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer;width:auto;height:auto;aspect-ratio:auto;min-height:0', title: 'Send these twelve papers to the pack maker as one bundle (SVG masters, PNG, JPG, preview sheet, recipes)', onclick: async () => { if (!window.ABD_pack) return; const items = []; for (let i = 0; i < L.length; i++) items.push({ n: `${pal} paper ${String(i + 1).padStart(2, '0')} ${L[i].name.split(': ')[0]}`, ...(await finishedOf(L[i])) }); ABD_pack.open(items); say(`📦 The ${pal} paper pack is in the pack maker`); } }, '📦 Pack these papers'),
+        E('button', { class: 'b pri', type: 'button', style: 'background:#2563eb;color:#fff;border:0;border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer;width:auto;height:auto;aspect-ratio:auto;min-height:0', title: 'Send these twelve papers to the pack maker as one bundle, with a listing cover first (the papers fanned under a title): SVG masters, PNG, JPG, preview sheet, recipes', onclick: async () => { if (!window.ABD_pack) return; const cv = B.cover(L, K.render), items = [{ n: `${pal} paper pack cover`, vb: cv.vb, css: cv.css, body: cv.body, gen: { kind: 'compose', recipe: null, v: { c: 1 } } }]; for (let i = 0; i < L.length; i++) items.push({ n: `${pal} paper ${String(i + 1).padStart(2, '0')} ${L[i].name.split(': ')[0]}`, ...(await finishedOf(L[i])) }); ABD_pack.open(items); say(`📦 The ${pal} paper pack is in the pack maker`); } }, '📦 Pack these papers'),
         E('button', { class: 'b', type: 'button', style: 'border:1px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer;width:auto;height:auto;aspect-ratio:auto;min-height:0', title: 'Another paper pack in another palette', onclick: () => $('bPaperPack').click() }, '🎲 Another pack')));
       say(`📄 A ${pal} paper pack: twelve papers in one palette. Click one to work on it, 📦 to pack all twelve`); }; }
   else { $('bBg').hidden = true; $('bgKind').hidden = true; $('bPaperPack').hidden = true; }

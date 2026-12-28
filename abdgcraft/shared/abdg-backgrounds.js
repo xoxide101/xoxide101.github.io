@@ -51,5 +51,21 @@
   // a digital paper pack: twelve papers in ONE palette (the kinds that take the palette's colours), like the packs sold as sets
   const PACK = ['wash', 'polka', 'ditsy', 'stripes', 'damask', 'waves', 'polka', 'rings', 'mosaic', 'sunburst', 'ditsy', 'linen'];
   function paperPack(seed = 1, pal) { const p = pal != null ? pal : [0, 1, 2, 3, 4, 5, 7, 8, 11][seed % 9]; return PACK.map((k, i) => { const r = make(k, seed * 31 + i, p); r.pal = PAL[p][4]; return r; }); }
-  window.ABDG_backgrounds = { kinds: KINDS, tiles: TILES, palettes: PAL.map((p) => p[4]), make, mix, paperPack };
+  // the listing cover for a paper pack: a title band over the papers scattered in two tilted rows (4:3, like shop listing photos).
+  // render = ABDG_compose.render; each paper's ids get their own prefix so gradients and filters of one paper never colour another
+  function cover(L, render, o = {}) {
+    const pi = PAL.findIndex((p) => p[4] === L[0].pal), [paper, ink, acc, light, name] = PAL[pi < 0 ? 0 : pi], W = 400, H = 300, S = 74, n = L.length, per = Math.ceil(n / 2), r = rnd(o.seed || 7);
+    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); let css = '', cards = '';
+    L.forEach((rec, i) => { const a = render(rec, { final: true }), p = 'pp' + i + '-', fix = (t) => t.replace(/\bid="([^"]+)"/g, `id="${p}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${p}$1)`).replace(/href="#([^"]+)"/g, `href="#${p}$1"`);
+      css += fix(a.css || ''); const row = i < per ? 0 : 1, k = row ? i - per : i, cnt = row ? n - per : per, step = Math.min(S * 0.86, (W - 40 - S) / Math.max(1, cnt - 1)), x = W / 2 + (k - (cnt - 1) / 2) * step, y = 146 + row * 92 + (r() - 0.5) * 8, t = (r() - 0.5) * 14;
+      cards += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${t.toFixed(1)})"><rect x="${-S / 2 + 1.5}" y="${-S / 2 + 2.5}" width="${S}" height="${S}" fill="#000" opacity="0.22" filter="url(#ppShadow)"/><rect x="${-S / 2 - 2}" y="${-S / 2 - 2}" width="${S + 4}" height="${S + 4}" fill="#fff"/><svg x="${-S / 2}" y="${-S / 2}" width="${S}" height="${S}" viewBox="${a.vb.join(' ')}" preserveAspectRatio="xMidYMid slice" overflow="hidden">${fix(a.body)}</svg></g>`; });
+    const title = o.title || `${n} Digital Papers`, sub = o.sub || `${name} collection`, small = o.small || 'Patterns and textures · seamless tiles · 300 DPI · SVG, PNG and JPG';
+    const body = `<defs><filter id="ppShadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter></defs><rect width="${W}" height="${H}" fill="${light}"/><rect width="${W}" height="${H}" fill="${paper}" opacity="0.55"/>`
+      + `<rect x="0" y="0" width="${W}" height="84" fill="${paper}"/><rect x="0" y="84" width="${W}" height="2" fill="${acc}"/>`
+      + `<text x="${W / 2}" y="40" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" fill="${ink}">${esc(title)}</text>`
+      + `<text x="${W / 2}" y="60" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="13" fill="${acc}">${esc(sub)}</text>`
+      + `<text x="${W / 2}" y="76" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="7.5" letter-spacing="0.6" fill="${ink}" opacity="0.75">${esc(small.toUpperCase())}</text>` + cards;
+    return { vb: [0, 0, W, H], css, body };
+  }
+  window.ABDG_backgrounds = { kinds: KINDS, tiles: TILES, palettes: PAL.map((p) => p[4]), make, mix, paperPack, cover };
 })();
