@@ -41,12 +41,12 @@
         T(`• ${k.place.toUpperCase()} • ${k.date.slice(0, 6)} •`, { fsize: 9 * sc, base: 'PM', side: 'in', col: ink }), T(k.sdate, { fsize: 11 * sc, cx: o.cx, cy: o.cy + 4 * sc, col: ink }),
         S('capsule', { id: 'WB', aspect: 34, size: o.size * 2.1, cx: o.cx - o.size * 0.15, cy: o.cy, turn: 90, col: '#000', on: false }),
         { type: 'pattern', base: '', kind: 'waves', n: k.num(18, 26), seed: k.num(1, 9), col: ink, w: 1, look: 'solid', hue: 'one', clipTo: ['WB'] }, F('riso', { base: 'PM', amt: k.num(35, 65) })]; },
-    passport(k) { const [ink] = k.P, col = k.pick(['#a3122a', '#1d3f8f', '#2f6b4f', '#7a1f6e', '#9a3412']), shp = k.pick(['ellipse', 'rect', 'ellipse', 'stamp', 'polygon']), asp = shp === 'ellipse' ? k.num(62, 100) : k.num(60, 80), turn = k.num(-18, 18);
+    passport(k) { const [ink] = k.P, col = k.inSet ? k.P[2] : k.pick(['#a3122a', '#1d3f8f', '#2f6b4f', '#7a1f6e', '#9a3412']), shp = k.pick(['ellipse', 'rect', 'ellipse', 'stamp', 'polygon']), asp = shp === 'ellipse' ? k.num(62, 100) : k.num(60, 80), turn = k.num(-18, 18);
       const base = { size: 176, aspect: asp, n: shp === 'polygon' ? 8 : 14, inner: shp === 'rect' ? 12 : 45, turn, col, fill: false };
       return [F('paper', { amt: 40, col: '#efe9dc', seed: k.num(1, 99) }), S(shp, { id: 'O', ...base, w: 2.2 }), S(shp, { id: 'O2', ...base, size: 154, aspect: asp - 4, w: 0.8 }),
         T(`${k.pick(['ARRIVED', 'DEPARTED', 'ENTRY', 'ADMITTED'])} • ${k.title} •`, { fsize: 7.5, base: 'O2', side: 'in', col }), art(k.pick(PICS.air.concat(PICS.land)), k.num(1, 9), { size: 24, cx: 100, cy: 90 }),
         T(k.date, { fsize: 10, cx: 100, cy: 116, col, turn }), T(k.code + ' ' + k.num(10, 99), { fsize: 6, cx: 100, cy: 130, col, turn }), F('riso', { base: 'O', amt: k.num(40, 70), wob: k.num(0, 15) }), F('chalk', { base: 'O2', amt: k.num(15, 40) })]; },
-    tag(k) { const [ink, paper, acc, lt] = k.P, card = k.pick(['#c49a6c', '#e8d5b0', '#f4ead5', '#d6b98c']);
+    tag(k) { const [ink, paper, acc, lt] = k.P, card = k.inSet ? paper : k.pick(['#c49a6c', '#e8d5b0', '#f4ead5', '#d6b98c']);
       return [F('canvas', { amt: 25, col: '#fff' }), S('tag', { id: 'TG', size: 176, aspect: k.num(46, 58), col: card, fill: true }), S('tag', { size: 176, aspect: 52, col: '#7a5530', w: 0.8, on: false }),
         S('ellipse', { aspect: 100, size: 14, cx: 30, cy: 100, col: '#fff', fill: true }), S('ellipse', { aspect: 100, size: 21, cx: 30, cy: 100, col: '#7a5530', w: 2.5 }),
         S('rect', { id: 'B', size: 108, aspect: 62, inner: k.pick([4, 10, 20]), cx: 118, cy: 100, col: k.r() < 0.5 ? ink : acc, fill: true }),
@@ -62,7 +62,7 @@
         S('ellipse', { id: 'R', aspect: 100, size: 120, col: lt, w: 1.2 }), T(`${k.pick(['GREETINGS FROM', 'VISIT', 'SUMMER IN', 'SOUVENIR OF', 'WISH YOU WERE IN'])} ${k.place.toUpperCase()}`, { fsize: 10, base: 'R', side: 'out', col: lt }),
         art(k.pick(PICS.sea), k.num(1, 9), { size: 40, cx: 100, cy: 80 }), art(k.pick(PICS.sea.concat(PICS.nature)), k.num(1, 9), { size: 46, cx: 100, cy: 114 }),
         S('capsule', { id: 'WB', aspect: 30, size: 100, cx: 100, cy: 142, turn: 90, col: '#000', on: false }), { type: 'pattern', base: 'R', kind: 'waves', n: 18, seed: k.num(1, 9), col: acc, w: 1, look: 'solid', hue: 'one', clipTo: ['WB'] }, F('grain', { amt: k.num(15, 35) })]; },
-    ticket(k) { const [ink, paper, acc, lt] = k.P, card = k.pick(['#f4d35e', '#fca5a5', '#a7f3d0', '#bfdbfe', '#fde68a', '#f5d0fe']);
+    ticket(k) { const [ink, paper, acc, lt] = k.P, card = k.inSet ? lt : k.pick(['#f4d35e', '#fca5a5', '#a7f3d0', '#bfdbfe', '#fde68a', '#f5d0fe']);
       return [S('ticket', { size: 184, aspect: k.num(40, 50), inner: k.num(18, 32), col: card, fill: true }), S('ticket', { id: 'K1', size: 172, aspect: 40, inner: 26, col: ink, w: 0.8 }),
         T(k.pick(['ADMIT ONE', 'ONE WAY', 'RETURN', 'DAY PASS', 'DECK CLASS']), { id: 'TT', fsize: 18, cx: 100, cy: 96, col: ink }),
         T(`★ ${k.pick(['COASTAL', 'MOUNTAIN', 'NIGHT', 'LAKESIDE', 'ISLAND'])} ${k.pick(['EXPRESS', 'FERRY', 'LINE', 'RAILWAY', 'TRAM'])} ★ No ${k.num(1000, 9999)} ★`, { fsize: 7, cx: 100, cy: 116, col: ink }),
@@ -83,7 +83,7 @@
         S('rect', { size: 70, aspect: 30, inner: 10, cx: 58, cy: 70, col: c2, fill: true }), T('PAR AVION', { fsize: 8.5, cx: 58, cy: 67, col: '#fff' }), T('BY AIR MAIL', { fsize: 5.5, cx: 58, cy: 77, col: '#fff' }),
         T(`${k.pick(['Mx.', 'Ms.', 'Mr.', 'Dr.'])} ${k.pick(['A.', 'J.', 'R.', 'L.', 'M.'])} ${k.pick(A)}${k.pick(['er', 'son', 'wood', 'ley', 'ford'])}`, { bold: false, fsize: 8, cx: 112, cy: 116, col: '#3b3b44' }),
         T(`${k.num(2, 99)} ${k.pick(['Lantern', 'Harbour', 'Cedar', 'Orchard', 'Gull'])} ${k.pick(['Row', 'Lane', 'Way', 'Street'])}, ${k.place}`, { bold: false, fsize: 6.5, cx: 112, cy: 128, col: '#3b3b44' })]; },
-    seal(k) { const wax = k.pick(['#8f1d21', '#1e3a8a', '#14532d', '#5b2a86', '#b8860b', '#26262c']), dk = '#00000055', mono = k.place[0];
+    seal(k) { const wax = k.inSet ? k.P[0] : k.pick(['#8f1d21', '#1e3a8a', '#14532d', '#5b2a86', '#b8860b', '#26262c']), dk = '#00000055', mono = k.place[0];
       return [F('paper', { amt: 40, col: '#efe6d2', seed: k.num(1, 99) }), S('flower', { id: 'W', n: k.num(10, 16), inner: k.num(84, 92), size: 150, turn: k.num(0, 30), col: wax, fill: true }),
         S('ellipse', { id: 'W2', aspect: 100, size: 112, col: wax, fill: true }), S('ellipse', { id: 'R', aspect: 100, size: 100, col: '#00000066', w: 1.4 }),
         T(`✦ ${k.pick(['SEALED IN', 'FROM', 'POSTED IN', 'WITH LOVE FROM'])} ${k.place.toUpperCase()} ✦`, { fsize: 7.5, base: 'R', side: 'in', col: '#00000088' }),
@@ -96,7 +96,7 @@
         T(`TYPE  ${k.pick(['TOURIST', 'TRANSIT', 'STUDENT', 'WORK'])}    ENTRIES  ${k.pick(['SINGLE', 'MULTIPLE'])}`, { fsize: 4.2, cx: 126, cy: 84, col: ink }),
         T(`VALID ${k.date} – ${k.num(1, 28)} ${k.pick(MON)} ${2027 + k.num(0, 1)}`, { fsize: 4.2, cx: 126, cy: 98, col: ink }), T(`NAME  ${k.pick(['A.', 'J.', 'R.'])} ${k.pick(A).toUpperCase()}${k.pick(['ER', 'SON', 'LEY'])}`, { fsize: 4.2, cx: 126, cy: 112, col: ink }),
         T(`V<${k.code}${k.land.toUpperCase()}<<${'<'.repeat(14)}`, { fsize: 4.6, cx: 100, cy: 172, col: ink }), ...MAKE.passport(k).slice(1).map((L) => (L.type === 'shape' ? { ...L, size: L.size * 0.4, cx: 140, cy: 140 } : L.type === 'text' && !L.base ? { ...L, fsize: L.fsize * 0.5, cx: 140, cy: (L.cy - 100) * 0.4 + 140 } : L.type === 'art' ? { ...L, size: L.size * 0.4, cx: 140, cy: 132 } : L.type === 'text' ? { ...L, fsize: L.fsize * 0.55 } : L))]; },
-    customs(k) { const [ink, paper, acc, lt] = k.P, warn = k.pick(['#dc2626', '#ea580c', '#16a34a', '#1d4ed8']);
+    customs(k) { const [ink, paper, acc, lt] = k.P, warn = k.inSet ? acc : k.pick(['#dc2626', '#ea580c', '#16a34a', '#1d4ed8']);
       return [S('rect', { size: 180, aspect: 62, inner: 6, col: '#fdfcf8', fill: true }), S('rect', { size: 170, aspect: 56, inner: 4, col: warn, w: 2 }),
         S('rect', { id: 'HB', size: 170, aspect: 14, cx: 100, cy: 63, col: warn, fill: true }), T(k.pick(['CUSTOMS', 'DECLARATION', 'INSPECTED', 'CLEARED']), { fsize: 11, cx: 100, cy: 66, col: '#fff' }),
         (() => { const w2 = k.pick(['FRAGILE', 'HANDLE WITH CARE', 'THIS WAY UP', 'KEEP DRY', 'PERISHABLE']); return T(w2, { id: 'W', fsize: Math.min(13, 140 / (w2.length * 0.68)), cx: 100, cy: 100, col: warn }); })(),
@@ -139,5 +139,10 @@
   function make(kind, seed = 1) { const k = kit(seed + (Object.keys(KINDS).indexOf(kind) + 1) * 1000), f = MAKE[kind] || MAKE.postage;
     return { v: 1, name: `${KINDS[kind] || 'Travel'}: ${k.place}`, layers: ids(f(k, seed)) }; }
   function mix(seed = 1, n = 12, kinds) { const K2 = kinds && kinds.length ? kinds : Object.keys(KINDS), out = []; for (let i = 0; i < n; i++) out.push(make(K2[(seed + i) % K2.length], seed * 37 + i)); return out; }
-  window.ABDG_travel = { kinds: KINDS, make, mix };
+  const SET = ['postage', 'postmark', 'tag', 'sticker', 'ticket', 'postcard', 'hotel', 'seal'];
+  function set(seed = 1, kinds) {   // one matching set: the same place, country, codes, dates and palette on every piece (a themed bundle for one listing)
+    const base = kit(seed * 131 + 17), L = kinds && kinds.length ? kinds : SET;
+    return L.map((kind, i) => { const k = kit(seed * 131 + 17 + (i + 1) * 7); ['place', 'land', 'code', 'code2', 'date', 'sdate', 'P', 'title'].forEach((f) => { k[f] = base[f]; }); k.inSet = true;
+      return { v: 1, name: `${base.place} set: ${KINDS[kind]}`, layers: ids((MAKE[kind] || MAKE.postage)(k, seed)) }; }); }
+  window.ABDG_travel = { kinds: KINDS, make, mix, set, setKinds: SET };
 })();
