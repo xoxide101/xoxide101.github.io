@@ -143,11 +143,12 @@
     const subject = subjectOf(x), art = artOf(x, body0), stroke = x.kind === 'brush' ? String(x.label || '').toLowerCase().slice(0, 60) : '';
     const size = x.size || (x.info && (x.info.Size || x.info.Accent)) || '';
     const rec = x.recipe ? { eng: x.recipe.eng || x.recipe.kind || null, seed: x.recipe.seed ?? null, o: x.recipe.o || null } : x.recipeGeo || null;
-    const tags = [...new Set([subject, x.grp, part, x.label, 'abdgcraft'].filter(Boolean).map(tagSafe))];
+    const star = !!(window.ABD_usable && ABD_usable.isFav && ABD_usable.isFav(x.key));   // ★ favourite: tag ★ (searchable in every app) and in the record
+    const tags = [...new Set([subject, x.grp, part, x.label, 'abdgcraft', star ? '★' : null, ...((window.ABD_usable && ABD_usable.listsOf ? ABD_usable.listsOf(x.key) : []).map((n) => 'list:' + n))].filter(Boolean).map(tagSafe))];
     const info = Object.assign({}, x.info || {}); delete info.Baseline;
     const body = { name: String(x.label || x.key).slice(0, 120), category: x.grp || part, form: art === 'svg-bw' ? 'line art' : 'colour', style: art === 'svg-bw' ? 'line art' : 'colour', tags,
       description: `${x.label || ''} · ${x.grp || part} · ${x.tip || ''}`.slice(0, 480), source: 'ABDGCraft', author: (info.Author && x.kind === 'mine') ? String(info.Author) : 'ABDGCraft', licence: x.kind === 'mine' ? (info.Licence || 'Own collection') : 'Own work',
-      hash, svg, meta: { [APP]: { key: x.key, kind: x.kind, grp: x.grp, label: x.label, recipe: rec, info, marks, fingerprint: hash, v: V } },
+      hash, svg, meta: { [APP]: { key: x.key, kind: x.kind, grp: x.grp, label: x.label, fav: star, lists: window.ABD_usable && ABD_usable.listsOf ? ABD_usable.listsOf(x.key) : [], recipe: rec, info, marks, fingerprint: hash, v: V } },
       facets: { app: 'abdgcraft', part, art, set: x.grp || '', subject, marks, ...(size ? { size: String(size) } : {}), ...(stroke ? { stroke } : {}) } };
     if (opt.png) { body.png = opt.png; body.pngExt = 'png'; }
     return body; }

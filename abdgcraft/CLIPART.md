@@ -26,6 +26,13 @@ Where: **Art library** (`abdcraft/artdb.html`).
   border pack (`segment:floral-…`). The Library says how many were left out.
 - The server is the one set in ABDGCraft’s ClipArtCraft connection (the ★ Repo settings); its key goes with each request.
 
+### Favourites and lists
+
+- **★ Favourite** any item (the ☆ icon on a tile, the side panel button, or right-click › Favourite). ★ only shows just those, on every tab.
+- **Lists**: right-click › Add to list › pick one or **New list…** (for example *Etsy pack 3*, *Christmas borders*). ★ Favourites is the default list; an item can be in many lists.
+- The **List** box on the top bar shows one list, every kind together (pictures, segments, corners, brushes…). What is shown is what gets exported: 📄 Sheet of what’s shown, and ⇪ To ClipArtCraft (pictures and parts in one go). Rename or remove a list from the same box (removing a list keeps the items).
+- Lists live in this browser (localStorage `abdg-lists`). Sent items carry them: tag `★` for favourites, tag `list:<name>` per list, and `meta.abdgart.fav` / `meta.abdgart.lists`. In any app, search ClipArtCraft for `list:Etsy pack 3` to get that list back.
+
 ### What each item carries
 
 | Field | Contents |

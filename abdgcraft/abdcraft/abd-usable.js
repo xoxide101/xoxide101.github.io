@@ -16,6 +16,19 @@
   const r2 = (v) => Math.round(v * 100) / 100, esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const S_CURVE = Array.from({ length: 70 }, (_, i) => [14 + i * 2.6, 60 - Math.sin(i / 11) * 30]);
   const rng = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909)) >>> 0) / 4294967296 % 1;
+  // ★ LISTS: named lists of Library items (any kind, pictures too), kept in this browser by key. 'Favourites' is the default list
+  // (the ★ button). A list shown in the Library is what gets exported or sent; each list goes to ClipArtCraft as a tag list:<name>.
+  const LK = 'abdg-lists', DEF = 'Favourites', LISTS = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (e) { o = {}; }
+    try { const old = JSON.parse(localStorage.getItem('abdg-favs') || '[]'); if (old.length) { o[DEF] = [...new Set((o[DEF] || []).concat(old))]; localStorage.removeItem('abdg-favs'); } } catch (e) { /* none */ }
+    const m = {}; for (const n in o) m[n] = new Set(o[n]); if (!m[DEF]) m[DEF] = new Set(); return m; })();
+  const saveL = () => { const o = {}; for (const n in LISTS) o[n] = [...LISTS[n]]; try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) { /* storage full or off */ } };
+  const lists = () => [DEF, ...Object.keys(LISTS).filter((n) => n !== DEF).sort((a, b) => a.localeCompare(b))];
+  const inList = (n, key) => !!(LISTS[n] && LISTS[n].has(key)), listsOf = (key) => lists().filter((n) => LISTS[n].has(key));
+  const listSet = (n, key, on) => { n = String(n || DEF).trim().slice(0, 60) || DEF; const L = LISTS[n] || (LISTS[n] = new Set()); if (on === undefined) on = !L.has(key); if (on) L.add(key); else L.delete(key); saveL(); return on; };
+  const listNew = (n) => { n = String(n || '').trim().slice(0, 60); if (!n) return ''; if (!LISTS[n]) { LISTS[n] = new Set(); saveL(); } return n; };
+  const listDel = (n) => { if (n === DEF || !LISTS[n]) return false; delete LISTS[n]; saveL(); return true; };
+  const listRename = (a, b) => { b = String(b || '').trim().slice(0, 60); if (a === DEF || !LISTS[a] || !b || LISTS[b]) return false; LISTS[b] = LISTS[a]; delete LISTS[a]; saveL(); return true; };
+  const listKeys = (n) => [...(LISTS[n] || [])], isFav = (key) => inList(DEF, key), fav = (key, on) => listSet(DEF, key, on);
   let cache = null;
   // the brush pack converted from a Procreate bundle (packs/procreate: server only): an index of sets, each set loaded when opened
   const PACK = { index: null, sets: {} }, packBase = () => (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
@@ -205,5 +218,5 @@
     for (let i = 0; i < todo.length; i += 8) { await Promise.all(todo.slice(i, i + 8).map(async (x) => { const src = x.src || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x.vb.join(' ')}" width="${Math.round(x.vb[2] * 600 / Math.max(x.vb[2], x.vb[3]))}" height="${Math.round(x.vb[3] * 600 / Math.max(x.vb[2], x.vb[3]))}">${x.svg}</svg>`);
       const t = await shrink(src, 220); if (t) { THUMBS.set(x.key, t); x.thumb = t; } })); done = Math.min(todo.length, i + 8); onStep && onStep(done, todo.length); }
     return L.length; }
-  window.ABD_usable = { segOv: SEGOV, KINDS, items, addKept, KEPT, addMine, esc, packIndex, packSet, packSpec, get pack() { return PACK; } };
+  window.ABD_usable = { isFav, fav, favs: () => listKeys(DEF), lists, inList, listsOf, listSet, listNew, listDel, listRename, listKeys, DEFLIST: DEF,  segOv: SEGOV, KINDS, items, addKept, KEPT, addMine, esc, packIndex, packSet, packSpec, get pack() { return PACK; } };
 })();
