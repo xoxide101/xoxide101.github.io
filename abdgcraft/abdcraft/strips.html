@@ -103,14 +103,14 @@ footer input{width:120px;vertical-align:middle}
 <div class="sdb"><button type="button" data-x="svg" title="Save the sheet as SVG (the master: every strip stays vector)">💾 SVG</button><button type="button" data-x="png" title="Save as PNG, made from the SVG at 2× size">PNG</button><button type="button" data-x="jpg" title="Save as JPG, made from the SVG at 2× size on white">JPG</button><button type="button" data-x="json" title="Save the recipes (family, style, settings, seed) as JSON, to make every strip again">{ } Recipes</button><button value="close" title="Close">✕ Close</button></div></form></dialog>
 <footer><span id="count">0 strips</span><span id="time"></span><span class="sp"></span><label title="Picture size in the grid">Size <input id="size" type="range" min="240" max="900" value="380"></label><span>Click a strip to place it and keep it</span></footer>
 </div>
-<script src="abd-shapes-rows.js?v=20261227-r3"></script>
+<script src="abd-shapes-rows.js?v=20261227-r4"></script>
 <script src="abd-mybooks.js?v=20261227-m11"></script>
 <script src="abd-potskin.js?v=20261227-p2"></script>
 <script src="abd-shapes-shelves.js?v=20261227-h17"></script>
-<script src="abd-shapes-masonry.js?v=20261227-m2"></script>
-<script src="abd-shapes-land.js?v=20261227-l1"></script>
-<script src="abd-shapes-town.js?v=20261227-t2"></script>
-<script src="abd-shapes-collect.js?v=20261227-c1"></script>
+<script src="abd-shapes-masonry.js?v=20261227-m3"></script>
+<script src="abd-shapes-land.js?v=20261227-l2"></script>
+<script src="abd-shapes-town.js?v=20261227-t3"></script>
+<script src="abd-shapes-collect.js?v=20261227-c2"></script>
 <script src="abd-strips.js?v=20261227-k5"></script>
 <script src="abd-marks.js?v=20261227-mk2"></script>
 <script src="../shared/abdg-tile.js?v=20261227-t3"></script>
@@ -191,6 +191,7 @@ footer input{width:120px;vertical-align:middle}
     ['ctiers', 'Shelves', 1, 1, 3, 'How many shelves, one above the other', ['collect']],
     ['cdens', 'Density', 0, 55, 100, 'Sparse … packed', ['collect']],
     ['hang', 'Hanging plants', 0, 0, 100, 'Plants hanging from the shelf above (flowers and plants start at 60)', ['collect']],
+    ['warp', 'Edge warp', -100, 0, 100, 'Edge warp: 0 in the middle = as made (a little watercolour bleed); left = straighter edges (−100 dead straight: brick courses and windows true); right = more hand-drawn wobble', ['masonry', 'sky', 'peaks', 'dunes', 'town', 'collect'].concat(ROWS)],
     ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed (off in black and white)', ['shelf', 'masonry', 'sky', 'peaks', 'dunes', 'town', 'collect'].concat(ROWS)]];
   const pick = {}; FAMS.forEach((f) => { pick[f.id] = new Set(f.id === 'shelf' ? [1, 4, 6] : f.id === 'masonry' ? [1, 2, 8] : f.id === 'town' ? [2, 3, 6] : f.id === 'collect' ? [1, 2, 4, 5, 7] : f.id === 'peaks' ? [1, 2] : [1]); });
   const val = {}; SL.forEach((s) => { val[s[0]] = s[3]; });

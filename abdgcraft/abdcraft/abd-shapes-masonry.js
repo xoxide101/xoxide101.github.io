@@ -148,7 +148,7 @@
       if (cap === 1) over += `<rect x="-1" y="${r(yT - ch * 0.75)}" width="${r(W + 2)}" height="${r(ch * 0.75)}" fill="${fill(cc)}"${st}/>` + (bw ? '' : `<rect x="-1" y="${r(yT - 0.2)}" width="${r(W + 2)}" height=".8" fill="#000" opacity=".2"/>`);
       else if (cap === 2) { const w = ch, h = ch * 2.6; for (let x = 0; x < W; x += w) over += `<rect x="${r(x + j / 2)}" y="${r(yT - h)}" width="${r(w - j)}" height="${r(h - j / 2)}" fill="${fill(MD[mat].k === 'brick' ? colour(mat) : cc)}"${st}/>`; }
       else { const w = ch * 4, h = ch * 1.1; for (let x = -R(0, w); x < W; x += w) over += `<rect x="${r(x + 0.4)}" y="${r(yT - h)}" width="${r(w - 0.8)}" height="${r(h)}" rx=".5" fill="${fill(tone(cc, 0.05))}"${st}/>`; } }
-    const tx = Math.round(o.tex == null ? 50 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed) : '';
+    const tx = Math.round(o.tex == null ? 50 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed, { warp: 1 + Math.max(-100, Math.min(100, +o.warp || 0)) / 100 }) : '';
     defs += `<clipPath id="${uid}wc"><rect x="-2" y="${r(yT - 0.05)}" width="${r(W + 4)}" height="${r(yB - yT + 1)}"/></clipPath>`;   // the wall body stays inside its outline (herringbone, stones at the edge)
     const all = `<g clip-path="url(#${uid}wc)">${mort}${body}</g>` + over;
     return `<defs>${defs}${T2}</defs>${T2 ? `<g filter="url(#${uid}tx)">${all}</g>` : all}`; }
