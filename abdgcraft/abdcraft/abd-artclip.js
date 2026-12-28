@@ -119,5 +119,37 @@
     if (!id) { const j = await send(url, headers, body); if (have && k) have[k] = j.id; return { ...j, made: true }; }
     const r = await fetch(tidy(url) + '/api/items/' + encodeURIComponent(id), { method: 'PATCH', headers: { ...(headers || {}), 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return { ...j, made: false }; }
   async function svgOf(it, headers) { const u = it.links && it.links.svg; if (!u) return null; const r = await fetch(u, { headers: headers || {} }); return r.ok ? r.text() : null; }
-  window.ABD_artclip = { APP, tagSafe, canon, known, put, record, item, recordOf, into24, diff, bringIn, send, list, svgOf, sha256, svgDoc };
+  // —— EVERYTHING ELSE IN THE LIBRARY (abd-usable.js items: brushes, stamps, segments, corners, shelves, walls, towns, My books, My packs)
+  // → one clip-art item with its look-ups, so any Craft app can find, search and sort it: app, part, size, art kind, stroke, set, subject, marks.
+  // Bought packs (Procreate brushes and the stamps cut from them, the floral border pack) are never sent: PURCHASED says which.
+  const PURCHASED = /^(brush|stamp):pc:|^stamp:my_|^segment:floral-/;
+  const sendable = (x) => !!x && !PURCHASED.test(x.key || '');
+  const PART = { brush: 'brush', stamp: 'stamp', segment: 'segment', corner: 'corner' };
+  function subjectOf(x) { const g = String(x.grp || ''), f = String((x.info && x.info.Family) || '');
+    if (x.kind === 'mine') return /^My books/.test(g) ? 'books' : 'my packs';
+    if (x.kind === 'brush') return 'brushes'; if (x.kind === 'stamp') return 'stamps'; if (x.kind === 'corner') return 'corners';   // what it is; the group goes in the set look-up
+    if (/^Border strips/.test(g)) return 'borders'; if (/centre/i.test(g)) return 'centre pieces';
+    if (/shel/i.test(g) || /shelf/.test(f)) return /collector/.test(f) ? 'collector shelves' : 'shelves';
+    if (/masonry|wall/i.test(g + f)) return 'walls and masonry'; if (/town|home/i.test(g + f)) return 'homes and towns';
+    if (/sky|cloud|mountain|dune|desert/i.test(g + f)) return 'sky and landscape'; if (/divider/i.test(g)) return 'page dividers';
+    return g.replace(/\s*\(.*\)$/, '').toLowerCase().slice(0, 60) || x.kind; }
+  function artOf(x, svg) { if (x.kind === 'mine' && x.src) return 'svg-picture'; if (/<image\b/.test(svg)) return 'svg-picture';
+    const cols = (svg.match(/#[0-9a-f]{3,6}\b|rgb\([^)]*\)/gi) || []).map((c) => c.toLowerCase()); return cols.every((c) => /^#(0{3}|0{6}|f{3}|f{6}|111|111111|222|222222)$/.test(c)) ? 'svg-bw' : 'svg-colour'; }
+  async function usableItem(x, opt) { opt = opt || {}; if (!sendable(x)) return null; const body0 = x.svg || ''; if (!body0) return null;
+    const vb = x.vb || [0, 0, 200, 120], svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${vb.join(' ')}">${body0}</svg>`;
+    const mb = x.mine && x.mine.type === 'book' && window.ABD_mybooks ? ABD_mybooks.books.find((b) => b.id === x.mine.id) : null;
+    const hash = mb && mb.fp ? mb.fp : await sha256(svg);   // a book keeps the fingerprint made when it was saved; the rest: SHA-256 of the SVG master
+    const marks = x.marks || (window.ABD_marks ? ABD_marks.ofPart(x) : []), part = PART[x.kind] || (x.kind === 'mine' ? 'artwork' : 'decoration');
+    const subject = subjectOf(x), art = artOf(x, body0), stroke = x.kind === 'brush' ? String(x.label || '').toLowerCase().slice(0, 60) : '';
+    const size = x.size || (x.info && (x.info.Size || x.info.Accent)) || '';
+    const rec = x.recipe ? { eng: x.recipe.eng || x.recipe.kind || null, seed: x.recipe.seed ?? null, o: x.recipe.o || null } : x.recipeGeo || null;
+    const tags = [...new Set([subject, x.grp, part, x.label, 'abdgcraft'].filter(Boolean).map(tagSafe))];
+    const info = Object.assign({}, x.info || {}); delete info.Baseline;
+    const body = { name: String(x.label || x.key).slice(0, 120), category: x.grp || part, form: art === 'svg-bw' ? 'line art' : 'colour', style: art === 'svg-bw' ? 'line art' : 'colour', tags,
+      description: `${x.label || ''} · ${x.grp || part} · ${x.tip || ''}`.slice(0, 480), source: 'ABDGCraft', author: (info.Author && x.kind === 'mine') ? String(info.Author) : 'ABDGCraft', licence: x.kind === 'mine' ? (info.Licence || 'Own collection') : 'Own work',
+      hash, svg, meta: { [APP]: { key: x.key, kind: x.kind, grp: x.grp, label: x.label, recipe: rec, info, marks, fingerprint: hash, v: V } },
+      facets: { app: 'abdgcraft', part, art, set: x.grp || '', subject, marks, ...(size ? { size: String(size) } : {}), ...(stroke ? { stroke } : {}) } };
+    if (opt.png) { body.png = opt.png; body.pngExt = 'png'; }
+    return body; }
+  window.ABD_artclip = { APP, tagSafe, canon, known, put, record, item, recordOf, into24, diff, bringIn, send, list, svgOf, sha256, svgDoc, usableItem, sendable, PURCHASED };
 })();

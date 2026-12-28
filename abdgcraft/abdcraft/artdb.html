@@ -78,7 +78,7 @@
   <label title="Only the ones you starred"><input type="checkbox" id="favs"> ★ only</label>
   <select id="tagsel" title="Only the ones with this tag of yours"><option value="">Any tag</option></select>
   <button id="save" title="Save the whole database (with your tags and stars) as a .sqlite file">Save .sqlite</button>
-  <button id="ccout" title="Send the pictures shown now to ClipArtCraft, each with its full record (group, subject, set, source, licence, your tags and ★). Pictures sent before are updated, not copied">⇪ To ClipArtCraft</button>
+  <button id="ccout" title="Send what is shown now to ClipArtCraft: pictures with their full record (group, subject, set, source, licence, your tags and ★); segments, corners, brushes, stamps, shelves and Mine with their look-ups, recipe and hash (bought packs left out). Sent before = updated, not copied">⇪ To ClipArtCraft</button>
   <button id="ccin" title="Bring in from ClipArtCraft: pictures sent from here get the tags and ★ given there; clip art made elsewhere can be added as new pictures">⇩ From ClipArtCraft</button>
 </header>
 <nav id="tabs" role="tablist" aria-label="Kinds of things"></nav>
@@ -115,7 +115,7 @@
 <script src="abd-usable.js?v=20261227-u18"></script>
 <script src="abd-strips.js?v=20261227-k5"></script>
 <script src="abd-repo.js?v=20261227-r4"></script>
-<script src="abd-artclip.js?v=20261227-c5"></script>
+<script src="abd-artclip.js?v=20261227-c6"></script>
 <script src="abd-mybooks.js?v=20261227-m11"></script>
 <script src="../shared/abdg-packin.js?v=20261227-i2"></script>
 <script>
@@ -190,7 +190,7 @@
       const need = packIdx().filter((x) => !ABD_usable.pack.sets[x.f] && (x.names || []).concat(x.name).some((n) => words.every((w) => (n + ' ' + x.name).toLowerCase().includes(w)))).slice(0, 15);
       if (need.length) { $('cnt').textContent = `opening ${need.length} brush sets that match…`; Promise.all(need.map((x) => ABD_usable.packSet(x.f).catch(() => null))).then(() => show()); return; } }
     $('grid').classList.toggle('wide', !!(isU && (SEGSL[ugrp] || ugrp === ABD_usable.KEPT))); if (isU && SEGSL[ugrp]) needBase(ugrp);
-    if (isU) { const k = ukind || kv, L = uItems().filter((x) => x.kind === k && (!ugrp || x.grp === ugrp) && uHit(x)); shown = []; $('ms').textContent = `query ${(performance.now() - t0).toFixed(1)} ms`;
+    if (isU) { const k = ukind || kv, L = uItems().filter((x) => x.kind === k && (!ugrp || x.grp === ugrp) && uHit(x)); shown = []; shownU = L; $('ms').textContent = `query ${(performance.now() - t0).toFixed(1)} ms`;
       const PS = ugrp.startsWith('Procreate: ') && packIdx().find((x) => 'Procreate: ' + x.name === ugrp);
       const bar = PS ? `<div class="empty" style="padding:4px 2px;display:flex;gap:8px;align-items:center"><b>${esc(PS.name)}</b> · ${PS.n} brushes, ${PS.stamps} picture stamps <button data-testset="${esc(PS.f)}" title="The brush tests here in the library: every brush and stamp of this set, page by page, sizes, sheets, the comparison table">🧪 Test this set</button> <button id="addset" title="Keep every brush of this set in My brushes (this browser): they then appear in the editor’s Lines over list">＋ Add the whole set to My brushes</button></div>` : '';
       $('cnt').textContent = `${L.length} shown`; $('grid').innerHTML = legend() + bar + segBar(ugrp) + (L.length ? L.map(uTile).join('') : '<div class="empty">Nothing of this kind matches.</div>');
@@ -217,6 +217,7 @@
       ${x.pack ? `<div class="row"><button id="utest" title="The brush tests, here in the library: every shape and object, sizes, ink, sheets">🧪 Test this brush</button></div>` : ''}
       ${x.pack ? `<div class="row"><button id="uadd" title="Keep this brush in My brushes (this browser): it then appears in the editor’s Lines over list">＋ Add to My brushes</button></div>` : ''}
       ${x.mine && x.mine.type === 'book' ? `<div class="row"><a href="bookskins.html#mb=${encodeURIComponent(x.mine.id)}" title="Open this book in Book skins: the whole wrap with its layers, Flat, Standing, Original, Compare; material, gilding, parts, export">📖 Open in Book skins</a></div><p style="color:var(--dim);font-size:12px">Use it on shelves: Segments › Shelves › ⚙ Settings › My books, or the Strip composer’s My books setting.</p>` : ''}
+      ${ABD_artclip.sendable(x) ? `<div class="row"><button id="usend" title="Send to ClipArtCraft with its look-ups (part ${esc(x.kind)}, subject, set, marks), its recipe and seed, and its hash: any Craft app can then find it. Sent before = updated, not copied">⇪ Send to ClipArtCraft</button></div>` : ''}
       ${x.mine && x.mine.type === 'pack' ? `<div class="row"><button id="upk" title="The 📦 My packs window: show, save as SVG, rename, remove">📦 Open My packs</button></div>` : ''}
       ${x.recipe ? `<div class="row"><a href="strips.html?r=${encodeURIComponent(JSON.stringify({ rc: x.recipe, place: x.kept ? x.kept.place : null, name: x.label }))}" title="Open the Strip composer with this strip’s recipe: change it, make versions, keep new ones">✨ Make more like this</a></div>` : ''}
       ${x.kept ? `<div class="row"><button id="ukdel" title="Take this strip out of My strips (this browser)">− Remove from My strips</button></div>` : ''}
@@ -228,6 +229,7 @@
       else ABD_brushtest.panel($('btp'), null, { own }); }
     if (x.pack && window.ABD_brushtest) { const J = ABD_usable.pack.sets[x.pack.f] || { brushes: [] }, i = x.pack.i, seq = J.brushes.slice(i + 1).concat(J.brushes.slice(0, i)).filter((b) => b.d && b.s.stamp).slice(0, 5).map((b) => ({ d: b.d, l: b.l }));
       ABD_brushtest.panel($('btp'), x.pack.b, { seq, shapes: x.kind === 'stamp' ? ['heart', 'line', 'circle'] : ['wave', 'heart', 'flower'] }); }
+    const us = $('usend'); if (us) us.onclick = () => toClipU([x]);
     const ut = $('utest'); if (ut) ut.onclick = () => testView('b=' + encodeURIComponent(x.pack.f + ':' + x.pack.i));
     const add = $('uadd'); if (add) add.onclick = async () => { const P = x.pack; await ABD_brushlib.add([{ set: P.set, name: P.b.n, spec: ABD_usable.packSpec(P.b, { tip: false }), tip: P.b.d ? { d: P.b.d } : null, thumb: P.b.t }]); add.textContent = '✓ In My brushes'; add.disabled = true; };
     const upk = $('upk'); if (upk) upk.onclick = () => ABDG_packin.open();
@@ -261,7 +263,7 @@
     $('deltag').onclick = () => { db.tag(key, $('tagin').value, false); tags(); side(key); show(); };
   }
   // —— ClipArtCraft: out (update-in-place) and in (tags/★ merged, new clip art added)
-  let shown = [];
+  let shown = [], shownU = [];
   async function srv() { const S = await ABD_repo.server(); return { url: S.url, h: await ABD_repo.headers(S.url) }; }
   async function pngOf(svg) { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode(); const c = document.createElement('canvas'); c.width = c.height = 1200; c.getContext('2d').drawImage(img, 0, 0, 1200, 1200); return c.toDataURL('image/png').split(',')[1]; }
   async function toClip(keys) {
@@ -271,7 +273,18 @@
     for (let i = 0; i < keys.length; i++) { $('st').textContent = `Sending to ClipArtCraft… ${i + 1} / ${keys.length}`;
       try { const b = ABD_artclip.item(db.db, keys[i]); b.png = await pngOf(b.svg); b.pngExt = 'png'; const j = await ABD_artclip.put(S.url, S.h, b, have); j.made ? made++ : upd++; } catch (e) { bad++; console.warn(keys[i], e); } }
     $('st').textContent = `ClipArtCraft: ${made} new, ${upd} updated${bad ? ', ' + bad + ' failed (see the console)' : ''}`; }
-  $('ccout').onclick = () => toClip(shown.slice(0, 1000));
+  // Library items (segments, corners, brushes, stamps, shelves, walls, towns, My books, My packs): each with its look-ups (app, part, size, art,
+  // stroke, set, subject, marks), its recipe and seed, and its hash; sent once, updated after. Bought packs are left out (ABD_artclip.PURCHASED).
+  async function pngOfVb(svg, vb) { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode(); const k = 1600 / Math.max(vb[2], vb[3]), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(vb[2] * k)); c.height = Math.max(1, Math.round(vb[3] * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/png').split(',')[1]; }
+  async function toClipU(items) { const L = items.filter(ABD_artclip.sendable), skip = items.length - L.length; if (!L.length) { $('st').textContent = skip ? 'Nothing to send: these come from a bought pack (kept out of ClipArtCraft)' : 'Nothing to send'; return; }
+    if (L.length > 1 && !confirm(`Send ${L.length} items to ClipArtCraft, each with its look-ups (part, subject, set, marks…), recipe and hash?${skip ? ` (${skip} from bought packs are left out.)` : ''} Items sent before are updated, not copied.`)) return;
+    let S; try { S = await srv(); } catch (e) { alert(e.message); return; }
+    const have = await ABD_artclip.known(S.url, S.h); let made = 0, upd = 0, bad = 0;
+    for (let i = 0; i < L.length; i++) { $('st').textContent = `Sending to ClipArtCraft… ${i + 1} / ${L.length}`;
+      try { const b = await ABD_artclip.usableItem(L[i]); if (!b) { bad++; continue; } b.png = await pngOfVb(b.svg, L[i].vb || [0, 0, 200, 120]); b.pngExt = 'png'; const j = await ABD_artclip.put(S.url, S.h, b, have); j.made ? made++ : upd++; } catch (e) { bad++; console.warn(L[i].key, e); } }
+    $('st').textContent = `ClipArtCraft: ${made} new, ${upd} updated${skip ? ', ' + skip + ' from bought packs left out' : ''}${bad ? ', ' + bad + ' failed (see the console)' : ''}`; }
+  $('ccout').onclick = () => (shownU.length && !shown.length ? toClipU(shownU.slice(0, 1000)) : toClip(shown.slice(0, 1000)));
   $('ccin').onclick = async () => {
     let S; try { S = await srv(); } catch (e) { alert(e.message); return; }
     $('st').textContent = 'Reading ClipArtCraft…';
@@ -309,6 +322,7 @@
     if (P) tree.push('-', { icon: I('keep'), label: 'Keep in My brushes', run: () => ABD_brushlib.add([{ set: P.set, name: P.b.n, spec: ABD_usable.packSpec(P.b, { tip: false }), tip: P.b.d ? { d: P.b.d } : null, thumb: P.b.t }]) },
       { icon: I('test'), label: 'Test', kids: [{ icon: I('test'), label: 'This brush (all shapes, sheet)', run: () => testView('b=' + encodeURIComponent(P.f + ':' + P.i)) }, { icon: I('test'), label: 'The whole set', run: () => testView('set=' + encodeURIComponent(P.f)) }] });
     if (!isU) tree.push('-', { icon: '★', label: it.d && it.d.fav ? 'Take the star off' : 'Star it', run: () => { side(key); $('star') && $('star').click(); } }, { icon: I('send'), label: 'Send to ClipArtCraft (with its marks)', run: () => { side(key); $('cc1') && $('cc1').click(); } });
+    if (isU) { const ux = uItems().find((i) => i.key === key); if (ux && ABD_artclip.sendable(ux)) tree.push('-', { icon: I('send'), label: 'Send to ClipArtCraft (look-ups, recipe, hash)', run: () => toClipU([ux]) }); }
     tree.push('-', { icon: I('copy'), label: 'Copy the key', tip: key, run: () => navigator.clipboard && navigator.clipboard.writeText(key) });
     return { title: it.label, tree, run: (act) => { const n = tree.find((t) => t.act === act); if (n && n.run) return n.run();
       if (act === 'keep' || act === 'test') { const m = tree.find((t) => t.label && t.label.startsWith(act === 'keep' ? 'Keep' : 'Test')); if (m && m.run) m.run(); else if (m) { const q = document.activeElement.getBoundingClientRect(); T().menu(q.left, q.bottom + 2, m.kids, 'Test'); } }
