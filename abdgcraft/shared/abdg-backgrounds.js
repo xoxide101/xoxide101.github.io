@@ -54,7 +54,7 @@
   // the listing cover for a paper pack: a title band over the papers scattered in two tilted rows (4:3, like shop listing photos).
   // render = ABDG_compose.render; each paper's ids get their own prefix so gradients and filters of one paper never colour another
   function cover(L, render, o = {}) {
-    const pi = PAL.findIndex((p) => p[4] === L[0].pal), [paper, ink, acc, light, name] = PAL[pi < 0 ? 0 : pi], W = 400, H = 300, S = 74, n = L.length, per = Math.ceil(n / 2), r = rnd(o.seed || 7);
+    const pi = PAL.findIndex((p) => p[4] === L[0].pal), [paper, ink, acc, light, name] = o.cols ? [...o.cols, ''] : PAL[pi < 0 ? 0 : pi], W = 400, H = 300, S = 74, n = L.length, per = Math.ceil(n / 2), r = rnd(o.seed || 7);
     const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); let css = '', cards = '';
     L.forEach((rec, i) => { const a = render(rec, { final: true }), p = 'pp' + i + '-', fix = (t) => t.replace(/\bid="([^"]+)"/g, `id="${p}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${p}$1)`).replace(/href="#([^"]+)"/g, `href="#${p}$1"`);
       css += fix(a.css || ''); const row = i < per ? 0 : 1, k = row ? i - per : i, cnt = row ? n - per : per, step = Math.min(S * 0.86, (W - 40 - S) / Math.max(1, cnt - 1)), x = W / 2 + (k - (cnt - 1) / 2) * step, y = 146 + row * 92 + (r() - 0.5) * 8, t = (r() - 0.5) * 14;

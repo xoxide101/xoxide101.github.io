@@ -142,10 +142,10 @@
 <script src="../geocraft/js/geom-recipe.js"></script>
 <script src="../geocraft/js/geom-symmetry.js"></script>
 <script src="../geocraft/js/geom-brush.js"></script>
-<script src="../shared/abdg-compose.js?v=20261228-c1"></script>
+<script src="../shared/abdg-compose.js?v=20261228-c4"></script>
 <script src="../shared/abdg-starters.js"></script>
 <script src="../shared/abdg-travel.js"></script>
-<script src="../shared/abdg-backgrounds.js?v=20261228-b5"></script>
+<script src="../shared/abdg-backgrounds.js?v=20261228-b6"></script>
 <script>
 'use strict';
 (function () {
@@ -323,6 +323,7 @@
           L.at ? E('button', { class: 'b sm', type: 'button', title: 'Pick again at the same spot (after changing Close gaps or Edge, or after the design changed)', onclick: () => pickRegion(L, L.at) }, '↻ Same spot again') : '',
           E('small', {}, n ? `${n} outline${n === 1 ? '' : 's'} picked${L.at ? ` at ${Math.round(L.at[0])}, ${Math.round(L.at[1])}` : ''}` : 'nothing picked yet')))); return; }
       if (kind === 'stops') { F.append(stopsEditor(L), colourTools(L)); return; }
+      if (kind === 'cmap') { if (window._cmapField) F.append(_cmapField(L, tip)); return; }
       if (kind === 'range') { const out = E('span', { class: 'v' }, String(v)); const inp = E('input', { type: 'range', min: lo, max: hi, step: st, value: v, title: tip, oninput: () => { out.textContent = inp.value; set(+inp.value); } });
         inp.ondblclick = () => { inp.value = def.d[k]; out.textContent = inp.value; set(+inp.value); }; F.append(E('div', { class: 'f', title: tip + ' (double-click the slider: back to normal)' }, E('label', {}, lab), inp, out)); }
       else if (kind === 'select') F.append(E('div', { class: 'f wide', title: tip }, E('label', {}, lab), (() => { const s = E('select', { title: tip, onchange: () => { set(/^\d+$/.test(s.value) ? +s.value : s.value); form(); } }); Object.entries(st).forEach(([a, b]) => s.append(E('option', { value: a }, b))); s.value = String(v); return s; })()));
@@ -453,7 +454,24 @@
       if (v.startsWith('mine:')) { const k = v.slice(5); setMap(mine()[k], k); say(`◐ ${k} (my ramp)`); return; } setMap(B.ramps[v], v); say(`◐ Colour map: ${v}. Dark parts take the first colour, light parts the last`); };
     $('bRampSave').onclick = () => { if (!Array.isArray(R.cmap)) return; const nm = (prompt('Name for this ramp (kept in My ramps):', R.ramp && R.ramp !== 'own ramp' ? R.ramp + ' (mine)' : 'My ramp ' + (Object.keys(mine()).length + 1)) || '').trim(); if (!nm) return;
       const M = mine(); M[nm] = R.cmap.slice(); localStorage.setItem(MINE, JSON.stringify(M)); R.ramp = nm; fillSel(); draw(); say(`☆ ${nm} kept in My ramps`); };
-    $('bRecolour').onclick = () => { grid(B.variations(R, 12, rcSeed++)); say('🌈 This design in twelve colour maps (the last three from the maths): click one to use it, 🌈 again for more'); };
+    $('bRecolour').onclick = () => { const L = B.variations(R, 12, rcSeed++), base = String(R.name || 'Design').replace(/: [^:]*$/, ''); grid(L);
+      const btn = (lab, tip, pri, fn) => E('button', { class: 'b' + (pri ? ' pri' : ''), type: 'button', title: tip, style: (pri ? 'background:#2563eb;color:#fff;border:0;' : 'border:1px solid #cbd5e1;background:#fff;color:#1e293b;') + 'border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer;width:auto;height:auto;aspect-ratio:auto;min-height:0', onclick: fn }, lab);
+      $('ideas').prepend(E('div', { style: 'grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:4px 2px' }, E('b', {}, `🌈 ${base}: one design in ${L.length} colourways`),
+        btn('📦 Pack these colourways', 'Send all twelve to the pack maker as one set, with a listing cover first (“One design · 12 colourways”): SVG masters, PNG, JPG, preview sheet, recipes', true, async () => { if (!window.ABD_pack) return;
+          const cv = B.cover(L, K.render, { cols: ['#faf8f2', '#222222', '#8a8a86', '#e9e6df'], title: `${L.length} Colourways`, sub: base.replace(/^Studio: /, ''), small: 'One design · twelve colour maps · 300 DPI · SVG, PNG and JPG' });
+          const items = [{ n: `${base} colourways cover`, vb: cv.vb, css: cv.css, body: cv.body, gen: { kind: 'compose', recipe: null, v: { c: 1 } } }];
+          for (let i = 0; i < L.length; i++) items.push({ n: `${base} ${String(i + 1).padStart(2, '0')} ${L[i].ramp}`, ...(await finishedOf(L[i])) }); ABD_pack.open(items); say(`📦 ${base} in ${L.length} colourways is in the pack maker`); }),
+        btn('🌈 Other colours', 'Twelve more colour maps of the same design', false, () => $('bRecolour').click())));
+      say('🌈 This design in twelve colour maps (the last three from the maths): click one to use it, 📦 to pack all twelve with a cover'); };
+    // the same ramp picker for ONE layer (layer panel › Colour map): each layer can take its own ramp, e.g. a gold heart on a midnight ground
+    window._cmapField = (L, tip) => { const sel = E('select', { title: tip, style: 'flex:1;min-width:0' }), sw = E('span', { style: 'display:inline-flex;gap:1px' }), M = mine();
+      sel.append(E('option', { value: '' }, 'None (its own colours)'), E('option', { value: '🎲' }, '🎲 A ramp from the maths'), E('optgroup', { label: 'Ramps' }, ...Object.keys(B.ramps).map((k) => E('option', { value: k }, k))),
+        ...(Object.keys(M).length ? [E('optgroup', { label: 'My ramps' }, ...Object.keys(M).map((k) => E('option', { value: 'mine:' + k }, k)))] : []), E('option', { value: '*', hidden: true }, 'Own ramp'));
+      const has = () => Array.isArray(L.cmap) && L.cmap.length > 1, paint = () => { sw.replaceChildren(...(has() ? L.cmap.map((c, i) => { const inp = E('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(c) ? c : '#808080', title: `Ramp colour ${i + 1} of ${L.cmap.length} for this layer (${i === 0 ? 'its darkest parts' : i === L.cmap.length - 1 ? 'its lightest parts' : 'its middle greys'})`, style: 'width:18px;height:18px;padding:0;border:0;background:none;cursor:pointer' });
+        inp.oninput = () => { L.cmap[i] = inp.value; L.cmapName = 'own ramp'; sel.value = '*'; draw(); }; return inp; }) : [])); };
+      sel.value = !has() ? '' : B.ramps[L.cmapName] ? L.cmapName : M[L.cmapName] ? 'mine:' + L.cmapName : '*';
+      sel.onchange = () => { const v = sel.value; if (!v) { L.cmap = null; delete L.cmapName; } else if (v === '🎲') { L.cmap = B.randomRamp(rcSeed++); L.cmapName = 'own ramp'; sel.value = '*'; } else if (v.startsWith('mine:')) { L.cmap = mine()[v.slice(5)].slice(); L.cmapName = v.slice(5); } else { L.cmap = B.ramps[v].slice(); L.cmapName = v; } paint(); draw(); };
+      paint(); return E('div', { class: 'f wide', title: tip }, E('label', {}, '◐ Colour map'), E('div', { style: 'display:flex;gap:4px;align-items:center;flex-wrap:wrap' }, sel, sw)); };
     $('bStudio').onclick = () => { const ks = Object.keys(B.studioKinds), L = []; for (let i = 0; i < 12; i++) L.push(B.make(ks[(stSeed + i) % ks.length], stSeed * 37 + i)); stSeed++; grid(L);
       say('◐ Twelve studio backgrounds: made in greys, coloured by a colour map. Open one, then 🌈 Recolour or pick a ramp'); };
     _syncCmap(); }
