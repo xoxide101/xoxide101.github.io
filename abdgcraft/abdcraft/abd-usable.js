@@ -195,6 +195,21 @@
     (window.ABDG_BG_GALLERY || []).forEach((g) => out.push({ kind: 'artwork', grp: 'Backgrounds', key: 'artwork:bg-' + g.id, label: (g.tile ? '⊞ ' : '') + g.label,
       tip: 'A background made in Compose from the maths (canvas paint, textures, stamp fills, pattern lines, finishes)' + (g.tile ? '. ⊞ It repeats with no seams' : '') + '. 🎨 Backgrounds in Compose makes endless more; 📄 Paper pack makes a matching set of twelve with a cover', vb: [0, 0, 200, 200], svg: g.svg, recipe: g.recipe,
       info: { Engine: 'Compose (ABDG_compose) + backgrounds generator', Layers: (g.recipe.layers || []).length, Seamless: g.tile ? 'yes (tile)' : 'no', Palette: g.label.split(': ')[1] || '' } })); }
+  // FAMOUS PAINTINGS (paintings/index.js lists them; our own AI-made tracings): shown with the light version (paintings/mini.js, loaded when
+  // first wanted, then the Library draws again); what goes to ClipArtCraft is the full painting (paintings/<key>.js, loaded by full())
+  const PBASE = ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '') + 'paintings/', pWait = {};
+  const pLoad = (file, ready, key) => (pWait[file] = pWait[file] || new Promise((ok) => { if (ready()) return ok(); const sc = document.createElement('script'); sc.src = PBASE + file;
+    sc.onload = () => { ok(); if (key) dispatchEvent(new CustomEvent('abd-data-loaded', { detail: { key } })); }; sc.onerror = () => ok(); document.head.append(sc); }));
+  function paintings(out) { (window.ABD_PAINT_LIST || []).forEach(([key, title]) => {
+      const it = { kind: 'artwork', grp: 'Famous paintings', key: 'artwork:painting-' + key, label: title, paint: key, marks: ['master'],
+        tip: 'A famous painting as clean vector colour regions (our own AI-made tracing). Shape maker › Famous paintings has the styles (colouring page, wash, poster…); collector shelves can hang it in a frame',
+        info: { Engine: 'paintings (abd-shapes-painting.js)', Painting: title, Key: key, Kept: 'vector colour regions' },
+        get vb() { const M = window.ABD_PAINT_MINI && window.ABD_PAINT_MINI[key]; return [0, 0, 80, M ? M.h : 60]; },
+        get svg() { const M = window.ABD_PAINT_MINI; if (!M) { pLoad('mini.js', () => window.ABD_PAINT_MINI, 'paintings-mini'); return ''; } return M[key] ? M[key].s : ''; },
+        async full() { await pLoad(key + '.js', () => window.ABD_PAINT && window.ABD_PAINT[key]); const P = window.ABD_PAINT && window.ABD_PAINT[key], M = window.ABD_PAINT_MINI && window.ABD_PAINT_MINI[key]; if (!P) return it.svg;
+          return `<svg viewBox="0 0 ${P.w} ${P.h}" width="80" height="${M ? M.h : Math.round(80 * P.h / P.w)}"><g id="paint" inkscape:groupmode="layer" inkscape:label="Painting" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">${P.r.map(([c, d]) => `<path d="${d}" fill="${P.pal[c] || '#888'}"/>`).join('')}</g></svg>`; } };
+      out.push(it); }); }
+  window.addEventListener('abd-data-loaded', (e) => { if (e.detail && e.detail.key === 'paintings-mini') cache = null; });
   // TEXTURES (shared/abdg-textures.js): the starters and My textures (localStorage abdg-textures, kept in Textures); the SVG is the master (four named layers)
   function textures(out) { const T = window.ABDG_textures; if (!T) return; const slug = (n) => String(n || 'texture').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     let mine = []; try { mine = JSON.parse(localStorage.getItem('abdg-textures') || '[]'); } catch (e) { mine = []; }
@@ -205,7 +220,7 @@
     T.presets.forEach((r) => one(r, (T.uses[r.use] || 'Material') + ' textures', 'texture:' + slug(r.name)));
     mine.forEach((r) => one(r, 'My textures', 'texture:my-' + slug(r.name))); }
   window.addEventListener('storage', (e) => { if (e.key === 'abdg-textures') cache = null; });
-  function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed, artwork, textures].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
+  function items() { if (cache) return cache; const out = []; [brushes, stamps, segments, packed, artwork, paintings, textures].forEach((f) => { try { f(out); } catch (e) { console.warn('usable', e); } }); return (cache = out); }
   window.addEventListener('abd-brushlib', () => { cache = null; });
   window.addEventListener('abdg-travel-art', () => { cache = null; });   // the travel pictures came in after the page
   // strips you kept in the Strip composer (abd-strips.js, this browser): frozen copies with their recipe and placement

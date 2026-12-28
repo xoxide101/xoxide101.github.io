@@ -127,7 +127,7 @@
   const PART = { brush: 'brush', stamp: 'stamp', segment: 'segment', corner: 'corner', artwork: 'artwork', texture: 'texture' };
   function subjectOf(x) { const g = String(x.grp || ''), f = String((x.info && x.info.Family) || '');
     if (x.kind === 'mine') return /^My books/.test(g) ? 'books' : 'my packs';
-    if (x.kind === 'artwork') return /^Travel/.test(g) ? 'travel' : 'artwork';
+    if (x.kind === 'artwork') return /^Travel/.test(g) ? 'travel' : /^Famous paintings/.test(g) ? 'paintings' : 'artwork';
     if (x.kind === 'texture') return ((x.recipe && x.recipe.use) || 'material') + ' textures';   // paper / pigment / material / relief textures
     if (x.kind === 'brush') return 'brushes'; if (x.kind === 'stamp') return 'stamps'; if (x.kind === 'corner') return 'corners';   // what it is; the group goes in the set look-up
     if (/^Border strips/.test(g)) return 'borders'; if (/centre/i.test(g)) return 'centre pieces';
@@ -135,9 +135,10 @@
     if (/masonry|wall/i.test(g + f)) return 'walls and masonry'; if (/town|home/i.test(g + f)) return 'homes and towns';
     if (/sky|cloud|mountain|dune|desert/i.test(g + f)) return 'sky and landscape'; if (/divider/i.test(g)) return 'page dividers';
     return g.replace(/\s*\(.*\)$/, '').toLowerCase().slice(0, 60) || x.kind; }
-  function artOf(x, svg) { if (x.kind === 'mine' && x.src) return 'svg-picture'; if (/<image\b/.test(svg)) return 'svg-picture';
+  function artOf(x, svg) { if (x.paint) return 'svg-picture';   // famous paintings: photo-like pictures kept as SVG
+    if (x.kind === 'mine' && x.src) return 'svg-picture'; if (/<image\b/.test(svg)) return 'svg-picture';
     const cols = (svg.match(/#[0-9a-f]{3,6}\b|rgb\([^)]*\)/gi) || []).map((c) => c.toLowerCase()); return cols.every((c) => /^#(0{3}|0{6}|f{3}|f{6}|111|111111|222|222222)$/.test(c)) ? 'svg-bw' : 'svg-colour'; }
-  async function usableItem(x, opt) { opt = opt || {}; if (!sendable(x)) return null; const body0 = x.svg || ''; if (!body0) return null;
+  async function usableItem(x, opt) { opt = opt || {}; if (!sendable(x)) return null; const body0 = (x.full ? await x.full() : x.svg) || '';   // full(): the whole master where the Library shows a light version if (!body0) return null;
     const vb = x.vb || [0, 0, 200, 120], svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${vb.join(' ')}">${body0}</svg>`;
     const mb = x.mine && x.mine.type === 'book' && window.ABD_mybooks ? ABD_mybooks.books.find((b) => b.id === x.mine.id) : null;
     const hash = mb && mb.fp ? mb.fp : await sha256(svg);   // a book keeps the fingerprint made when it was saved; the rest: SHA-256 of the SVG master
