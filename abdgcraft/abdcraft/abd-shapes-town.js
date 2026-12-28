@@ -219,7 +219,7 @@
     if (snowy && !bw) front += `<rect x="0" y="${r(yB - 0.6)}" width="${r(W)}" height="${r(H - yB + 0.6)}" fill="#fff"/>`;
     else front += `<rect x="0" y="${r(yB)}" width="${r(W)}" height="${r(H - yB)}" fill="${bw ? '#fff' : tint(type === 8 ? '#6a8a40' : '#9a9690')}"${ST(0.4)}/>`;
     if (night && !bw && det && type <= 6) for (let x = R(10, 40); x < W; x += R(40, 80)) front += `<path d="M${r(x)} ${r(yB)}v-9" stroke="#2a2a2e" stroke-width=".5"/><circle cx="${r(x)}" cy="${r(yB - 9.5)}" r="1" fill="#ffe8a0"/><circle cx="${r(x)}" cy="${r(yB - 9.5)}" r="3.5" fill="#ffe8a0" opacity=".2"/>`;
-    const tx = Math.round(o.tex == null ? 30 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed, { warp: 1 + Math.max(-100, Math.min(100, +o.warp || 0)) / 100 }) : '', all = back + out + front;
+    const tx = Math.round(o.tex == null ? 30 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed, { warp: Math.max(0, Math.min(100, +o.warp || 0)) / 50 }) : '', all = back + out + front;
     return `<defs>${T2}</defs>${T2 ? `<g filter="url(#${uid}tx)">${all}</g>` : all}`; }
 
   window.ABD_town = { render, TYPES, FLAVS, TODS };

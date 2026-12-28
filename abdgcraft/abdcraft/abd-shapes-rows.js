@@ -27,7 +27,7 @@
   const LOOKS = [null, ['#9aa0a6', '#b4b8bc', '#80868c', '#c4c6c8', '#8c9094'], ['#d8b888', '#c8a070', '#e4c89c', '#b88c5c', '#d0a878'], ['#7a8898', '#8c9aa8', '#6a7888', '#a0acb8', '#5c6a7a'], ['#8a9070', '#a0a488', '#76805e', '#b0b498', '#6a7456'], PAL.peb];
   const LOOKH = [null, ['#c0392b', '#f2d06b', '#3d5a80', '#7fa68a', '#e89a4a', '#e8b4b8'], ['#e8b4b8', '#a8d5ba', '#f6d6a8', '#a7c7e7', '#d4b8e0', '#f2c6a0'], ['#a0452f', '#b5543a', '#d8cfc0', '#c9b79a', '#8e4a3a', '#bdb3a4'], ['#8a7a62', '#a85a3a', '#6b6b5e', '#c9b899', '#5e6b4a', '#b08a5a'], ['#f4f4f0', '#e8eef2', '#7aa0c0', '#3d6a90', '#f0e8d8', '#a8c8d8']];
   // texture: amt 0–100 (0 = flat). Edge bleed = low-frequency noise displacing the edges; bump = fine noise lit as a height map, multiplied in
-  // texture(id, amount, seed, { warp }) — grain and light; warp (default on) also nudges edges like watercolour bleed. warp:false keeps every
+  // texture(id, amount, seed, { warp }) — grain and light; warp (a number; 0 or false = none, the default everywhere unless the user sets Edge warp) nudges edges like watercolour bleed. warp:false keeps every
   // edge exactly where it was drawn (books: a top stays level, never one corner higher than the other)
   function texture(id, amt, seed, opt) { if (!amt) return ''; const k = amt / 100, wm = opt && typeof opt.warp === 'number' ? opt.warp : 1, warp = !(opt && opt.warp === false) && wm > 0, D = warp ? 'd' : 'SourceGraphic';
     return `<filter id="${id}" x="-4%" y="-8%" width="108%" height="116%" color-interpolation-filters="sRGB">` + (warp ? `<feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${seed % 997}" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${(k * 2.4 * wm).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="d"/>` : '')
@@ -197,7 +197,7 @@
       if (st !== 4) for (let i = 0; i < 10 + amt * 24; i++) { const x = R(0, W), h = H * R(0.06, 0.14), y = base - R(0, H * 0.03), c = bw ? '#111' : mix('#2a4a3a', '#4a6a4a', R(0, 1));   // pines in front
         s += `<path d="M${r(x)} ${r(y - h)}L${r(x + h * 0.22)} ${r(y - h * 0.45)}L${r(x + h * 0.12)} ${r(y - h * 0.45)}L${r(x + h * 0.3)} ${r(y)}L${r(x - h * 0.3)} ${r(y)}L${r(x - h * 0.12)} ${r(y - h * 0.45)}L${r(x - h * 0.22)} ${r(y - h * 0.45)}Z" fill="${c}"/>`; } }
     const tx = Math.round(o.tex == null ? 50 : o.tex);
-    const wp = Math.max(-100, Math.min(100, +o.warp || 0)); return `<defs>${defs}${bw ? '' : texture(uid + 'tx', tx, seed, { warp: 1 + wp / 100 })}</defs>${bw || !tx ? s : `<g filter="url(#${uid}tx)">${s}</g>`}`; }
+    return `<defs>${defs}${bw ? '' : texture(uid + 'tx', tx, seed, { warp: Math.max(0, Math.min(100, +o.warp || 0)) / 50 })}</defs>${bw || !tx ? s : `<g filter="url(#${uid}tx)">${s}</g>`}`; }
 
   window.ABD_rows = { render, texture, LOOKB, LOOKS, LOOKH };
   if (!window.ABD_geo || !ABD_geo.addShape) return;
@@ -210,7 +210,7 @@
   const LOOKAGE = [['look', 'Look', 0, 0, 5, '0 = the style’s own colours; five looks — walls: 1 red brick / grey granite, 2 yellow stock / sandstone, 3 whitewashed / blue-grey, 4 dark clinker / mossy, 5 sand / river stones; streets: 1 bright, 2 pastel, 3 brick and stone, 4 earthy, 5 coastal', 1],
     ['age', 'Age', -100, 0, 100, '0 in the middle = as drawn; left = old (worn, moss, ivy, timber frames, chimneys); right = new (crisp, flat roofs, big glass windows)']];
   for (const [id, l, tip, col, styles] of KINDS) ABD_geo.addShape(id, { l, grp: 'Scenes & rows', tip, mainPart: id, noLight: () => true, pal: { [id]: col },
-    s: [['style', 'Style', 0, 0, styles.length, '0 = by the seed; ' + styles.join(', '), 1], ['amt', 'How many', 0, 60, 100, 'How many pieces (bricks, houses, clouds, plants)'], ['rough', 'Rough', 0, 50, 100, 'How worn and uneven'], ['warp', 'Edge warp', -100, 0, 100, 'Edge warp: 0 in the middle = as made (a little watercolour bleed); left = straighter edges (−100 dead straight: brick courses and windows true); right = more hand-drawn wobble'], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed at the edges']].concat(id === 'wall' || id === 'street' ? LOOKAGE : []),
+    s: [['style', 'Style', 0, 0, styles.length, '0 = by the seed; ' + styles.join(', '), 1], ['amt', 'How many', 0, 60, 100, 'How many pieces (bricks, houses, clouds, plants)'], ['rough', 'Rough', 0, 50, 100, 'How worn and uneven'], ['warp', 'Edge warp', 0, 0, 100, 'Edge warp: 0 = none, edges stay exactly as drawn (the default); more = a hand-drawn watercolour wobble on the edges (50 ≈ the old soft bleed, 100 = the most)'], ['tex', 'Texture', 0, 50, 100, 'Surface: 0 flat colour; more = a bump map lit from the upper left and a little watercolour bleed at the edges']].concat(id === 'wall' || id === 'street' ? LOOKAGE : []),
     base(o, x) { const st = o.style || 1 + Math.floor(x.rs() * styles.length); x.note('style', styles[st - 1], o.style ? 'slider' : 'by the seed'); return { st, sd: Math.floor(x.rs() * 1e6) }; },
     parts: [{ id, l, tip, draw: (x) => `<g transform="translate(0 45)">${render(id, Object.assign({}, x.o, { style: x.geo.st }), x.geo.sd, 200, 110, x.uid + id, x.mode === 'bw')}</g>` }] });
 })();

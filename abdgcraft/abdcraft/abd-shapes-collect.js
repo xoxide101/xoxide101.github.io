@@ -216,7 +216,7 @@
       while (x < W - u * 2 && miss < 6) { const k = pick(pool), f = T[k]; const [sv, w] = f(x, fl); if (x + w > W + u) { miss++; continue; } items.push(sv); x += w + gap(); }
       out += items.join('') + board(fl, 0, W);
       if (hang > 0.02) for (let x2 = R(10, 60); x2 < W - 20; x2 += R(60, 150) / (0.4 + hang)) out = hanger(x2, ceil + (t === 0 ? 0 : u * 0.2), u * R(1.2, 2.4)) + out; }
-    const tx = Math.round(o.tex == null ? 30 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed, { warp: 1 + Math.max(-100, Math.min(100, +o.warp || 0)) / 100 }) : '';
+    const tx = Math.round(o.tex == null ? 30 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed, { warp: Math.max(0, Math.min(100, +o.warp || 0)) / 50 }) : '';
     return `<defs>${defs}${T2}</defs>${T2 ? `<g filter="url(#${uid}tx)">${out}</g>` : out}`; }
 
   window.ABD_collect = { render, KINDS, ARTS, PATS, SHELVES };

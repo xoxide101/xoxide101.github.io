@@ -137,7 +137,7 @@
     if (det > 0.7) out += birds(2);
     return finish();
 
-    function finish() { const tx = Math.round(o.tex == null ? 40 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed, { warp: 1 + Math.max(-100, Math.min(100, +o.warp || 0)) / 100 }) : '';
+    function finish() { const tx = Math.round(o.tex == null ? 40 : o.tex), T2 = window.ABD_rows && !bw && tx ? window.ABD_rows.texture(uid + 'tx', tx, seed, { warp: Math.max(0, Math.min(100, +o.warp || 0)) / 50 }) : '';
       return `<defs>${defs}${T2}</defs>${T2 ? `<g filter="url(#${uid}tx)">${out}</g>` : out}`; } }
 
   window.ABD_land = { render, STY, TODS };
