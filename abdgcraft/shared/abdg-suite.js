@@ -63,7 +63,7 @@
     for (const id of order) { const S = SECTIONS.find((x) => x.id === id); if (S.groups.some((g) => g[1].some((it) => it.p === h || (h === 'strips' && it.href === 'abdcraft/strips.html') || (h === 'textures' && it.href === 'textures/index.html')))) return id; } return null; };
   const hereSec = secOf(here);
   const itemOf = (it) => { const P = it.p ? PARTS.find((x) => x.id === it.p) : null; if (it.p && !P) return null; const href = it.href || (P.href || P.id + '/index.html');
-    const start = it.direct || /^section\.html/.test(href) || !it._sec ? href : it.g ? 'generate.html?g=' + it.g : SEC(it._sec) + '&i=' + it._key;
+    const start = it.direct || it._sec === 'view' || /^section\.html/.test(href) || !it._sec ? href : it.g ? 'generate.html?g=' + it.g : SEC(it._sec) + '&i=' + it._key;
     return { href, start, key: it._key, sec: it._sec, g: it.g, l: it.l || P.l, e: it.e || (P && P.l), tip: it.tip || (P && P.tip) || '', ic: it.ic || '•', on: !!(it.p && it.p === here) }; };
   const MCSS = `.abdg-sec{position:relative;display:inline-flex;align-items:center}.abdg-sec>a.abdg-part{padding-right:4px}
 .abdg-sec>button.abdg-dd{all:unset;cursor:pointer;color:#fff;padding:5px 6px 5px 2px;border-radius:0 6px 6px 0;font-size:10px;opacity:.85}.abdg-sec>button.abdg-dd:hover{background:rgba(250,204,21,.18)}
@@ -83,6 +83,7 @@
   function backs() { if (!here || /^(generate|sec-)/.test(here)) return '';
     const path = location.pathname.replace(/\/index\.html$/, '/'), mine = [];
     SECTIONS.forEach((S) => S.groups.forEach(([g, L]) => L.forEach((it) => { const x = itemOf(it); if (!x || x.start === x.href) return; const u = new URL(root + x.href, location.href).pathname.replace(/\/index\.html$/, '/'); if (u === path) mine.push(Object.assign({ gname: g, S }, x)); })));
+    if (hereSec === 'view') mine.length = 0; // View opens things directly: no start page to go back to, only the View page
     let ref = null; try { const r = document.referrer && new URL(document.referrer); if (r && r.origin === location.origin && /\/(generate|section)\.html$/.test(r.pathname) && (r.search.includes('g=') || r.search.includes('i='))) ref = r; } catch (e) { /* */ }
     const fromRef = ref && mine.find((x) => new URL(root + x.start, location.href).search === ref.search), pick = fromRef || mine.find((x) => x.sec === hereSec) || mine[0];
     const BCSS = '.abdg-back{font:700 11.5px/1 system-ui;color:#1d2330;background:#e5e9f0;border-radius:6px;padding:5px 8px;text-decoration:none;margin-right:3px;white-space:nowrap}.abdg-back:hover{background:#facc15}.abdg-suite.c2 .abdg-back .bl{display:none}';
@@ -112,7 +113,7 @@
     let menu = document.querySelector('.abdg-dmenu'); if (!menu) { menu = document.createElement('div'); menu.className = 'abdg-dmenu'; document.body.append(menu); }
     let openId = null, hideT = 0, openedAt = 0;
     const show = (span) => { const S = SECTIONS.find((x) => x.id === span.dataset.sec); clearTimeout(hideT); if (openId === S.id && menu.classList.contains('open')) return; openId = S.id; openedAt = Date.now();
-      menu.style.setProperty('--sc', `hsl(${COL[S.id]} 78% 52%)`); menu.innerHTML = S.groups.map(([g, L]) => { const rows = L.map(itemOf).filter(Boolean); return rows.length ? `<div class="gh">${g}</div>` + rows.map((r) => `<div style="display:flex;align-items:stretch"><a style="flex:1" href="${root}${r.start}" title="${r.tip.replace(/"/g, '&quot;')} (its own page first)"${r.on ? ' class="on"' : ''}><i>${r.ic}</i><span>${r.l}<small>${r.e || ''}</small></span></a>${r.start !== r.href ? `<a href="${root}${r.href}" title="Straight into the engine: ${(r.e || r.l).replace(/"/g, '&quot;')}" style="padding:5px 9px;color:#6b7280">↗</a>` : ''}</div>`).join('') : ''; }).join('')
+      menu.style.setProperty('--sc', `hsl(${COL[S.id]} 78% 52%)`); menu.innerHTML = S.groups.map(([g, L]) => { const rows = L.map(itemOf).filter(Boolean); return rows.length ? `<div class="gh">${g}</div>` + rows.map((r) => `<div style="display:flex;align-items:stretch"><a style="flex:1" href="${root}${r.start}" title="${r.tip.replace(/"/g, '&quot;')}${r.start !== r.href ? ' (its own page first)' : ''}"${r.on ? ' class="on"' : ''}><i>${r.ic}</i><span>${r.l}<small>${r.e || ''}</small></span></a>${r.start !== r.href ? `<a href="${root}${r.href}" title="Straight into the engine: ${(r.e || r.l).replace(/"/g, '&quot;')}" style="padding:5px 9px;color:#6b7280">↗</a>` : ''}</div>`).join('') : ''; }).join('')
         + `<a class="all" href="${root}${S.href}" title="${S.tip}"><i>${S.ic}</i><span>All of ${S.l}…<small>its page, with everything in it</small></span></a>`;
       const r = span.getBoundingClientRect(); menu.style.left = Math.max(4, Math.min(r.left, innerWidth - 300)) + 'px'; menu.style.top = (r.bottom + 2) + 'px'; menu.classList.add('open'); };
     const hide = (now) => { clearTimeout(hideT); hideT = setTimeout(() => { menu.classList.remove('open'); openId = null; }, now ? 0 : 250); };

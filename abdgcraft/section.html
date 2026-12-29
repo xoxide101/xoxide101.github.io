@@ -48,7 +48,7 @@ a.card b{display:block}.cardw{position:relative}.cardw a.eng{position:absolute;r
   document.documentElement.style.setProperty('--sc', `hsl(${COL[sec]} 70% 42%)`);
   document.title = S.l + ' — ABDGCraft'; $('ttl').textContent = S.ic + ' ' + S.l; $('hic').textContent = S.ic; $('hl').textContent = S.l; $('hp').textContent = S.tip;
   // a card opens the thing's own start page; ⚙ goes straight into its engine
-  const card = (x) => `<div class="cardw"><a class="card" href="${ABDG.root}${x.start}" title="${esc(x.tip)} (its own page first)"><i>${x.ic}</i><div><b>${esc(x.l)}</b><small>${esc(x.e)}</small>${x.tip ? `<p>${esc(x.tip)}</p>` : ''}</div></a>${x.start !== x.href ? `<a class="eng" href="${ABDG.root}${x.href}" title="Straight into the engine: ${esc(x.e || x.l)}">⚙ ↗</a>` : ''}</div>`;
+  const card = (x) => `<div class="cardw"><a class="card" href="${ABDG.root}${x.start}" title="${esc(x.tip)}${x.start !== x.href ? " (its own page first)" : ""}"><i>${x.ic}</i><div><b>${esc(x.l)}</b><small>${esc(x.e)}</small>${x.tip ? `<p>${esc(x.tip)}</p>` : ''}</div></a>${x.start !== x.href ? `<a class="eng" href="${ABDG.root}${x.href}" title="Straight into the engine: ${esc(x.e || x.l)}">⚙ ↗</a>` : ''}</div>`;
   // ONE thing (?s=create&i=compose): its start page: what it does, a big button into its engine, and the others beside it
   const key = new URLSearchParams(location.search).get('i'); let one = null, oneG = null;
   if (key) S.groups.forEach(([g, L]) => L.forEach((it) => { const x = ABDG.itemOf(it); if (x && x.key === key && !one) { one = x; oneG = [g, L]; } }));
