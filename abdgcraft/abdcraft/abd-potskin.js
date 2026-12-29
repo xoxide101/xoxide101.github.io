@@ -46,14 +46,23 @@
     ['tea bowl', 0.62, [[0, 0.5], [0.06, 0.55], [0.5, 0.95], [1, 1]], 0, { h: 75 }],
     ['hourglass vase', 1.6, [[0, 0.85], [0.05, 0.9], [0.5, 0.45], [0.95, 0.9], [1, 0.92]], 0, { h: 230 }],
     ['teapot', 0.8, [[0, 0.62], [0.05, 0.76], [0.4, 1], [0.8, 0.82], [0.9, 0.58], [1, 0.56]], 1, { h: 140, hd: 2, sp: 3 }],
-    ['lobed vase', 1.3, [[0, 0.6], [0.05, 0.75], [0.4, 1], [0.8, 0.75], [0.92, 0.5], [1, 0.6]], 0, { h: 200, wv: 2 }]];
+    ['lobed vase', 1.3, [[0, 0.6], [0.05, 0.75], [0.4, 1], [0.8, 0.75], [0.92, 0.5], [1, 0.6]], 0, { h: 200, wv: 2 }],
+    ['flared bowl', 0.42, [[0, 0.35], [0.06, 0.36], [0.1, 0.42], [0.6, 0.85], [1, 1]], 0, { h: 70 }],
+    ['rimmed dish', 0.26, [[0, 0.3], [0.1, 0.32], [0.25, 0.5], [0.7, 0.78], [0.8, 0.94], [1, 1]], 0, { h: 55 }],
+    ['deep bowl', 0.56, [[0, 0.4], [0.06, 0.42], [0.12, 0.55], [0.5, 0.9], [1, 1]], 0, { h: 85 }],
+    ['serving bowl', 0.45, [[0, 0.45], [0.05, 0.47], [0.15, 0.7], [0.6, 0.95], [1, 1]], 0, { h: 90 }],
+    ['footed urn', 1.2, [[0, 0.55], [0.05, 0.55], [0.09, 0.25], [0.25, 0.22], [0.3, 0.45], [0.55, 0.7], [0.85, 0.9], [0.92, 1], [1, 1]], 0, { h: 230 }],
+    ['pedestal planter', 1.0, [[0, 0.6], [0.05, 0.6], [0.1, 0.3], [0.35, 0.28], [0.42, 0.85], [0.9, 1], [1, 1]], 0, { h: 180 }],
+    ['sugar bowl', 0.8, [[0, 0.55], [0.06, 0.65], [0.4, 1], [0.85, 0.85], [1, 0.8]], 1, { h: 95, hd: 7 }],
+    ['decanter', 1.3, [[0, 0.95], [0.04, 1], [0.25, 0.85], [0.55, 0.35], [0.75, 0.18], [0.95, 0.17], [1, 0.22]], 0, { h: 230 }]];
   const NS = SHAPES.length - 1;
   const HANDLES = [null, 'none', 'loop', 'square loop', 'tall ear (jug)', 'teacup curl', 'two side handles', 'two small lugs', 'two volute curls', 'bail over the top (kettle)'];
   const SPOUTS = [null, 'none', 'pinched lip (pitcher)', 'spout (teapot)'];
   const WAVES = [null, 'smooth', 'gentle lobes', 'deep lobes', 'fine ribs'];
-  const FAMS = [null, 'pots and vases', 'jugs, pitchers and bottles', 'cups and mugs', 'everything', 'plant pots (open, with a plant)'];
+  const FAMS = [null, 'pots and vases', 'jugs, pitchers and bottles', 'cups and mugs', 'everything', 'plant pots (open, with a plant)', 'bowls and dishes'];
   const PLANTS = [null, 'none', 'leafy', 'succulent rosette', 'grass', 'trailing vine'];
-  const FAM = { 1: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 21, 22, 23, 24, 26, 30, 32], 2: [18, 19, 20, 25, 27, 31], 3: [11, 12, 13, 14, 15, 16, 17, 28, 29], 4: Array.from({ length: 32 }, (_, i) => i + 1), 5: [1, 1, 2, 2, 3, 4, 8, 8, 9, 11, 12, 13, 15, 21, 23, 24, 27, 28, 29, 32] };
+  const FAM = { 1: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 21, 22, 23, 24, 26, 30, 32], 2: [18, 19, 20, 25, 27, 31], 3: [11, 12, 13, 14, 15, 16, 17, 28, 29], 4: Array.from({ length: 40 }, (_, i) => i + 1), 5: [1, 1, 2, 2, 3, 4, 8, 8, 9, 11, 12, 13, 15, 21, 23, 24, 27, 28, 29, 32, 33, 35, 37, 38, 38], 6: [3, 23, 29, 33, 34, 35, 36, 39] };
+  FAM[1].push(37, 38, 40); FAM[2].push(40);
   const MATS = [null, 'terracotta', 'glazed ceramic', 'speckled stoneware', 'porcelain', 'concrete', 'brass', 'copper', 'glass', 'wicker', 'wood staves', 'plastic', 'matte ceramic', 'enamel', 'fibreglass', 'stone'];
   const PAL = { 1: ['#c4673a', '#b55a32', '#d17b4e', '#a85030', '#c97f5a'], 2: ['#2f6f8f', '#2a7a5a', '#b8452f', '#e2b23a', '#3d4a7a', '#c95f7a', '#2b2b2b', '#efe8da', '#6a8f4a', '#7a3f6a'],
     3: ['#d8cdb8', '#a9a08e', '#7d8a8e', '#c9b79a', '#5e6a62'], 4: ['#f4f1ea', '#eef2f6', '#f6efe6', '#e9eef0'], 5: ['#9a9a96', '#b8b6b0', '#7a7c7e', '#c9c3b6'],
