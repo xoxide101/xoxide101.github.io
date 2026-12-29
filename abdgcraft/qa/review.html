@@ -1,21 +1,88 @@
-<!doctype html><html><head><meta charset="utf-8"><title>review</title>
-<style>body{font:12px system-ui;margin:8px;background:#fff}#g{display:flex;flex-wrap:wrap;gap:4px}.c{width:96px;text-align:center}.c svg{width:88px;height:88px;border:1px solid #eee}.c div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style></head><body>
-<div id="g"></div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Art review — ABDGCraft</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css">
+<style>
+body{margin:0;font:13px/1.4 system-ui,Segoe UI,sans-serif;background:#eef1f6;color:#1f2633}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 10px;background:var(--abdg-head,#1f2737);color:#fff;position:sticky;top:0;z-index:20}
+header h1{font-size:15px;margin:0}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid #d3dae6;position:sticky;top:44px;z-index:15}
+#bar input[type=search]{width:200px;padding:4px 8px;border:1px solid #b9c3d3;border-radius:5px;font:inherit}
+#bar button,#bar select{font:inherit;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:5px;padding:4px 9px;cursor:pointer}#bar button:hover{background:#e6ecf7}
+#bar button.on{background:#f59e0b;color:#fff;border-color:#d97706}#bar small{color:#6b7280}#bar .sep{width:1px;height:22px;background:#d3dae6}
+main{padding:10px 12px 70px}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--sz,120px),1fr));gap:6px}
+.c{background:#fff;border:2px solid #d3dae6;border-radius:7px;text-align:center;position:relative;cursor:zoom-in}
+.c:hover{border-color:#2563eb}.c.mk{border-color:#f59e0b;background:#fff7e6}
+.c svg{width:86%;aspect-ratio:1;display:block;margin:6% auto 0}
+.c .k{font-size:11px;padding:2px 4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4a5265}
+.c .fl{position:absolute;top:3px;right:3px;border:1px solid #cbd5e1;background:#fff;border-radius:4px;font-size:12px;padding:0 4px;cursor:pointer;opacity:.35}.c:hover .fl,.c.mk .fl{opacity:1}.c.mk .fl{background:#f59e0b;color:#fff;border-color:#d97706}
+#pg{display:flex;gap:6px;align-items:center;justify-content:center;margin:14px 0}#pg button{font:inherit;border:1px solid #b9c3d3;background:#fff;border-radius:5px;padding:4px 12px;cursor:pointer}#pg button:disabled{opacity:.4}
+#st{position:fixed;bottom:0;left:0;right:0;background:#1f2737;color:#e5e9f0;font-size:12px;padding:4px 12px}
+</style>
+</head>
+<body class="abdg-railpad">
+<header><h1 title="Look over every built-in picture one at a time, see it big, and flag the ones to redo">🧐 Art review</h1></header>
+<div id="bar">
+  <input id="q" type="search" placeholder="🔎 Name, key or group…" title="Find pictures by name, key or group">
+  <select id="kind" title="Which kind of picture"><option value="colour">Colour pictures</option><option value="line">Line art</option><option value="artist">Artist drawings</option><option value="all">Everything</option></select>
+  <select id="grp" title="One group only"></select>
+  <span class="sep"></span>
+  <button id="onlymk" title="Show only the pictures flagged to redo">⚑ Flagged only</button>
+  <button id="copy" title="Copy the keys of every flagged picture (paste them to me to remake them)">📋 Copy flagged keys</button>
+  <button id="unmk" title="Clear every flag">✕ Clear flags</button>
+  <span class="sep"></span>
+  <label title="How big each picture is">Size <input id="sz" type="range" min="80" max="320" step="10" value="120"></label>
+  <label title="How many on a page">Per page <select id="n"><option>60</option><option selected>120</option><option>240</option><option>600</option></select></label>
+  <small id="cnt"></small>
+</div>
+<main><div id="g"></div><div id="pg"><button id="prev">◀ Back</button><span id="pn"></span><button id="next">More ▶</button></div></main>
+<div id="st">Click a picture to see it big (zoom, backgrounds, save SVG/PNG). ⚑ flags it to redo; flags are kept in this browser.</div>
 <script src="../abdcraft/border_icons.js?v=20261226-i2"></script>
 <script src="../abdcraft/border_icons2.js?v=20261226-i2"></script>
 <script src="../abdcraft/border_icons_lineart.js"></script>
 <script src="../abdcraft/border_icons_lineart2.js"></script>
 <script src="../abdcraft/border_icons_artist.js"></script>
 <script src="../abdcraft/abd-data.js"></script>
+<script src="../shared/abdg-tile.js?v=20261228-t4"></script>
+<script src="../shared/abdg-suite.js?v=20261228o"></script>
 <script>
-// Art review: the coloured pictures (not the line-art sets) in load order. ?from=&n=&q=key-substring
+// Art review: every built-in picture, filtered by kind, group and words; click → big viewer; ⚑ flags kept in this browser.
+// Still works for agents: ?from=&n=&q=key-substring, and window.REVIEW = the keys in the current list.
 (function () {
-  const Q = new URLSearchParams(location.search), from = +Q.get('from') || 0, n = +Q.get('n') || 60, q = Q.get('q') || '';
-  const all = Object.entries(window.LAB_ICONS).filter(([k, v]) => !/^la[12]?[-_]|^line/.test(k) && !/line ?art/i.test(v[1] || '') && (!q || k.includes(q)));
-  window.REVIEW = all.map(([k]) => k);
-  const vb = (s) => (s.match(/viewBox="([^"]+)"/) || [])[1];
-  document.getElementById('g').innerHTML = all.slice(from, from + n).map(([k, v], i) => { const s = v[2] || ''; const inner = /^\s*<svg/.test(s) ? s.replace(/^\s*<svg/, '<svg') : `<svg viewBox="0 0 24 24">${s}</svg>`;
-    return `<div class="c" title="${k} · ${v[1]}">${inner}<div>${from + i} ${k}</div></div>`; }).join('');
-  document.title = 'ready ' + all.length;
+  'use strict';
+  const $ = (id) => document.getElementById(id), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const Q = new URLSearchParams(location.search), ALL = Object.entries(window.LAB_ICONS || {});
+  const kindOf = ([k, v]) => (/^la[12]?[-_]|^line/.test(k) || /^line art/i.test(v[1] || '') ? 'line' : /^artist/i.test(v[1] || '') ? 'artist' : 'colour');
+  const gname = (v) => String(v[1] || 'Other').replace(/^(Line art|Artist drawings):\s*/i, '');
+  let flags = new Set(); try { flags = new Set(JSON.parse(localStorage.getItem('abdg-review-flags') || '[]')); } catch (e) { /* */ }
+  const saveFlags = () => { try { localStorage.setItem('abdg-review-flags', JSON.stringify([...flags])); } catch (e) { /* */ } };
+  let from = +Q.get('from') || 0, onlyMk = false; if (Q.get('q')) $('q').value = Q.get('q'); if (Q.get('n')) { const o = document.createElement('option'); o.textContent = Q.get('n'); $('n').append(o); $('n').value = Q.get('n'); }
+  const svgOf = (s) => (/^\s*<svg/.test(s || '') ? s : `<svg viewBox="0 0 24 24">${s || ''}</svg>`);
+  const itemOf = (k, v) => { const s = v[2] || '', m = s.match(/^\s*<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>\s*$/); return m ? { svg: m[2], vb: m[1].split(/[\s,]+/).map(Number), label: v[0] + ' (' + k + ')' } : { svg: s, vb: [0, 0, 24, 24], label: v[0] + ' (' + k + ')' }; };
+  function groups() { const k = $('kind').value, g = {}; ALL.forEach((e) => { if (k === 'all' || kindOf(e) === k) { const n = gname(e[1]); g[n] = (g[n] || 0) + 1; } });
+    $('grp').innerHTML = `<option value="">Every group</option>` + Object.entries(g).sort((a, b) => a[0].localeCompare(b[0])).map(([n, c]) => `<option value="${esc(n)}">${esc(n)} (${c})</option>`).join(''); }
+  function list() { const k = $('kind').value, g = $('grp').value, q = $('q').value.trim().toLowerCase();
+    return ALL.filter((e) => (k === 'all' || kindOf(e) === k) && (!g || gname(e[1]) === g) && (!onlyMk || flags.has(e[0]))
+      && (!q || e[0].toLowerCase().includes(q) || String(e[1][0]).toLowerCase().includes(q) || String(e[1][1]).toLowerCase().includes(q))); }
+  let cur = [];
+  function draw() { cur = list(); window.REVIEW = cur.map(([k]) => k); const n = +$('n').value; if (from >= cur.length) from = Math.max(0, cur.length - n);
+    $('g').innerHTML = cur.slice(from, from + n).map(([k, v], i) => `<div class="c${flags.has(k) ? ' mk' : ''}" data-k="${esc(k)}" title="${esc(v[0])} · ${esc(v[1])} · key ${esc(k)} (click to see it big)">${svgOf(v[2])}<div class="k">${from + i + 1}. ${esc(v[0])}</div><button class="fl" data-fl="1" title="Flag to redo (or unflag)">⚑</button></div>`).join('') || '<p style="color:#6b7280">Nothing matches.</p>';
+    $('cnt').textContent = `${cur.length} shown · ${flags.size} flagged`; $('pn').textContent = cur.length ? `${from + 1}–${Math.min(from + n, cur.length)} of ${cur.length}` : '';
+    $('prev').disabled = from <= 0; $('next').disabled = from + n >= cur.length; $('onlymk').classList.toggle('on', onlyMk); document.title = 'Art review — ' + cur.length + ' — ABDGCraft'; }
+  $('g').addEventListener('click', (e) => { const c = e.target.closest('.c'); if (!c) return; const k = c.dataset.k, v = window.LAB_ICONS[k];
+    if (e.target.closest('[data-fl]')) { flags.has(k) ? flags.delete(k) : flags.add(k); saveFlags(); c.classList.toggle('mk', flags.has(k)); $('cnt').textContent = `${cur.length} shown · ${flags.size} flagged`; return; }
+    ABDG_tile.view(Object.assign(itemOf(k, v), { tile: false, bg: 'wht' })); $('st').textContent = `${v[0]} · ${v[1]} · key ${k}`; });
+  $('kind').onchange = () => { groups(); from = 0; draw(); }; $('grp').onchange = () => { from = 0; draw(); }; $('q').oninput = () => { from = 0; draw(); }; $('n').onchange = () => { from = 0; draw(); };
+  $('prev').onclick = () => { from = Math.max(0, from - +$('n').value); draw(); scrollTo(0, 0); }; $('next').onclick = () => { from += +$('n').value; draw(); scrollTo(0, 0); };
+  $('onlymk').onclick = () => { onlyMk = !onlyMk; from = 0; draw(); };
+  $('copy').onclick = async () => { const t = [...flags].join('\n'); try { await navigator.clipboard.writeText(t); $('st').textContent = `Copied ${flags.size} keys.`; } catch (e) { prompt('Flagged keys:', t.replace(/\n/g, ' ')); } };
+  $('unmk').onclick = () => { if (flags.size && confirm('Clear all ' + flags.size + ' flags?')) { flags.clear(); saveFlags(); draw(); } };
+  $('sz').oninput = () => document.documentElement.style.setProperty('--sz', $('sz').value + 'px');
+  groups(); draw();
 })();
-</script></body></html>
+</script>
+</body>
+</html>

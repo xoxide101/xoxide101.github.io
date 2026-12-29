@@ -47,7 +47,7 @@
       ['In the Library', [{ href: 'abdcraft/artdb.html#group=Famous%20paintings', ic: '🖼', l: 'Famous paintings', e: 'Library › Artwork' }, { href: 'abdcraft/artdb.html#group=Travel%20set', ic: '✈', l: 'Travel set', e: 'Library › Artwork' }, { href: 'abdcraft/artdb.html#group=Backgrounds', ic: '🌅', l: 'Backgrounds (papers, patterns)', e: 'Library › Artwork' },
         { href: 'abdcraft/artdb.html#kind=texture', ic: '🧱', l: 'Textures', e: 'Library › Textures' }, { href: 'abdcraft/artdb.html#kind=brush', ic: '🖌', l: 'Brushes', e: 'Library › Brushes' }, { href: 'abdcraft/artdb.html#kind=stamp', ic: '⬢', l: 'Stamps (brush shapes)', e: 'Library › Stamps' },
         { href: 'abdcraft/artdb.html#kind=segment', ic: '═', l: 'Segments, shelves, walls, scenes', e: 'Library › Segments' }, { href: 'abdcraft/artdb.html#kind=corner', ic: '⌜', l: 'Corners', e: 'Library › Corners' }, { href: 'abdcraft/artdb.html#kind=mine', ic: '👤', l: 'Mine (what you brought in)', e: 'Library › Mine' }]],
-      ['Look closely', [{ href: SEC('view') + '#open', ic: '🔍', l: 'Open a picture to view big', e: 'big viewer', tip: 'Any SVG or picture from your computer: zoom to 3200 %, tiles, checks/white/black' }, { href: 'generate.html', ic: '⚙', l: 'Look at many new ones', e: 'Generation page' }]],
+      ['Look closely', [{ href: 'viewer.html', ic: '🔍', l: 'Viewer', e: 'Viewer', tip: 'Open many SVGs and pictures (drop, pick or paste): zoom to 3200 %, tiles, checks/white/black, compare two side by side, details, save SVG/PNG/JPG, edit' }, { href: 'generate.html', ic: '⚙', l: 'Look at many new ones', e: 'Generation page' }]],
       ['Test and check pages', [{ href: 'qa/tools.html', ic: '🧪', l: 'Every tool on every object', e: 'test page' }, { href: 'qa/borders.html', ic: '🧪', l: 'Every object as strip, corner and centre', e: 'border check' }, { href: 'qa/strokes.html', ic: '✒', l: 'Stroke lab', e: 'brush strokes' },
         { href: 'qa/brush-tests.html', ic: '🖌', l: 'Brush tests (lines, sizes, shapes)', e: 'test page' }, { href: 'qa/stroke-sizes.html', ic: '🖌', l: 'Strokes over a picture (sizes, tones)', e: 'test page' }, { href: 'qa/effects-demo.html', ic: '✨', l: 'Effects showcase', e: 'size, light, growth, tiles' },
         { href: 'qa/area-demo.html', ic: '◩', l: 'Areas: keep or cut art to a shape', e: 'test page' }, { href: 'qa/compose.html', ic: '🧬', l: 'Compose check (every layer kind)', e: 'test page' }, { href: 'qa/shaders-check.html', ic: '🌅', l: 'Every shader', e: 'test page' }, { href: 'qa/review.html', ic: '🔎', l: 'Art review', e: 'picture masters' }]]] },
@@ -63,7 +63,9 @@
   const groupHref = (sid, g) => sid === 'generate' ? 'generate.html?grp=' + slug(g) : 'section.html?s=' + sid + '&grp=' + slug(g);
   const secOf = (h) => { if (!h) return null; if (h === 'generate') return 'generate'; if (/^sec-/.test(h)) return h.slice(4); const order = ['generate', 'create', 'view', 'edit', 'use'];
     for (const id of order) { const S = SECTIONS.find((x) => x.id === id); if (S.groups.some((g) => g[1].some((it) => it.p === h || (h === 'strips' && it.href === 'abdcraft/strips.html') || (h === 'textures' && it.href === 'textures/index.html')))) return id; } return null; };
-  const hereSec = secOf(here);
+  const pathOf = (h) => { try { return new URL(root + h, location.href).pathname.replace(/\/index\.html$/, '/'); } catch (e) { return ''; } };
+  const PATH = location.pathname.replace(/\/index\.html$/, '/'), listed = !here && SECTIONS.some((S) => S.groups.some(([, L]) => L.some((it) => it.href && !it.p && pathOf(it.href) === PATH)));
+  const hereSec = secOf(here) || (listed ? ['view', 'create', 'edit', 'use', 'generate'].find((id) => SECTIONS.find((x) => x.id === id).groups.some(([, L]) => L.some((it) => it.href && !it.p && pathOf(it.href) === PATH))) : null);
   const itemOf = (it) => { const P = it.p ? PARTS.find((x) => x.id === it.p) : null; if (it.p && !P) return null; const href = it.href || (P.href || P.id + '/index.html');
     const start = it.g && !it.direct ? 'generate.html?g=' + it.g : href;
     return { href, start, key: it._key, sec: it._sec, grp: it._grp, g: it.g, l: it.l || P.l, e: it.e || (P && P.l), tip: it.tip || (P && P.tip) || '', ic: it.ic || '•', on: !!(it.p && it.p === here) }; };
@@ -82,7 +84,7 @@
 .abdg-find input{font:600 11.5px/1 system-ui;width:120px;padding:4px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;margin-left:6px;outline:none}.abdg-find input::placeholder{color:#e5e9f0}.abdg-find input:focus{width:200px;background:#fff;color:#1d2330}`;
   // ◀ BACK on every engine page: to the page you came from (that generator's or tool's own page), else this engine's own start page;
   // plus ⚡ Quick generator in Generate, or the section's page elsewhere. Hub and start pages have their own way back, so nothing is added there.
-  function backs() { if (!here || /^(generate|sec-)/.test(here)) return '';
+  function backs() { if ((!here && !listed) || /^(generate|sec-)/.test(here || '')) return '';
     const path = location.pathname.replace(/\/index\.html$/, '/'), mine = [];
     SECTIONS.forEach((S) => S.groups.forEach(([g, L]) => L.forEach((it) => { const x = itemOf(it); if (!x || it.direct || /^(section|generate)\.html/.test(x.href)) return; const u = new URL(root + x.href, location.href).pathname.replace(/\/index\.html$/, '/'); if (u === path) mine.push(Object.assign({ gname: g, S }, x)); })));
     let ref = null; try { const r = document.referrer && new URL(document.referrer); if (r && r.origin === location.origin && /\/generate\.html$/.test(r.pathname) && /[?&]g=/.test(r.search)) ref = r; } catch (e) { /* */ }

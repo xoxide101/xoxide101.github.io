@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewer — ABDGCraft</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="shared/abdg-theme.css">
+<style>
+body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;background:#eef1f6;color:#1f2633}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 10px;background:var(--abdg-head,#1f2737);color:#fff;position:sticky;top:0;z-index:20}
+header h1{font-size:15px;margin:0}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;background:#fff;border-bottom:1px solid #d3dae6;position:sticky;top:44px;z-index:15}
+#bar button,#bar select,#bar label.btn,#bar a.btn{font:inherit;font-size:13px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:5px;padding:4px 10px;cursor:pointer;color:inherit;text-decoration:none}
+#bar button:hover,#bar label.btn:hover,#bar a.btn:hover{background:#e6ecf7}#bar .pri{background:#2563eb;color:#fff;border-color:#1d4ed8;font-weight:600}#bar .pri:hover{background:#1d4ed8}
+#bar button:disabled{opacity:.45;cursor:default}#bar .sep{width:1px;height:22px;background:#d3dae6}#bar small{color:#6b7280}
+main{padding:12px 14px 80px}
+#empty{border:3px dashed #b9c3d3;border-radius:12px;padding:50px 20px;text-align:center;color:#4a5265;background:#fff;font-size:15px}
+#empty b{font-size:20px;display:block;margin-bottom:6px}body.over #empty,body.over #grid{outline:3px solid #2563eb;outline-offset:4px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--sz,220px),1fr));gap:10px}
+.c{background:#fff;border:2px solid #d3dae6;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.c.sel{border-color:#2563eb;box-shadow:0 0 0 3px #bfdbfe}
+.c .pic{aspect-ratio:1;display:flex;align-items:center;justify-content:center;cursor:zoom-in;background:var(--bgc)}
+.c .pic svg,.c .pic img{max-width:94%;max-height:94%;display:block}
+.c .nm{font-weight:600;font-size:13px;padding:5px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .inf{font-size:11.5px;color:#6b7280;padding:0 8px 4px}
+.c .act{display:flex;flex-wrap:wrap;gap:4px;padding:0 6px 6px}
+.c .act button{font:12px system-ui;border:1px solid #cbd5e1;background:#f8fafc;border-radius:4px;padding:2px 7px;cursor:pointer}.c .act button:hover{background:#e2e8f0}
+.c .act label{font-size:12px;margin-left:auto;display:flex;align-items:center;gap:3px;cursor:pointer}
+.bg-checks{--bgc:repeating-conic-gradient(#e5e7eb 0 25%,#fff 0 50%) 0 0/16px 16px}.bg-white{--bgc:#fff}.bg-black{--bgc:#111}.bg-grey{--bgc:#8a8f98}
+#st{position:fixed;bottom:0;left:0;right:0;background:#1f2737;color:#e5e9f0;font-size:12px;padding:4px 12px}
+</style>
+</head>
+<body class="abdg-railpad bg-checks" data-abdg-bar="header">
+<header><h1 title="Open SVGs and pictures and look at them closely">🔍 Viewer</h1></header>
+<div id="bar">
+  <label class="btn pri" title="Open one or many SVGs or pictures from your computer (you can also drop them anywhere on the page, or paste with Ctrl+V)">📂 Open files…<input id="fi" type="file" accept=".svg,image/*" multiple hidden></label>
+  <a class="btn" href="abdcraft/artdb.html" title="Pick from everything we have: each piece there has 🔍 View big and 👁 View original">📦 From the Library</a>
+  <span class="sep"></span>
+  <button id="cmp" disabled title="Tick two pictures (☑ on each card), then look at them in one viewer and switch between them">⇆ Compare the two ticked</button>
+  <button id="all" disabled title="Save every picture here as PNG (one file each)">🖼 Save all as PNG</button>
+  <button id="clr" disabled title="Take every picture off this page (your files are not touched)">🗑 Clear</button>
+  <span class="sep"></span>
+  <label title="How big the cards are">Size <input id="sz" type="range" min="140" max="520" step="20" value="220"></label>
+  <label title="What shows behind see-through parts">Behind <select id="bg"><option value="checks">▦ Checks</option><option value="white">White</option><option value="grey">Grey</option><option value="black">Black</option></select></label>
+  <small id="cnt"></small>
+</div>
+<main>
+  <div id="empty"><b>Drop SVGs or pictures here</b>or press <b style="display:inline;font-size:15px">📂 Open files…</b>, or paste one with Ctrl+V.<br>Click a picture to see it big: zoom to 3200 %, drag around, tiles to check a repeat, checks / white / black behind.<br><small>Pictures stay in this browser only; nothing is uploaded.</small></div>
+  <div id="grid"></div>
+</main>
+<div id="st">Ready. Kept in this browser between visits.</div>
+<script src="shared/abdg-tile.js?v=20261228-t4"></script>
+<script src="shared/abdg-suite.js?v=20261228o"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const say = (t) => { $('st').textContent = t; };
+  let items = [], uid = 0;
+  // ---- kept in this browser (IndexedDB), so the pictures are still here next visit
+  const db = new Promise((ok) => { try { const r = indexedDB.open('abdg-viewer', 1); r.onupgradeneeded = () => r.result.createObjectStore('it', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } });
+  const store = async (fn) => { const d = await db; if (!d) return; const t = d.transaction('it', 'readwrite'); fn(t.objectStore('it')); return new Promise((ok) => { t.oncomplete = ok; t.onerror = ok; }); };
+  const keep = (it) => store((s) => s.put(it)), drop = (id) => store((s) => s.delete(id));
+  // ---- read a file → { name, svg (inner) + vb } or { name, img + vb }
+  const readArt = (f) => new Promise((ok, no) => { const r = new FileReader();
+    if (/svg/i.test(f.type) || /\.svg$/i.test(f.name)) { r.onload = () => ok(fromSvgText(String(r.result), f.name)); r.onerror = () => no(new Error('could not read ' + f.name)); r.readAsText(f); }
+    else { r.onload = () => { const im = new Image(); im.onload = () => ok({ name: f.name.replace(/\.[^.]+$/, ''), img: r.result, vb: [0, 0, im.naturalWidth, im.naturalHeight], type: (f.type || 'picture').replace('image/', '').toUpperCase(), bytes: f.size }); im.onerror = () => no(new Error(f.name + ' is not a picture this browser can read')); im.src = r.result; }; r.readAsDataURL(f); } });
+  function fromSvgText(t, name) { const m = t.match(/<svg[^>]*>/i); if (!m) throw new Error((name || 'that') + ' is not an SVG');
+    const vbm = m[0].match(/viewBox\s*=\s*["']([^"']+)["']/i), w = parseFloat((m[0].match(/\swidth\s*=\s*["']([\d.]+)/i) || [])[1]) || 300, h = parseFloat((m[0].match(/\sheight\s*=\s*["']([\d.]+)/i) || [])[1]) || 300;
+    const vb = vbm ? vbm[1].trim().split(/[\s,]+/).map(Number) : [0, 0, w, h], inner = t.slice(t.indexOf(m[0]) + m[0].length).replace(/<\/svg>\s*$/i, '');
+    return { name: String(name || 'pasted').replace(/\.[^.]+$/, ''), svg: inner, vb, type: 'SVG', bytes: t.length }; }
+  // what is in it: shapes, colours, layers (top-level groups)
+  function details(a) { if (!a.svg) return `${a.type || 'picture'} · ${a.vb[2]} × ${a.vb[3]} px · ${kb(a.bytes)}`;
+    const shapes = (a.svg.match(/<(path|rect|circle|ellipse|polygon|polyline|line|text|image|use)\b/gi) || []).length;
+    const cols = new Set((a.svg.match(/(?:fill|stroke|stop-color)\s*[:=]\s*["']?\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))/gi) || []).map((x) => x.replace(/.*[:=]\s*["']?\s*/, '').toLowerCase()));
+    let layers = 0; try { const d = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${a.svg}</svg>`, 'image/svg+xml'); layers = [...d.documentElement.children].filter((e) => e.tagName === 'g').length; } catch (e) { /* */ }
+    return `SVG · ${+a.vb[2].toFixed(1)} × ${+a.vb[3].toFixed(1)} · ${shapes} shape${shapes === 1 ? '' : 's'} · ${cols.size} colour${cols.size === 1 ? '' : 's'}${layers ? ' · ' + layers + (layers === 1 ? ' layer' : ' layers') : ''} · ${kb(a.bytes)}`; }
+  const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB');
+  const asItem = (a) => ({ svg: a.svg || `<image href="${a.img}" width="${a.vb[2]}" height="${a.vb[3]}"/>`, vb: a.vb, label: a.name });
+  const viewOf = (a) => Object.assign({ label: a.name, tile: false }, a.svg ? { svg: a.svg, vb: a.vb } : { svg: '', img: a.img, vb: a.vb });
+  async function add(list) { let ok = 0; for (const f of list) { try { const a = await readArt(f); a.id = Date.now() + '-' + (++uid); a.info = details(a); items.push(a); keep(a); ok++; } catch (e) { say('✕ ' + e.message); } } draw(); if (ok) say(`Opened ${ok} file${ok === 1 ? '' : 's'}. Click one to see it big.`); }
+  function draw() { $('empty').style.display = items.length ? 'none' : ''; $('cnt').textContent = items.length ? `${items.length} open · ${items.filter((x) => x.sel).length} ticked` : '';
+    ['all', 'clr'].forEach((id) => { $(id).disabled = !items.length; }); $('cmp').disabled = items.filter((x) => x.sel).length !== 2;
+    $('grid').innerHTML = items.map((a, i) => `<div class="c${a.sel ? ' sel' : ''}" data-i="${i}"><div class="pic" data-a="view" title="See it big (zoom, tiles, backgrounds)">${a.svg ? `<svg viewBox="${a.vb.join(' ')}">${a.svg}</svg>` : `<img src="${a.img}" alt="">`}</div>
+      <div class="nm" title="${esc(a.name)}">${esc(a.name)}</div><div class="inf">${esc(a.info)}</div>
+      <div class="act"><button data-a="view" title="Zoom to 3200 %, drag, tiles, checks/white/black">🔍 View big</button><button data-a="svg" title="Save as SVG (pictures are wrapped in an SVG)">◇ SVG</button><button data-a="png" title="Save as PNG, 2400 px wide">🖼 PNG</button><button data-a="jpg" title="Save as JPG, 2400 px wide">📷 JPG</button><button data-a="edit" title="Open it in the full editor (layers, drafting tools, brushes); what you save comes back here beside the original">✎ Edit</button><button data-a="del" title="Take it off this page">✕</button>
+      <label title="Tick two to compare them"><input type="checkbox" data-a="sel"${a.sel ? ' checked' : ''}>☑</label></div></div>`).join(''); }
+  $('grid').addEventListener('click', async (e) => { const t = e.target.closest('[data-a]'), c = e.target.closest('.c'); if (!t || !c) return; const a = items[+c.dataset.i], k = t.dataset.a;
+    if (k === 'view') ABDG_tile.view(viewOf(a));
+    else if (k === 'svg' || k === 'png' || k === 'jpg') { ABDG_tile.save(asItem(a), k); say('Saved ' + a.name + '.' + k); }
+    else if (k === 'del') { items.splice(+c.dataset.i, 1); drop(a.id); draw(); }
+    else if (k === 'sel') { a.sel = t.checked; if (items.filter((x) => x.sel).length > 2) { items.filter((x) => x.sel && x !== a)[0].sel = false; } draw(); }
+    else if (k === 'edit') edit(a); });
+  // ---- edit in the one editor; the result comes back as a new card, viewed beside what you opened
+  const load = (srcs) => srcs.reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => no(new Error('could not load ' + f)); document.head.append(s); })), Promise.resolve());
+  let edReady = null; const ed = () => edReady || (edReady = load(['abdcraft/craft-colors.js', 'abdcraft/abd-styles.js', 'abdcraft/abd-vector.js', 'shared/abdg-editor.js?v=20261226-e9']));
+  async function edit(a) { say('Opening the editor…'); try { await ed(); } catch (e) { return say('✕ ' + e.message); } const src = asItem(a);
+    ABDG_editor.open({ name: a.name, kind: 'design', art: { vb: a.vb, body: src.svg } }, (r) => { const b = { id: Date.now() + '-' + (++uid), name: a.name + ' (edited)', svg: r.body || r.src || '', vb: r.vb || a.vb, type: 'SVG' }; b.bytes = b.svg.length; b.info = details(b); b.origOf = a.id;
+      items.splice(items.indexOf(a) + 1, 0, b); keep(b); draw(); ABDG_tile.view(Object.assign(viewOf(b), { orig: a.svg ? { svg: a.svg, vb: a.vb } : { img: a.img, vb: a.vb }, origLabel: 'What you opened' })); say('Edited copy added beside the original.'); });
+    say('Editing ' + a.name + '…'); }
+  $('cmp').onclick = () => { const [a, b] = items.filter((x) => x.sel); ABDG_tile.view(Object.assign(viewOf(b), { label: b.name + '  ⇆  ' + a.name, orig: a.svg ? { svg: a.svg, vb: a.vb } : { img: a.img, vb: a.vb }, origLabel: a.name })); say('👁 Original shows “' + a.name + '”, ✎ Made shows “' + b.name + '”.'); };
+  $('all').onclick = async () => { for (const a of items) { ABDG_tile.save(asItem(a), 'png'); await new Promise((r) => setTimeout(r, 400)); } say('Saved ' + items.length + ' PNGs.'); };
+  $('clr').onclick = () => { if (!confirm('Take all ' + items.length + ' pictures off this page? (Your own files are not touched.)')) return; items.forEach((a) => drop(a.id)); items = []; draw(); say('Cleared.'); };
+  $('fi').onchange = (e) => { add([...e.target.files]); e.target.value = ''; };
+  $('sz').oninput = () => { document.documentElement.style.setProperty('--sz', $('sz').value + 'px'); try { localStorage.setItem('abdg-viewer-sz', $('sz').value); } catch (e) { /* */ } };
+  $('bg').onchange = () => { document.body.className = document.body.className.replace(/\bbg-\w+/, '') + ' bg-' + $('bg').value; try { localStorage.setItem('abdg-viewer-bg', $('bg').value); } catch (e) { /* */ } };
+  try { const s = localStorage.getItem('abdg-viewer-sz'), b = localStorage.getItem('abdg-viewer-bg'); if (s) { $('sz').value = s; $('sz').oninput(); } if (b) { $('bg').value = b; $('bg').onchange(); } } catch (e) { /* */ }
+  addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('over'); }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('over'); });
+  addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('over'); if (e.dataTransfer.files.length) add([...e.dataTransfer.files]); });
+  addEventListener('paste', (e) => { if (/input|textarea/i.test((document.activeElement || {}).tagName)) return; const fs = [...(e.clipboardData.files || [])]; if (fs.length) return add(fs);
+    const t = e.clipboardData.getData('text'); if (/<svg[\s>]/i.test(t)) { try { const a = fromSvgText(t, 'pasted'); a.id = Date.now() + '-' + (++uid); a.info = details(a); items.push(a); keep(a); draw(); say('Pasted an SVG.'); } catch (er) { say('✕ ' + er.message); } } });
+  db.then((d) => { if (!d) return draw(); const r = d.transaction('it').objectStore('it').getAll(); r.onsuccess = () => { items = (r.result || []).sort((a, b) => (a.id > b.id ? 1 : -1)); draw(); if (items.length) say(items.length + ' pictures from last time. Click one to see it big.'); }; r.onerror = () => draw(); });
+})();
+</script>
+</body>
+</html>

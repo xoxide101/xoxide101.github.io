@@ -1,5 +1,77 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Shaders check</title>
-<style>body{font:11px system-ui;margin:8px;background:#eee}div{display:inline-block;width:150px;margin:3px;vertical-align:top}canvas{width:150px;height:110px;display:block;background:#fff}</style>
-<body><script src="../shaders/abdg-shaders.js"></script><script>
-(async () => { const out = []; for (const s of ABDG_shaders.list) { const d = document.createElement('div'); try { const c = await ABDG_shaders.render(s.id, ABDG_shaders.params(s.id), 300, 220); d.append(c); out.push([s.id, 'ok']); } catch (e) { out.push([s.id, 'ERR ' + e.message]); } d.append(s.label + ' (' + s.presets.length + ')'); document.body.append(d); } window.RESULT = out; })();
-</script></body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Every shader — ABDGCraft</title>
+<link rel="stylesheet" href="../shared/abdg-theme.css">
+<style>
+body{margin:0;font:13px/1.4 system-ui,Segoe UI,sans-serif;background:#eef1f6;color:#1f2633}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 10px;background:var(--abdg-head,#1f2737);color:#fff;position:sticky;top:0;z-index:20}
+header h1{font-size:15px;margin:0}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid #d3dae6;position:sticky;top:44px;z-index:15}
+#bar input[type=search]{width:180px;padding:4px 8px;border:1px solid #b9c3d3;border-radius:5px;font:inherit}
+#bar button,#bar select,#bar a.btn{font:inherit;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:5px;padding:4px 9px;cursor:pointer;color:inherit;text-decoration:none}#bar button:hover,#bar a.btn:hover{background:#e6ecf7}
+#bar small{color:#6b7280}#bar .sep{width:1px;height:22px;background:#d3dae6}
+main{padding:10px 12px 70px}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--sz,240px),1fr));gap:10px}
+.c{background:#fff;border:1px solid #d3dae6;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.c .pic{aspect-ratio:3/2;background:#e5e7eb;cursor:zoom-in;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px}
+.c .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.c .hd{display:flex;align-items:center;gap:6px;padding:5px 8px 0}.c .hd b{flex:1;font-size:13px}.c .hd .ok{color:#15803d;font-size:11px}.c .hd .bad{color:#b91c1c;font-size:11px}
+.c .act{display:flex;flex-wrap:wrap;gap:4px;padding:4px 6px 6px;align-items:center}
+.c .act select{font:12px system-ui;max-width:120px}.c .act button{font:12px system-ui;border:1px solid #cbd5e1;background:#f8fafc;border-radius:4px;padding:2px 7px;cursor:pointer}.c .act button:hover{background:#e2e8f0}
+#st{position:fixed;bottom:0;left:0;right:0;background:#1f2737;color:#e5e9f0;font-size:12px;padding:4px 12px}
+</style>
+</head>
+<body class="abdg-railpad">
+<header><h1 title="Every background shader with every preset: look, see big, save">🌈 Every shader</h1></header>
+<div id="bar">
+  <input id="q" type="search" placeholder="🔎 Find a shader…" title="Find a shader by name">
+  <button id="nextall" title="Every card to its next preset">▶ Next preset on all</button>
+  <button id="rnd" title="Every card to a random preset and a new moment of its movement">🎲 Mix them up</button>
+  <span class="sep"></span>
+  <label title="How big the cards are">Size <input id="sz" type="range" min="160" max="520" step="20" value="240"></label>
+  <a class="btn" href="../generate.html?g=bg" title="Backgrounds made from these shaders, with 🎲 for more and the engine">🌅 Background generator</a>
+  <a class="btn" href="../textures/index.html" title="Use shaders as layers in four-layer textures">🧱 Textures</a>
+  <small id="cnt"></small>
+</div>
+<main><div id="g"></div></main>
+<div id="st">Drawing each shader once…</div>
+<script src="../shaders/abdg-shaders.js"></script>
+<script src="../shared/abdg-tile.js?v=20261228-t4"></script>
+<script src="../shared/abdg-suite.js?v=20261228o"></script>
+<script>
+// Every shader: each card draws one still of a shader at a preset; pick another preset, see it big (drawn again at full size), save PNG.
+// Still a check for agents: window.RESULT = [[id, 'ok' | 'ERR …'], …] once every card has drawn.
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const SH = window.ABDG_shaders; if (!SH) { $('st').textContent = '✕ The shaders did not load.'; return; }
+  const st = {}; SH.list.forEach((s) => { st[s.id] = { p: 0, frame: 0 }; });
+  const paramsOf = (s) => { const p = SH.params(s.id, s.presets[st[s.id].p]); if (st[s.id].frame) p.frame = st[s.id].frame; return p; };
+  // draw to a picture (the WebGL canvas is let go at once, so 30+ cards never run out of drawing contexts)
+  const still = async (s, w, h) => { const c = await SH.render(s.id, paramsOf(s), w, h); const u = c.toDataURL('image/png'); c.width = c.height = 1; return u; };
+  $('g').innerHTML = SH.list.map((s) => `<div class="c" data-id="${s.id}"><div class="pic" data-a="big" title="See it big (drawn again at full size)">drawing…</div>
+    <div class="hd"><b>${esc(s.label)}</b><span class="st"></span></div>
+    <div class="act"><select data-a="pre" title="${s.presets.length} presets">${s.presets.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join('')}</select><button data-a="next" title="Next preset">▶</button><button data-a="big" title="See it big: zoom, save">🔍 Big</button><button data-a="png" title="Save a 2400 × 1600 PNG">🖼 PNG</button>${s.image ? '<small title="This one works on a picture: the plain version is shown">🖼 uses a picture</small>' : ''}</div></div>`).join('');
+  const card = (id) => document.querySelector(`.c[data-id="${id}"]`);
+  async function draw(s) { const c = card(s.id), pic = c.querySelector('.pic'), w = +$('sz').value * 2; pic.textContent = 'drawing…';
+    try { pic.innerHTML = `<img src="${await still(s, w, Math.round(w * 2 / 3))}" alt="">`; c.querySelector('.st').className = 'st ok'; c.querySelector('.st').textContent = '✓'; return 'ok'; }
+    catch (e) { pic.textContent = 'could not draw: ' + e.message; c.querySelector('.st').className = 'st bad'; c.querySelector('.st').textContent = '✕'; return 'ERR ' + e.message; } }
+  $('g').addEventListener('click', async (e) => { const t = e.target.closest('[data-a]'), c = e.target.closest('.c'); if (!t || !c || t.tagName === 'SELECT') return; const s = SH.list.find((x) => x.id === c.dataset.id), a = t.dataset.a;
+    if (a === 'next') { st[s.id].p = (st[s.id].p + 1) % s.presets.length; c.querySelector('select').value = st[s.id].p; draw(s); }
+    else if (a === 'big') { $('st').textContent = 'Drawing ' + s.label + ' big…'; const img = await still(s, 2400, 1600); ABDG_tile.view({ label: s.label + ' · ' + s.presets[st[s.id].p], svg: '', img, vb: [0, 0, 2400, 1600], tile: false }); $('st').textContent = s.label + ' · ' + s.presets[st[s.id].p]; }
+    else if (a === 'png') { const img = await still(s, 2400, 1600), l = document.createElement('a'); l.href = img; l.download = (s.id + '-' + s.presets[st[s.id].p]).replace(/[^\w-]+/g, '-') + '.png'; l.click(); $('st').textContent = 'Saved ' + l.download; } });
+  $('g').addEventListener('change', (e) => { const c = e.target.closest('.c'); if (!c || e.target.dataset.a !== 'pre') return; const s = SH.list.find((x) => x.id === c.dataset.id); st[s.id].p = +e.target.value; draw(s); });
+  const shown = () => SH.list.filter((s) => card(s.id).style.display !== 'none');
+  $('nextall').onclick = async () => { for (const s of shown()) { st[s.id].p = (st[s.id].p + 1) % s.presets.length; card(s.id).querySelector('select').value = st[s.id].p; await draw(s); } };
+  $('rnd').onclick = async () => { for (const s of shown()) { st[s.id].p = Math.floor(Math.random() * s.presets.length); st[s.id].frame = Math.floor(Math.random() * 60000); card(s.id).querySelector('select').value = st[s.id].p; await draw(s); } };
+  $('q').oninput = () => { const q = $('q').value.trim().toLowerCase(); SH.list.forEach((s) => { card(s.id).style.display = !q || s.label.toLowerCase().includes(q) || s.id.includes(q) ? '' : 'none'; }); $('cnt').textContent = shown().length + ' shaders'; };
+  $('sz').oninput = () => document.documentElement.style.setProperty('--sz', $('sz').value + 'px');
+  $('cnt').textContent = SH.list.length + ' shaders · ' + SH.list.reduce((n, s) => n + s.presets.length, 0) + ' presets';
+  (async () => { const out = []; for (const s of SH.list) out.push([s.id, await draw(s)]); window.RESULT = out; const bad = out.filter((r) => r[1] !== 'ok').length;
+    $('st').textContent = bad ? `${out.length - bad} drew, ${bad} could not (✕ on the card).` : `All ${out.length} shaders drew. Pick a preset, ▶ for the next, 🔍 Big to look closely, 🖼 PNG to save.`; })();
+})();
+</script>
+</body>
+</html>
