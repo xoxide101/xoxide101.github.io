@@ -26,7 +26,7 @@
   const SECTIONS = [
     { id: 'generate', l: 'Generate', ic: '⚙', href: 'generate.html', tip: 'Generate: the machine makes it from a seed; 🎲 for more. Quick generator = everything on one page; each generator has its own page, then its engine', groups: [
       ['Quick generator', [{ href: 'generate.html', direct: 1, ic: '⚡', l: 'Quick generator (everything)', e: 'every generator on one page', tip: 'A few of every generator on one page, 🎲 for more of each' }]],
-      ['Backgrounds and materials', [{ g: 'bg', href: 'textures/index.html', ic: '🌅', l: 'Backgrounds', e: 'shaders', tip: 'Whole backgrounds: gradients, smoke, waves, grain, cells, swirls' }, { g: 'tex', href: 'textures/index.html', ic: '🧱', l: 'Textures', e: 'Textures (four layers)', tip: 'Ground · Form · Ink · Light textures, seamless tiles' }]],
+      ['Backgrounds and materials', [{ g: 'tex', href: 'textures/index.html', ic: '🧱', l: 'Textures', e: 'Textures (four layers)', tip: 'Ground · Form · Ink · Light textures, seamless tiles' }, { g: 'bg', href: 'textures/index.html', ic: '🌅', l: 'Backgrounds', e: 'shaders', tip: 'Whole backgrounds: gradients, smoke, waves, grain, cells, swirls' }]],
       ['Things', [{ g: 'pots', p: 'pots', ic: '🏺', l: 'Pots, cups and vases', e: 'Pot skins', tip: '40 shapes, handles, lids, spouts, materials' }, { g: 'plantpots', p: 'pots', ic: '🪴', l: 'Plant pots', e: 'Pot skins', tip: 'Open pots with a plant' }, { g: 'books', p: 'books', ic: '📚', l: 'Books', e: 'Book skins', tip: 'Covers, spines and printable wraps' }]],
       ['Strips and scenes', [{ g: 'shelf', href: 'abdcraft/strips.html', ic: '📖', l: 'Shelves of books and things', e: 'Strip composer' }, { g: 'collect', href: 'abdcraft/strips.html', ic: '🖼', l: 'Collector shelves', e: 'Strip composer' }, { g: 'masonry', href: 'abdcraft/strips.html', ic: '🧱', l: 'Walls and masonry', e: 'Strip composer' },
         { g: 'land', href: 'abdcraft/strips.html', ic: '⛰', l: 'Landscapes', e: 'Strip composer' }, { g: 'town', href: 'abdcraft/strips.html', ic: '🏘', l: 'Homes and towns', e: 'Strip composer' }, { g: 'sky', href: 'abdcraft/strips.html', ic: '☁', l: 'Sky, mountains and dunes', e: 'Strip composer' }, { g: 'street', href: 'abdcraft/strips.html', ic: '🛣', l: 'Streets and walls', e: 'Strip composer' }]],
@@ -78,12 +78,26 @@
 .abdg-suite.c1 .ql,.abdg-suite.c2 .ql,.abdg-suite.c2 .sl,.abdg-suite.c2 .abdg-here{display:none}.abdg-suite.c3 .abdg-find input{width:60px}.abdg-suite.c4 .abdg-quick{display:none}.abdg-suite.c3 .abdg-theme-pick{width:34px}
 .abdg-suite a.abdg-quick{font-weight:600;padding:5px 7px;box-shadow:inset 0 -2px 0 var(--sc)}
 .abdg-find input{font:600 11.5px/1 system-ui;width:120px;padding:4px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;margin-left:6px;outline:none}.abdg-find input::placeholder{color:#e5e9f0}.abdg-find input:focus{width:200px;background:#fff;color:#1d2330}`;
+  // ◀ BACK on every engine page: to the page you came from (that generator's or tool's own page), else this engine's own start page;
+  // plus ⚡ Quick generator in Generate, or the section's page elsewhere. Hub and start pages have their own way back, so nothing is added there.
+  function backs() { if (!here || /^(generate|sec-)/.test(here)) return '';
+    const path = location.pathname.replace(/\/index\.html$/, '/'), mine = [];
+    SECTIONS.forEach((S) => S.groups.forEach(([g, L]) => L.forEach((it) => { const x = itemOf(it); if (!x || x.start === x.href) return; const u = new URL(root + x.href, location.href).pathname.replace(/\/index\.html$/, '/'); if (u === path) mine.push(Object.assign({ gname: g, S }, x)); })));
+    let ref = null; try { const r = document.referrer && new URL(document.referrer); if (r && r.origin === location.origin && /\/(generate|section)\.html$/.test(r.pathname) && (r.search.includes('g=') || r.search.includes('i='))) ref = r; } catch (e) { /* */ }
+    const fromRef = ref && mine.find((x) => new URL(root + x.start, location.href).search === ref.search), pick = fromRef || mine.find((x) => x.sec === hereSec) || mine[0];
+    const BCSS = '.abdg-back{font:700 11.5px/1 system-ui;color:#1d2330;background:#e5e9f0;border-radius:6px;padding:5px 8px;text-decoration:none;margin-right:3px;white-space:nowrap}.abdg-back:hover{background:#facc15}.abdg-suite.c2 .abdg-back .bl{display:none}';
+    if (!document.getElementById('abdg-back-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'abdg-back-css', textContent: BCSS }));
+    let h = '';
+    if (pick) h += `<a class="abdg-back" href="${ref && fromRef ? ref.href : root + pick.start}" title="Back to ${pick.l.replace(/"/g, '&quot;')}: its own page (${pick.S.l} › ${pick.gname})">◀<span class="bl"> ${pick.l}</span></a>`;
+    const sec = (pick && pick.S) || SECTIONS.find((x) => x.id === hereSec);
+    if (sec) h += sec.id === 'generate' ? `<a class="abdg-back" href="${root}generate.html" title="Back to the Quick generator: every generator on one page">⚡<span class="bl"> Quick generator</span></a>` : `<a class="abdg-back" href="${root}${sec.href}" title="Back to ${sec.l}: everything in it">${sec.ic}<span class="bl"> ${sec.l} page</span></a>`;
+    return h; }
   function build() {
     if (!document.getElementById('abdg-menu-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'abdg-menu-css', textContent: MCSS }));
     const s = document.createElement('span');
     s.className = 'abdg-suite';
     const cur = here && PARTS.find((x) => x.id === here);
-    s.innerHTML = `<a class="abdg-mark" href="${root}index.html" title="ABDFGCraft (Art Border Design + Font + Geo): the start page">ABDFG</a>`
+    s.innerHTML = `<a class="abdg-mark" href="${root}index.html" title="ABDFGCraft (Art Border Design + Font + Geo): the start page">ABDFG</a>` + backs()
       + SECTIONS.map((S) => `<span class="abdg-sec${S.id === hereSec ? ' on' : ''}" data-sec="${S.id}"><a class="abdg-part${S.id === hereSec ? ' on' : ''}" href="${root}${S.href}" title="${S.tip} (click for the ${S.l} page; ▾ for the list)"${S.id === hereSec ? ' aria-current="page"' : ''}>${S.ic}<span class="sl"> ${S.l}</span>${S.id === hereSec && cur ? `<small class="abdg-here" title="The part you are in">› ${cur.l}</small>` : ''}</a><button class="abdg-dd" type="button" aria-label="${S.l}: list" title="${S.l}: the list of everything in it">▾</button></span>`).join('')
       + '<span class="abdg-sep"></span>' + QUICK.map((q) => { const x = itemOf(q); if (!x) return ''; const on = (q.p && q.p === here) || (q.here && q.here === here); return `<a class="abdg-part abdg-quick${on ? ' on' : ''}" style="--sc:hsl(${COL[q.s]} 78% 52%)" href="${root}${x.href}" title="${(q.l + ': ' + (q.t || x.tip || x.e)).replace(/"/g, '&quot;')} · one click">${x.ic}<span class="ql"> ${q.l}</span></a>`; }).join('')
       + `<span class="abdg-find"><input type="search" placeholder="🔎 Find…" aria-label="Find any page or tool" title="Find any page or tool: type a word (fonts, pots, brushes, textures, paintings, convert…) and press Enter for the first one"></span>`
