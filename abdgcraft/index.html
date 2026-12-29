@@ -7,27 +7,42 @@
 <link rel="stylesheet" href="shared/abdg-theme.css?v=20261226-t2">
 <style>
   body { margin: 0; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; background: #e7eaf0; color: var(--abdg-ink); }
-  header { background: var(--abdg-head); color: var(--abdg-head-ink); padding: 0 12px; height: 44px; display: flex; align-items: center; gap: 10px; }
-  header .abdg-mark { font: 800 12px/1 system-ui; letter-spacing: .06em; padding: 5px 8px; border-radius: 6px; color: #fff; background: linear-gradient(135deg, var(--abdg-accent2), var(--abdg-accent)); }
-  header b { font-size: 15px; } header span { color: #aab3c0; }
-  main { max-width: 980px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
-  a.card { display: block; background: #fff; border: 1px solid var(--abdg-rib-line); border-radius: 12px; padding: 16px 18px; color: inherit; text-decoration: none; box-shadow: 0 2px 6px rgba(45, 27, 78, .07); }
-  a.card:hover { border-color: var(--abdg-accent); box-shadow: 0 4px 14px rgba(36, 83, 199, .18); }
-  .card h2 { margin: 0 0 6px; font-size: 16px; color: var(--abdg-accent); } .card p { margin: 0; color: #4a5265; }
-  footer { max-width: 980px; margin: 0 auto 30px; padding: 0 16px; color: #6b7280; font-size: 12.5px; }
+  header { background: var(--abdg-head, #1f2737); color: var(--abdg-head-ink, #fff); padding: 0 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header b { font-size: 15px; }
+  main { max-width: 1280px; margin: 18px auto; padding: 0 16px 40px; }
+  .intro { margin: 0 0 14px; color: #4a5265; }
+  .big-find { display: flex; gap: 8px; margin: 0 0 18px; } .big-find input { flex: 1; font: 16px system-ui; padding: 10px 14px; border-radius: 10px; border: 2px solid #c9d1de; }
+  .big-find input:focus { outline: none; border-color: #facc15; }
+  .secs { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+  .sec { background: #fff; border: 1px solid #d3dae6; border-top: 8px solid var(--sc); border-radius: 10px; padding: 10px 14px 12px; }
+  .sec h2 { margin: 2px 0 2px; font-size: 18px; } .sec h2 a { color: var(--sc); text-decoration: none; } .sec > p { margin: 0 0 6px; color: #4a5265; font-size: 12.5px; }
+  .sec h3 { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: #8b95a8; margin: 10px 0 3px; }
+  .sec a.it { display: flex; gap: 8px; align-items: baseline; padding: 3px 6px; border-radius: 5px; color: #1d2330; text-decoration: none; }
+  .sec a.it:hover { background: #eef3fb; } .sec a.it i { font-style: normal; width: 20px; text-align: center; flex: none; } .sec a.it small { color: #6b7280; }
+  .hit { outline: 2px solid #facc15; background: #fff8d6 !important; }
+  footer { max-width: 1280px; margin: 0 auto 30px; padding: 0 16px; color: #6b7280; font-size: 12.5px; }
 </style>
 </head>
-<body>
-<header><span class="abdg-mark">ABDG</span><b>ABDGCraft</b><span title="Art Border Design + Geo">Art Border Design + Geo: components for borders, clip art and packs</span></header>
+<body data-abdg-bar="header">
+<header><b style="margin-left:6px">ABDGCraft</b></header>
 <main>
-  <a class="card" href="abdcraft/index.html" title="The border designer: segments, corners, centre pieces and decorations on a page"><h2>ABDCraft · borders</h2><p>Strips, corners and centre pieces (segments), decorations and pictures, put together as borders.</p></a>
-  <a class="card" href="artgen/index.html" title="The generator on its own: every section, Surprise me, Kept, sheets and packs"><h2>Art generator · components</h2><p>Every section as components: decorations, plants, occasions, office, <b>geometry &amp; maths</b>. Keep, make sheets, send to clip art.</p></a>
-  <a class="card" href="abdcraft/artdb.html" title="Every picture master in one SQLite database kept in this browser: search, groups, stars and your own tags"><h2>Art library · database</h2><p>All 3,380 picture masters (line art and colour) in one local SQLite database: instant search, groups, ★ stars and your own tags, kept in this browser. Save it as a .sqlite file.</p></a>
-  <a class="card" href="abdcraft/strips.html" title="Strip composer: make new versions of strips, play with them, keep the ones you like"><h2>Generation · strips</h2><p>Make new strips: shelves of books and things, walls and masonry, sky, mountains and dunes, homes and towns in 14 regional flavours. Play with every setting, then keep the ones you like as a separator, top or bottom section (full, ¾, ½ or ⅓ width, left, centre or right). Kept strips appear in the library under Segments.</p></a>
-  <a class="card" href="compose/index.html"><h2>Compose · clip art × geometry</h2><p>Layers: a shaped Spirograph on any outline, stamps that follow lines (not tied to them), fractals, booleans, text and special characters. ✨ Ideas mixes clip art and maths; everything kept as recipe + SVG.</p></a>
-  <a class="card" href="textures/index.html" title="Textures: materials made of four layers (Ground, Form, Ink, Light), seen flat, tiled and wrapped round 3D shapes"><h2>Textures · four layers</h2><p>Marble, wood, linen, brick, leather, gold leaf, scales…: one seamless tile from four layers, a 3 × 3 seam check, wrapped round a sphere, cube, book or cloth in 3D, saved as an SVG master and material maps.</p></a>
-  <a class="card" href="geocraft/index.html" title="The geometric drafting table: compass, protractor, gears, curves, brushes"><h2>GeoCraft · drafting</h2><p>Compass, protractor, spirograph gears, curves from formulas, calligraphy brushes, symmetry and filters.</p></a>
+  <p class="intro">Everything is in five sections, the same as the menu at the top and the coloured index tabs on the right of every page. Not sure where something is? Type it here.</p>
+  <div class="big-find"><input id="q" type="search" placeholder="🔎 Find anything: fonts, pots, brushes, textures, paintings, convert, borders…" title="Type a word: every matching page lights up below; Enter opens the first"></div>
+  <div class="secs" id="secs"></div>
 </main>
-<footer>Fonts come later. Each part is its own section, so each can be used alone or combined.</footer>
+<footer>Each part still works on its own; the menu, the tabs and this page only make them easy to find.</footer>
+<script src="shared/abdg-suite.js?v=20261228n"></script>
+<script>
+(() => {
+  const COL = { generate: 24, create: 150, edit: 335, view: 215, use: 265 }, A = window.ABDG, esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  document.getElementById('secs').innerHTML = A.sections.map((S) => `<div class="sec" style="--sc:hsl(${COL[S.id]} 70% 42%)"><h2><a href="${S.href}" title="${esc(S.tip)}">${S.ic} ${S.l}</a></h2><p>${esc(S.tip)}</p>`
+    + S.groups.map(([g, L]) => { const rows = L.map(A.itemOf).filter(Boolean); return rows.length ? `<h3>${esc(g)}</h3>` + rows.map((x) => `<a class="it" href="${x.href}" title="${esc(x.tip)}" data-t="${esc((x.l + ' ' + (x.e || '') + ' ' + (x.tip || '') + ' ' + g + ' ' + S.l).toLowerCase())}"><i>${x.ic}</i><span>${esc(x.l)} <small>${esc(x.e)}</small></span></a>`).join('') : ''; }).join('') + '</div>').join('');
+  const q = document.getElementById('q'), mark = () => { const w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let first = null;
+    document.querySelectorAll('a.it').forEach((a) => { const on = w.length && w.every((x) => a.dataset.t.includes(x)); a.classList.toggle('hit', !!on); if (on && !first) first = a; }); return first; };
+  q.oninput = () => { const f = mark(); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  q.onkeydown = (e) => { if (e.key === 'Enter') { const f = mark(); if (f) location.href = f.href; } };
+  q.focus();
+})();
+</script>
 </body>
 </html>

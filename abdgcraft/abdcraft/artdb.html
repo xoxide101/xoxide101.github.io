@@ -397,12 +397,18 @@
   function listKids(key) { return ABD_usable.lists().map((n) => ({ icon: ABD_usable.inList(n, key) ? '✓' : (n === ABD_usable.DEFLIST ? '☆' : '☐'), label: (n === ABD_usable.DEFLIST ? '★ ' : '') + n, tip: ABD_usable.inList(n, key) ? 'In this list: click to take it out' : 'Add it to this list', run: () => { const on = ABD_usable.listSet(n, key); $('st').textContent = (on ? 'Added to ' : 'Taken out of ') + n; drawLists(); show(); } }))
     .concat({ icon: '＋', label: 'New list…', run: () => { const n = newList(key); if (n) { $('st').textContent = 'Added to the new list ' + n; show(); } } }); }
   $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([db.export()], { type: 'application/vnd.sqlite3' })); a.download = 'abd-art.sqlite'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  // a link can open the Library on one kind or group: artdb.html#kind=texture or #group=Famous paintings (the menu’s Find and the start page use these)
+  const fromHash = () => { const h = new URLSearchParams(location.hash.slice(1)), k = h.get('kind'), g = h.get('group'); if (!k && !g) return false;
+    const U = uItems(), hit = g ? U.find((x) => x.grp === g) : null, kk = k || (hit && hit.kind); if (!kk || !UK.has(kk)) return false;
+    tab = kk; grp = ''; ukind = kk; ugrp = hit ? g : ''; $('kind').value = ''; pick = ''; return true; };
+  fromHash();
+  addEventListener('hashchange', () => { if (fromHash()) { tabsBar(); groups(); show(); } });
   tabsBar(); groups(); tags(); show();
   ABD_usable.packIndex().then(() => { tabsBar(); groups(); });
   window.ARTDB = db;   // for the console and for Claude: ARTDB.sql('select …')
 })();
 </script>
-<script src="../shared/abdg-suite.js?v=20261228m"></script>
+<script src="../shared/abdg-suite.js?v=20261228n"></script>
 <script src="../shared/abdg-usersync.js?v=20261227-s1"></script>
 </body>
 </html>

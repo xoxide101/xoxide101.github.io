@@ -15,7 +15,7 @@
     { id: 'pots', l: 'Pots', href: 'abdcraft/potskins.html', tip: 'Pot skins: pots, vases, bowls and planters from ten base shapes and layers (material, colour, pattern that wraps round, gilded rim), photo or art look' },
     { id: 'library', l: 'Library', href: 'abdcraft/artdb.html', tip: 'Art library: everything usable in the apps by kind: decorations (pictures, line art), brushes, stamps (brush shapes), segments and corners; search, stars, tags' },
   ];
-  const here = /\/artdb\.html$/.test(location.pathname) ? 'library' : /\/strips\.html$/.test(location.pathname) ? 'strips' : /\/generate\.html$/.test(location.pathname) ? 'generate' : /\/section\.html$/.test(location.pathname) ? 'sec-' + (new URLSearchParams(location.search).get('s') || 'create') : /\/bookskins\.html$/.test(location.pathname) ? 'books' : /\/potskins\.html$/.test(location.pathname) ? 'pots' : (PARTS.find((p) => !p.href && location.pathname.indexOf('/' + p.id + '/') >= 0) || {}).id;
+  const here = /\/artdb\.html$/.test(location.pathname) ? 'library' : /\/strips\.html$/.test(location.pathname) ? 'strips' : /\/generate\.html$/.test(location.pathname) ? 'generate' : /\/section\.html$/.test(location.pathname) ? 'sec-' + (new URLSearchParams(location.search).get('s') || 'create') : /\/textures\/(index\.html)?$/.test(location.pathname) ? 'textures' : /\/bookskins\.html$/.test(location.pathname) ? 'books' : /\/potskins\.html$/.test(location.pathname) ? 'pots' : (PARTS.find((p) => !p.href && location.pathname.indexOf('/' + p.id + '/') >= 0) || {}).id;
   // where each part's own top bar is (the switcher goes at its start, after the part's mark if it has one)
   const SPOT = { abdcraft: ['.atb', '.atb .mark'], artgen: ['header', null], geocraft: ['#gc-menubar', null], compose: ['header', null], library: ['header', null], strips: ['header', null], books: ['header', null], pots: ['header', null], qa: ['header', null] };
 
@@ -33,18 +33,29 @@
     { id: 'create', l: 'Create', ic: '✎', href: SEC('create'), tip: 'Create: you build it, the system helps. Make parts with an engine, or put parts together', groups: [
       ['Make parts', [{ p: 'compose', ic: '🧬', l: 'Layered parts', e: 'Compose', tip: 'Clip art × geometry in layers: shaped Spirograph, stamps along lines, fractals, booleans, text' }, { p: 'geocraft', ic: '📐', l: 'Drawn and measured parts', e: 'Drafting (GeoCraft)', tip: 'Compass, protractor, spirograph gears, curves from formulas, brushes, symmetry' },
         { p: 'artgen', ic: '🧩', l: 'Ready-made parts', e: 'Components', tip: 'Every section as parts: decorations, plants, office, geometry & maths; keep, sheets, packs' }, { href: 'textures/index.html', ic: '🧱', l: 'Materials and textures', e: 'Textures', tip: 'Build four-layer textures from layers, shaders and your own pictures; seamless tiles, 3D wrap, material maps' },
-        { p: 'fonts', ic: '🔤', l: 'Letters (fonts)', e: 'FontCraft' }, { p: 'wordfx', ic: '✨', l: 'Text effects', e: 'CraftFX' }]],
+      ]],
+      ['Fonts and lettering', [{ p: 'fonts', ic: '🔤', l: 'Make and edit fonts', e: 'FontCraft' }, { p: 'vault', ic: '🗄', l: 'Every font (find, preview, specimen sheets)', e: 'Font Vault' }, { p: 'wordfx', ic: '✨', l: 'Text effects and lettering', e: 'CraftFX' }]],
       ['Put parts together', [{ p: 'abdcraft', ic: '🖼', l: 'Borders and frames', e: 'Borders (ABDCraft)', tip: 'A composition: segments, corners, centre pieces and decorations on a page' }]]] },
     { id: 'edit', l: 'Edit', ic: '🖌', href: SEC('edit'), tip: 'Edit: change something that already exists, in the one editor (layers, drafting tools, brushes)', groups: [
-      ['Edit', [{ href: SEC('edit') + '#open', ic: '📂', l: 'Open a picture or SVG to edit', e: 'the one editor', tip: 'Open any SVG or picture from your computer in the full editor; save it back out' }, { href: 'abdcraft/artdb.html', ic: '📦', l: 'Edit something in the Library', e: 'Library › ✎ Edit', tip: 'Pick any piece, then ✎ Edit: full editor, or try a brush on it' }, { p: 'geocraft', ic: '📐', l: 'Full editor on its own', e: 'GeoCraft', tip: 'Every tool: layers, compass, protractor, brushes, symmetry' }]],
-      ['Change a recipe', [{ href: 'textures/index.html', ic: '🧱', l: 'A texture’s layers', e: 'Textures' }, { p: 'compose', ic: '🧬', l: 'A composed piece’s layers', e: 'Compose' }, { p: 'abdcraft', ic: '🖼', l: 'A border', e: 'Borders' }]]] },
+      ['Edit directly', [{ href: SEC('edit') + '#open', ic: '📂', l: 'Open a picture or SVG to edit', e: 'the one editor', tip: 'Open any SVG or picture from your computer in the full editor; save it back out' }, { href: 'abdcraft/artdb.html', ic: '📦', l: 'Edit something in the Library', e: 'Library › ✎ Edit', tip: 'Pick any piece, then ✎ Edit: full editor, or try a brush on it' }, { p: 'geocraft', ic: '📐', l: 'Full editor on its own', e: 'GeoCraft', tip: 'Every tool: layers, compass, protractor, brushes, symmetry' }]],
+      ['Change a recipe', [{ href: 'textures/index.html', ic: '🧱', l: 'A texture’s layers', e: 'Textures' }, { p: 'compose', ic: '🧬', l: 'A composed piece’s layers', e: 'Compose' }, { p: 'abdcraft', ic: '🖼', l: 'A border', e: 'Borders' }, { p: 'pots', ic: '🏺', l: 'A pot’s settings', e: 'Pot skins' }, { p: 'books', ic: '📚', l: 'A book’s settings', e: 'Book skins' }]],
+      ['Edit text and fonts', [{ p: 'wordfx', ic: '✨', l: 'Text, per letter, with effects', e: 'CraftFX' }, { p: 'fonts', ic: '🔤', l: 'A font’s letters', e: 'FontCraft' }]]] },
     { id: 'view', l: 'View', ic: '👁', href: SEC('view'), tip: 'View: find it and look closely: the Library, zoom, tiles, the original beside what was made', groups: [
       ['Find', [{ p: 'library', ic: '📦', l: 'Everything we have', e: 'Library', tip: 'Every kind: pictures, brushes, stamps, segments, corners, artwork, textures; 🔍 View big and 👁 View original on each' }, { p: 'vault', ic: '🗄', l: 'Every font', e: 'Font Vault' }]],
-      ['Look closely', [{ href: SEC('view') + '#open', ic: '🔍', l: 'Open a picture to view big', e: 'big viewer', tip: 'Any SVG or picture from your computer: zoom to 3200 %, tiles, checks/white/black' }, { href: 'generate.html', ic: '⚙', l: 'Look at many new ones', e: 'Generation page' }]]] },
+      ['In the Library', [{ href: 'abdcraft/artdb.html#group=Famous%20paintings', ic: '🖼', l: 'Famous paintings', e: 'Library › Artwork' }, { href: 'abdcraft/artdb.html#group=Travel%20set', ic: '✈', l: 'Travel set', e: 'Library › Artwork' }, { href: 'abdcraft/artdb.html#group=Backgrounds', ic: '🌅', l: 'Backgrounds (papers, patterns)', e: 'Library › Artwork' },
+        { href: 'abdcraft/artdb.html#kind=texture', ic: '🧱', l: 'Textures', e: 'Library › Textures' }, { href: 'abdcraft/artdb.html#kind=brush', ic: '🖌', l: 'Brushes', e: 'Library › Brushes' }, { href: 'abdcraft/artdb.html#kind=stamp', ic: '⬢', l: 'Stamps (brush shapes)', e: 'Library › Stamps' },
+        { href: 'abdcraft/artdb.html#kind=segment', ic: '═', l: 'Segments, shelves, walls, scenes', e: 'Library › Segments' }, { href: 'abdcraft/artdb.html#kind=corner', ic: '⌜', l: 'Corners', e: 'Library › Corners' }, { href: 'abdcraft/artdb.html#kind=mine', ic: '👤', l: 'Mine (what you brought in)', e: 'Library › Mine' }]],
+      ['Look closely', [{ href: SEC('view') + '#open', ic: '🔍', l: 'Open a picture to view big', e: 'big viewer', tip: 'Any SVG or picture from your computer: zoom to 3200 %, tiles, checks/white/black' }, { href: 'generate.html', ic: '⚙', l: 'Look at many new ones', e: 'Generation page' }]],
+      ['Test and check pages', [{ href: 'qa/tools.html', ic: '🧪', l: 'Every tool on every object', e: 'test page' }, { href: 'qa/borders.html', ic: '🧪', l: 'Every object as strip, corner and centre', e: 'border check' }, { href: 'qa/strokes.html', ic: '✒', l: 'Stroke lab', e: 'brush strokes' },
+        { href: 'qa/brush-tests.html', ic: '🖌', l: 'Brush tests (lines, sizes, shapes)', e: 'test page' }, { href: 'qa/stroke-sizes.html', ic: '🖌', l: 'Strokes over a picture (sizes, tones)', e: 'test page' }, { href: 'qa/effects-demo.html', ic: '✨', l: 'Effects showcase', e: 'size, light, growth, tiles' },
+        { href: 'qa/area-demo.html', ic: '◩', l: 'Areas: keep or cut art to a shape', e: 'test page' }, { href: 'qa/compose.html', ic: '🧬', l: 'Compose check (every layer kind)', e: 'test page' }, { href: 'qa/shaders-check.html', ic: '🌅', l: 'Every shader', e: 'test page' }, { href: 'qa/review.html', ic: '🔎', l: 'Art review', e: 'picture masters' }]]] },
     { id: 'use', l: 'Use', ic: '📦', href: SEC('use'), tip: 'Use: get it out: save as SVG/PNG/JPG, sheets and packs, brushes in other apps’ formats, ClipArtCraft', groups: [
       ['Save and convert', [{ href: SEC('use') + '#convert', ic: '🔁', l: 'Picture to PNG / JPG / SVG', e: 'converter', tip: 'Open an SVG or picture, save it as PNG, JPG or SVG at any size' }, { href: SEC('use') + '#brushes', ic: '🖌', l: 'Brushes to another app', e: 'brush formats', tip: 'Open Procreate, Photoshop, GIMP, Krita, MyPaint, Clip Studio brushes; save as any of them' }]],
       ['Sheets, packs and sharing', [{ p: 'artgen', ic: '🧩', l: 'Sheets and packs', e: 'Components', tip: 'Kept pieces as sheets and packs' }, { p: 'library', ic: '📤', l: 'To / from ClipArtCraft, sheets', e: 'Library' }]]] },
   ];
+  // the main tools, one click each, always in the bar (the sections above hold everything; these are the ones used most)
+  const QUICK = [{ p: 'library', s: 'view', l: 'Library', ic: '📦' }, { p: 'abdcraft', s: 'create', l: 'Borders', ic: '🖼' }, { p: 'compose', s: 'create', l: 'Compose', ic: '🧬' }, { p: 'geocraft', s: 'edit', l: 'Editor', ic: '📐', t: 'The full editor (GeoCraft): every drawing and drafting tool' },
+    { href: 'textures/index.html', here: 'textures', s: 'create', l: 'Textures', ic: '🧱', e: 'Textures' }, { p: 'fonts', s: 'create', l: 'Fonts', ic: '🔤' }, { p: 'vault', s: 'view', l: 'Font Vault', ic: '🗄' }, { p: 'wordfx', s: 'create', l: 'CraftFX', ic: '✨' }];
   const secOf = (h) => { if (!h) return null; if (h === 'generate') return 'generate'; if (/^sec-/.test(h)) return h.slice(4); const order = ['generate', 'create', 'view', 'edit', 'use'];
     for (const id of order) { const S = SECTIONS.find((x) => x.id === id); if (S.groups.some((g) => g[1].some((it) => it.p === h || (h === 'strips' && it.href === 'abdcraft/strips.html') || (h === 'textures' && it.href === 'textures/index.html')))) return id; } return null; };
   const hereSec = secOf(here);
@@ -58,14 +69,19 @@
 .abdg-dmenu a i{font-style:normal;width:20px;text-align:center;flex:none}.abdg-dmenu a span{display:flex;flex-direction:column}.abdg-dmenu a small{color:#6b7280;font-size:11px}
 .abdg-dmenu .all{border-top:1px solid #eee;margin-top:4px;padding-top:6px;font-weight:600}
 .abdg-sec>a.abdg-part{box-shadow:inset 0 -3px 0 var(--sc)}.abdg-sec[data-sec=generate]{--sc:hsl(24 78% 52%)}.abdg-sec[data-sec=create]{--sc:hsl(150 78% 45%)}.abdg-sec[data-sec=edit]{--sc:hsl(335 78% 58%)}.abdg-sec[data-sec=view]{--sc:hsl(215 78% 60%)}.abdg-sec[data-sec=use]{--sc:hsl(265 78% 66%)}
-.abdg-dmenu{border-top:4px solid var(--sc,#cfd6e2)}`;
+.abdg-dmenu{border-top:4px solid var(--sc,#cfd6e2)}
+.abdg-suite.c1 .ql,.abdg-suite.c2 .ql,.abdg-suite.c2 .sl,.abdg-suite.c2 .abdg-here{display:none}.abdg-suite.c3 .abdg-find input{width:60px}.abdg-suite.c4 .abdg-quick{display:none}.abdg-suite.c3 .abdg-theme-pick{width:34px}
+.abdg-suite a.abdg-quick{font-weight:600;padding:5px 7px;box-shadow:inset 0 -2px 0 var(--sc)}
+.abdg-find input{font:600 11.5px/1 system-ui;width:120px;padding:4px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;margin-left:6px;outline:none}.abdg-find input::placeholder{color:#e5e9f0}.abdg-find input:focus{width:200px;background:#fff;color:#1d2330}`;
   function build() {
     if (!document.getElementById('abdg-menu-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'abdg-menu-css', textContent: MCSS }));
     const s = document.createElement('span');
     s.className = 'abdg-suite';
     const cur = here && PARTS.find((x) => x.id === here);
     s.innerHTML = `<a class="abdg-mark" href="${root}index.html" title="ABDFGCraft (Art Border Design + Font + Geo): the start page">ABDFG</a>`
-      + SECTIONS.map((S) => `<span class="abdg-sec${S.id === hereSec ? ' on' : ''}" data-sec="${S.id}"><a class="abdg-part${S.id === hereSec ? ' on' : ''}" href="${root}${S.href}" title="${S.tip} (click for the ${S.l} page; ▾ for the list)"${S.id === hereSec ? ' aria-current="page"' : ''}>${S.ic} ${S.l}${S.id === hereSec && cur ? `<small class="abdg-here" title="The part you are in">› ${cur.l}</small>` : ''}</a><button class="abdg-dd" type="button" aria-label="${S.l}: list" title="${S.l}: the list of everything in it">▾</button></span>`).join('')
+      + SECTIONS.map((S) => `<span class="abdg-sec${S.id === hereSec ? ' on' : ''}" data-sec="${S.id}"><a class="abdg-part${S.id === hereSec ? ' on' : ''}" href="${root}${S.href}" title="${S.tip} (click for the ${S.l} page; ▾ for the list)"${S.id === hereSec ? ' aria-current="page"' : ''}>${S.ic}<span class="sl"> ${S.l}</span>${S.id === hereSec && cur ? `<small class="abdg-here" title="The part you are in">› ${cur.l}</small>` : ''}</a><button class="abdg-dd" type="button" aria-label="${S.l}: list" title="${S.l}: the list of everything in it">▾</button></span>`).join('')
+      + '<span class="abdg-sep"></span>' + QUICK.map((q) => { const x = itemOf(q); if (!x) return ''; const on = (q.p && q.p === here) || (q.here && q.here === here); return `<a class="abdg-part abdg-quick${on ? ' on' : ''}" style="--sc:hsl(${COL[q.s]} 78% 52%)" href="${root}${x.href}" title="${(q.l + ': ' + (q.t || x.tip || x.e)).replace(/"/g, '&quot;')} · one click">${x.ic}<span class="ql"> ${q.l}</span></a>`; }).join('')
+      + `<span class="abdg-find"><input type="search" placeholder="🔎 Find…" aria-label="Find any page or tool" title="Find any page or tool: type a word (fonts, pots, brushes, textures, paintings, convert…) and press Enter for the first one"></span>`
       + `<select class="abdg-theme-pick" aria-label="ABDFGCraft theme" title="Switch Light / Dark / Nord / Warm theme across every ABDFGCraft page"><option value="light">☀ Light</option><option value="dark">🌙 Dark</option><option value="nord">🌊 Nord</option><option value="warm">📜 Warm</option></select>`
       + '<span class="abdg-sep"></span>';
     const sel = s.querySelector('.abdg-theme-pick');
@@ -84,8 +100,21 @@
     s.querySelectorAll('.abdg-sec').forEach((span) => { span.addEventListener('mouseenter', () => show(span)); span.addEventListener('mouseleave', () => hide());
       span.querySelector('.abdg-dd').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (openId === span.dataset.sec && menu.classList.contains('open') && Date.now() - openedAt > 600) hide(true); else show(span); }); });
     menu.onmouseenter = () => clearTimeout(hideT); menu.onmouseleave = () => hide();
-    document.addEventListener('click', (e) => { if (!e.target.closest('.abdg-dmenu,.abdg-sec')) hide(true); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.abdg-dmenu,.abdg-sec,.abdg-find')) hide(true); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(true); });
+    // 🔎 Find: every page of every section, plus the Library's kinds; matches what it does, the engine, the tip and the group
+    const LIB = [];   // the Library's kinds and groups are in View › In the Library (with links that open them)
+    const ALL = () => { const seen = new Set(), out = []; SECTIONS.forEach((S) => S.groups.forEach(([g, L]) => L.map(itemOf).filter(Boolean).forEach((x) => { const k = x.href + '|' + x.l; if (seen.has(k)) return; seen.add(k); out.push(Object.assign({ g: S.l + ' › ' + g, sc: S.id }, x)); })));
+      return out.concat(LIB); };
+    const fi = s.querySelector('.abdg-find input');
+    const findShow = () => { const q = fi.value.trim().toLowerCase(); if (!q) return hide(true); const words = q.split(/\s+/);
+      const hits = ALL().map((x) => { const t = (x.l + ' ' + (x.e || '') + ' ' + (x.tip || '') + ' ' + (x.g || '')).toLowerCase(); let sc = 0; for (const w of words) { if (!t.includes(w)) return null; sc += (x.l.toLowerCase().includes(w) ? 3 : 0) + ((x.e || '').toLowerCase().includes(w) ? 2 : 0) + 1; } return [sc, x]; }).filter(Boolean).sort((a, b) => b[0] - a[0]).slice(0, 14).map((h) => h[1]);
+      clearTimeout(hideT); openId = 'find'; menu.style.setProperty('--sc', '#facc15');
+      menu.innerHTML = `<div class="gh">Find: ${q.replace(/</g, '&lt;')}</div>` + (hits.length ? hits.map((x) => `<a href="${root}${x.href}" title="${(x.tip || '').replace(/"/g, '&quot;')}"><i>${x.ic}</i><span>${x.l}<small>${x.g || ''}${x.e ? ' · ' + x.e : ''}</small></span></a>`).join('') : '<div style="padding:8px;color:#6b7280">Nothing by that name. Try another word, or open a section’s page.</div>');
+      const r = fi.getBoundingClientRect(); menu.style.left = Math.max(4, Math.min(r.left, innerWidth - 300)) + 'px'; menu.style.top = (r.bottom + 4) + 'px'; menu.classList.add('open'); };
+    fi.addEventListener('input', findShow); fi.addEventListener('focus', findShow);
+    fi.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = menu.querySelector('a'); if (a && menu.classList.contains('open')) location.href = a.href; } if (e.key === 'Escape') { fi.value = ''; hide(true); fi.blur(); } });
+    addEventListener('keydown', (e) => { if (e.key === '/' && !/input|textarea|select/i.test((document.activeElement || {}).tagName || '') && !(document.activeElement || {}).isContentEditable) { e.preventDefault(); fi.focus(); } });
     if (hereSec) rail();
     return s;
   }
@@ -104,7 +133,8 @@
 .abdg-rail .fan{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:2px 0 6px}
 .abdg-rail .fold{all:unset;cursor:pointer;pointer-events:auto;background:#1f2737;color:#e5e9f0;font:700 11px/1 system-ui;padding:5px 7px;border-radius:6px 0 0 6px;margin-top:4px}
 .abdg-rail.folded>*{display:none}.abdg-rail.folded>.fold{display:block}
-body.abdg-railpad{padding-right:46px}`;
+body.abdg-railpad{padding-right:46px}
+body:not(.abdg-railpad) .abdg-rail:not(:hover) a.tab{width:5px;padding:0 0 0 3px;opacity:.9}body:not(.abdg-railpad) .abdg-rail:not(:hover) a.tab.on{width:10px}body:not(.abdg-railpad) .abdg-rail:not(:hover) a.tab i{visibility:hidden}body:not(.abdg-railpad) .abdg-rail{padding-left:14px}`;
   function rail() { if (document.querySelector('.abdg-rail')) return; const cur = SECTIONS.find((x) => x.id === hereSec); if (!cur) return;
     document.head.append(Object.assign(document.createElement('style'), { textContent: RCSS }));
     const r = document.createElement('nav'); r.className = 'abdg-rail'; r.setAttribute('aria-label', 'Index tabs');
@@ -122,12 +152,16 @@ body.abdg-railpad{padding-right:46px}`;
     document.body.append(r); fold(!!(() => { try { return localStorage.getItem('abdg-rail-fold'); } catch (e) { return ''; } })()); paint(); top(); setTimeout(top, 400);
     addEventListener('hashchange', paint); addEventListener('resize', top); }
   function place() {
-    const spot = SPOT[here || (location.pathname.indexOf('/qa/') >= 0 ? 'qa' : '')] || (/^(generate|sec-)/.test(here || '') ? ['header', null] : null); if (!spot) return true;
+    const spot = SPOT[here || (location.pathname.indexOf('/qa/') >= 0 ? 'qa' : '')] || (/^(generate|sec-|textures)/.test(here || '') || document.body.dataset.abdgBar ? [document.body.dataset.abdgBar || 'header', null] : null); if (!spot) return true;
     const bar = document.querySelector(spot[0]); if (!bar) return false;
     if (bar.querySelector('.abdg-suite')) return true;
     const after = spot[1] && document.querySelector(spot[1]);
     if (after && after.parentNode === bar) { after.style.display = 'none'; bar.insertBefore(build(), after.nextSibling); }   // the ABDG mark stands in for the part's own
     else bar.insertBefore(build(), bar.firstChild);
+    // never push the page's own controls off its bar: drop the one-click names, then the section names, then narrow the find box (names stay in the tips)
+    const sw = bar.querySelector('.abdg-suite'), over = () => bar.scrollWidth > bar.clientWidth + 2;
+    const fit = () => { sw.classList.remove('c1', 'c2', 'c3', 'c4'); for (const c of ['c1', 'c2', 'c3', 'c4']) { if (!over()) break; sw.classList.add(c); } };
+    fit(); setTimeout(fit, 600); setTimeout(fit, 2000); let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fit, 150); });
     return true;
   }
   // the bars are often built by script after load: try until they exist (up to 8 s)
