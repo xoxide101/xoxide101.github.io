@@ -11,7 +11,7 @@
   'use strict';
   const r2 = (v) => Math.round(v * 100) / 100, P = (x, y) => r2(x) + ' ' + r2(y);
   const rng = (s) => { s = Math.imul((s | 0) ^ 0x9e3779b9, 2654435761) >>> 0; s = (s ^ (s >>> 15)) >>> 0; return () => { s = Math.imul(s ^ (s >>> 13), 1274126177) >>> 0; s = (s ^ (s >>> 16)) >>> 0; return s / 4294967296; }; };
-  const TILT = 0.17;
+  let TILT = 0.17;   // how far above we look from (each render sets it: o.tilt, 0.02 straight on … 0.4 from above; 0.17 usual)
   // the ten base shapes: [name, aspect (height ÷ widest width), profile points [t, r], lid]
   const SHAPES = [null,
     ['flowerpot', 0.95, [[0, 0.7], [0.04, 0.72], [0.8, 0.97], [0.81, 1], [0.98, 1], [1, 0.99]]],
@@ -101,7 +101,7 @@
       opening: { rx: r2(Rw * rAt(1)), ry: r2(Rw * rAt(1) * TILT) }, foot: { rx: r2(Rw * rAt(0)), ry: r2(Rw * rAt(0) * TILT) } }; }
 
   function render(o, seed, uid) {
-    o = o || {}; uid = uid || 'pk' + seed; const R = rng(seed), G = geom(o, R, seed), { cx, R: Rw, top, base, H, rAt } = G, look = o.look === 'art' || o.look === 'sil' ? o.look : 'photo', silh = look === 'sil', art = look === 'art' || silh;
+    o = o || {}; uid = uid || 'pk' + seed; TILT = o.tilt > 0 ? Math.max(0.02, Math.min(0.4, +o.tilt)) : 0.17; const R = rng(seed), G = geom(o, R, seed), { cx, R: Rw, top, base, H, rAt } = G, look = o.look === 'art' || o.look === 'sil' ? o.look : 'photo', silh = look === 'sil', art = look === 'art' || silh;
     // every pick drawn every time, settings override (adjust again: one change = one change); details use their own streams
     const q = [R(), R(), R(), R(), R()], Rm = rng(seed * 11 + 3), Rp = rng(seed * 7 + 11), Rs = rng(seed * 13 + 5);
     const mat = o.mat > 0 ? Math.min(15, o.mat) : 1 + Math.floor(q[0] * (o.fam ? 15 : 10)), pal = PAL[mat], col = o.col && /^#[0-9a-f]{6}$/i.test(o.col) ? o.col : pal[Math.floor(q[1] * pal.length)];
@@ -120,7 +120,7 @@
     // ground shadow
     defs.push(`<filter id="${uid}sb" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="${r2(Math.max(1, Rw * 0.06))}"/></filter>`);
     const sth = Rw * 0.09, RS = G.Rs;
-    if (!silh) body.push(G.sc ? `<ellipse cx="${r2(cx + Rw * 0.08)}" cy="${r2(base + sth)}" rx="${r2(RS * 1.08)}" ry="${r2(RS * TILT * 1.3)}" fill="#000" opacity="${art ? 0.18 : 0.32}" filter="url(#${uid}sb)"/>`
+    if (!silh && o.shadow !== 0) body.push(G.sc ? `<ellipse cx="${r2(cx + Rw * 0.08)}" cy="${r2(base + sth)}" rx="${r2(RS * 1.08)}" ry="${r2(RS * TILT * 1.3)}" fill="#000" opacity="${art ? 0.18 : 0.32}" filter="url(#${uid}sb)"/>`
       : `<ellipse cx="${r2(cx + Rw * 0.08)}" cy="${r2(base + G.foot.ry * 0.4)}" rx="${r2(G.foot.rx * 1.25 + Rw * 0.1)}" ry="${r2(G.foot.ry * 1.5 + 1)}" fill="#000" opacity="${art ? 0.18 : 0.32}" filter="url(#${uid}sb)"/>`);
     // BODY + MATERIAL
     const glass = mat === 8, metal = mat === 6 || mat === 7, glossy = mat === 2 || mat === 4 || mat === 11 || mat === 13 || mat === 14 || metal || glass;
