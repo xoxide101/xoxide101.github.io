@@ -16,7 +16,11 @@ h2{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--sc
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 a.card{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #d3dae6;border-radius:8px;padding:10px 12px;color:inherit;text-decoration:none}
 a.card:hover{border-color:var(--sc);box-shadow:0 3px 12px rgba(0,0,0,.1)}a.card i{font-style:normal;font-size:22px;width:30px;text-align:center}
-a.card b{display:block}a.card small{color:#6b7280}a.card p{margin:3px 0 0;font-size:12.5px;color:#4a5265}
+a.card b{display:block}.cardw{position:relative}.cardw a.eng{position:absolute;right:8px;top:8px;font-size:12px;color:#fff;background:var(--sc);border-radius:4px;padding:2px 7px;text-decoration:none}
+.one{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#fff;border:1px solid #d3dae6;border-left:8px solid var(--sc);border-radius:8px;padding:14px 18px;margin-bottom:14px}
+.one .ic{font-size:44px}.one b{font-size:22px;display:block}.one small{color:#6b7280}.one p{margin:6px 0 0;color:#4a5265;max-width:760px}
+.one a.big{font-size:16px;font-weight:700;background:var(--sc);color:#fff;text-decoration:none;padding:10px 20px;border-radius:7px;margin-left:auto}.one a.big:hover{filter:brightness(1.1)}
+.crumbs{font-size:12.5px;margin:0 0 8px}.crumbs a{color:#1f4f9f;text-decoration:none}a.card small{color:#6b7280}a.card p{margin:3px 0 0;font-size:12.5px;color:#4a5265}
 .tool{background:#fff;border:1px solid #d3dae6;border-left:5px solid var(--sc);border-radius:8px;padding:10px 14px;margin:10px 0}
 .tool h3{margin:0 0 6px;font-size:15px}.tool p{margin:0 0 8px;color:#4a5265;font-size:13px}
 .tool button,.tool select,.tool label.btn{font:inherit;font-size:13px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:5px;padding:4px 10px;cursor:pointer}
@@ -43,7 +47,16 @@ a.card b{display:block}a.card small{color:#6b7280}a.card p{margin:3px 0 0;font-s
   if (!S) { $('hl').textContent = 'No such section'; return; }
   document.documentElement.style.setProperty('--sc', `hsl(${COL[sec]} 70% 42%)`);
   document.title = S.l + ' — ABDGCraft'; $('ttl').textContent = S.ic + ' ' + S.l; $('hic').textContent = S.ic; $('hl').textContent = S.l; $('hp').textContent = S.tip;
-  $('lists').innerHTML = S.groups.map(([g, L]) => { const rows = L.map(ABDG.itemOf).filter(Boolean).filter((x) => !/^section\.html/.test(x.href)); return rows.length ? `<h2>${esc(g)}</h2><div class="cards">${rows.map((x) => `<a class="card" href="${ABDG.root}${x.href}" title="${esc(x.tip)}"><i>${x.ic}</i><div><b>${esc(x.l)}</b><small>${esc(x.e)}</small>${x.tip ? `<p>${esc(x.tip)}</p>` : ''}</div></a>`).join('')}</div>` : ''; }).join('');
+  // a card opens the thing's own start page; ⚙ goes straight into its engine
+  const card = (x) => `<div class="cardw"><a class="card" href="${ABDG.root}${x.start}" title="${esc(x.tip)} (its own page first)"><i>${x.ic}</i><div><b>${esc(x.l)}</b><small>${esc(x.e)}</small>${x.tip ? `<p>${esc(x.tip)}</p>` : ''}</div></a>${x.start !== x.href ? `<a class="eng" href="${ABDG.root}${x.href}" title="Straight into the engine: ${esc(x.e || x.l)}">⚙ ↗</a>` : ''}</div>`;
+  // ONE thing (?s=create&i=compose): its start page: what it does, a big button into its engine, and the others beside it
+  const key = new URLSearchParams(location.search).get('i'); let one = null, oneG = null;
+  if (key) S.groups.forEach(([g, L]) => L.forEach((it) => { const x = ABDG.itemOf(it); if (x && x.key === key && !one) { one = x; oneG = [g, L]; } }));
+  if (one) { document.title = one.l + ' — ' + S.l + ' — ABDGCraft'; $('ttl').textContent = S.ic + ' ' + S.l + ' › ' + one.l; document.querySelector('.hero').style.display = 'none';
+    $('tools').insertAdjacentHTML('beforebegin', `<div class="crumbs"><a href="${ABDG.root}${S.href}">${S.ic} ${esc(S.l)}</a> › ${esc(oneG[0])} › <b>${esc(one.l)}</b></div><div class="one"><span class="ic">${one.ic}</span><div><b>${esc(one.l)}</b><small>${esc(oneG[0])} · engine: ${esc(one.e)}</small><p>${esc(one.tip || '')}</p></div><a class="big" href="${ABDG.root}${one.href}" title="Open it with every tool and setting">▶ Open ${esc(one.e || one.l)} →</a></div>`);
+    const others = oneG[1].map(ABDG.itemOf).filter((x) => x && x.key !== key);
+    $('lists').innerHTML = others.length ? `<h2>Also in ${esc(oneG[0])}</h2><div class="cards">${others.map(card).join('')}</div>` : ''; }
+  else $('lists').innerHTML = S.groups.map(([g, L]) => { const rows = L.map(ABDG.itemOf).filter(Boolean).filter((x) => !/^section\.html/.test(x.href)); return rows.length ? `<h2>${esc(g)}</h2><div class="cards">${rows.map(card).join('')}</div>` : ''; }).join('');
   // ---- a file from the computer → { name, svg (inner) + vb } or { name, img + vb }
   const readArt = (f) => new Promise((ok, no) => { const r = new FileReader();
     if (/svg/i.test(f.type) || /\.svg$/i.test(f.name)) { r.onload = () => { const t = String(r.result), m = t.match(/<svg[^>]*>/i); if (!m) return no(new Error('not an SVG'));
@@ -58,8 +71,8 @@ a.card b{display:block}a.card small{color:#6b7280}a.card p{margin:3px 0 0;font-s
     el.ondrop = (e) => { e.preventDefault(); el.classList.remove('over'); go(e.dataTransfer.files[0]); }; }
   const load = (srcs) => srcs.reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => no(new Error('could not load ' + f)); document.head.append(s); })), Promise.resolve());
   const down = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-  const T = $('tools');
-  if (sec === 'edit') {
+  const T = one ? document.createElement('div') : $('tools');
+  if (!one && sec === 'edit') {
     T.innerHTML = `<div class="tool" id="open"><h3>📂 Open a picture or SVG to edit</h3><p>Opens it in the one editor (GeoCraft with every tool: layers, compass, protractor, brushes, symmetry). When you save there, it comes back here to see big and save as SVG, PNG or JPG.</p><div class="drop" id="dz"></div><div id="out"></div></div>`;
     let edReady = null; const ed = () => edReady || (edReady = load(['abdcraft/craft-colors.js', 'abdcraft/abd-styles.js', 'abdcraft/abd-vector.js', 'shared/abdg-editor.js?v=20261226-e9']));
     dropper('dz', '.svg,image/*', async (f) => { const a = asSvgItem(await readArt(f)); $('out').textContent = 'Opening the editor…'; await ed();
@@ -67,10 +80,10 @@ a.card b{display:block}a.card small{color:#6b7280}a.card p{margin:3px 0 0;font-s
         $('out').innerHTML = `<svg viewBox="${it.vb.join(' ')}">${it.svg}</svg><button id="ov">🔍 View big</button> <button id="os">◇ Save SVG</button> <button id="op">🖼 Save PNG</button>`;
         $('ov').onclick = () => ABDG_tile.view(Object.assign({ orig: a, origLabel: 'What you opened' }, it)); $('os').onclick = () => ABDG_tile.save(it, 'svg'); $('op').onclick = () => ABDG_tile.save(it, 'png'); });
       $('out').textContent = 'Editing ' + a.name + '…'; }); }
-  if (sec === 'view') {
+  if (!one && sec === 'view') {
     T.innerHTML = `<div class="tool" id="open"><h3>🔍 Open a picture to view big</h3><p>Any SVG or picture from your computer: zoom to 3200 %, drag around, tiles side by side to check a repeat, checks / white / black behind.</p><div class="drop" id="dz"></div><div id="out"></div></div>`;
     dropper('dz', '.svg,image/*', async (f) => { const a = await readArt(f); ABDG_tile.view(Object.assign({ label: a.name, tile: false }, a.svg ? a : { svg: '', img: a.img })); $('out').textContent = '▸ ' + a.name + ' (' + a.vb[2] + ' × ' + a.vb[3] + ')'; }); }
-  if (sec === 'use') {
+  if (!one && sec === 'use') {
     T.innerHTML = `<div class="tool" id="convert"><h3>🔁 Picture to PNG / JPG / SVG</h3><p>Open an SVG or a picture and save it in another format. PNG and JPG come out 2400 px wide (SVG stays vector).</p><div class="drop" id="dz"></div><div id="out"></div></div>
       <div class="tool" id="brushes"><h3>🖌 Brushes to another app</h3><p>Open brushes from Procreate (.brushset, .brush), Photoshop (.abr, .pat), GIMP (.gbr, .gih, .vbr, .pat), Krita (.kpp, .bundle), MyPaint (.myb), Clip Studio (.sut) or a .zip of them, then save them as any of these.</p>
       <div class="drop" id="bz"></div><div class="row" style="margin-top:8px"><span id="bn">No brushes open.</span><select id="bf"></select><button id="bs" disabled>⤓ Save as</button></div></div>`;

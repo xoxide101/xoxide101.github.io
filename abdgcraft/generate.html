@@ -14,6 +14,9 @@ main{padding:10px 14px 320px;max-width:1500px}
 h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#a85a00;margin:16px 0 6px;border-bottom:1px solid #f0c890;padding-bottom:3px}
 .gen{background:#fff;border:1px solid #d3dae6;border-radius:6px;margin:0 0 10px;padding:6px 8px}
 .gen .hd{display:flex;align-items:center;gap:8px;margin-bottom:4px}.gen .hd b{font-size:14px}.gen .hd small{flex:1;color:#5b6678}
+.gen .hd a.eng{background:#ff8a00;color:#fff;border-color:#e07a00;font-weight:600}.gen .hd a.eng:hover{background:#e67c00}.gen .hd b a{color:inherit;text-decoration:none;border:0;background:none;padding:0;font-size:14px}.gen .hd b a:hover{text-decoration:underline}
+#one{display:none;background:#fff;border:1px solid #d3dae6;border-left:8px solid #ff8a00;border-radius:8px;padding:10px 14px;margin:6px 0 10px;align-items:center;gap:12px;flex-wrap:wrap}#one.on{display:flex}
+#one b{font-size:18px}#one p{margin:2px 0 0;color:#4a5265;flex-basis:100%}#one a.big{font-size:15px;font-weight:700;background:#ff8a00;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px}#one a.big:hover{background:#e67c00}#one a.back{color:#1f4f9f;font-size:13px}
 .gen .hd a{font-size:12px;color:#1f4f9f;text-decoration:none;border:1px solid #b9c3d3;border-radius:4px;padding:2px 8px;background:#f5f7fb}
 .strip{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:6px}
 .cell{background:var(--genbg,#fff);border:1px solid #e1e6ee;border-radius:4px;cursor:zoom-in;display:flex;align-items:center;justify-content:center;min-height:90px;overflow:hidden;position:relative}
@@ -35,7 +38,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
 </head>
 <body class="abdg-railpad">
 <header>
-  <h1 title="Everything that is made by generation, in one place: press 🎲 for new ones, click one to see it big and save it">⚙ Generation</h1>
+  <h1 id="h1" title="Every generator on one page: press 🎲 for new ones, click one to see it big and save it; a generator’s name opens its own page">⚡ Quick generator</h1>
   <button id="all" title="New designs in every row">🎲 All again</button>
   <label title="How many designs each row shows">Per row <select id="n"><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select></label>
   <label title="Black and white: drawn in black ink on white (pots as silhouettes), ready to print and colour in"><input type="checkbox" id="bw"> B/W</label>
@@ -43,7 +46,8 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
   <a href="#create" style="font-size:12px;color:#2a1600" title="Jump to Create: the tools where you make things yourself">✎ Create ↓</a>
 </header>
 <main>
-<h2 title="Made by the engines from a seed: every one can be made again exactly">Generate</h2>
+<div id="one"></div>
+<h2 id="genh" title="Made by the engines from a seed: every one can be made again exactly">Generate</h2>
 <div id="gens"></div>
 <h2 id="create" title="The tools where you make and edit things yourself">Create</h2>
 <div class="menus" id="menus"></div>
@@ -112,12 +116,21 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
   // ---- rows
   const items = {};   // cell id → { gen, seed, svg | img, name }
   let cellN = 0;
-  $('gens').innerHTML = GENS.map(([id, name, tip, page]) => `<div class="gen" id="g-${id}"><div class="hd"><b title="${tip}">${name}</b><small>${tip}</small><button data-again="${id}" title="New designs in this row">🎲 Again</button><a href="${page}" title="Open its own page with every setting">Open ↗</a></div><div class="strip"></div></div>`).join('');
+  // ONE generator (?g=pots): only that one, many designs, and an obvious way into its engine; otherwise the Quick generator (every one)
+  const ENG = { 'textures/index.html': 'Textures', 'abdcraft/potskins.html': 'Pot skins', 'abdcraft/bookskins.html': 'Book skins', 'abdcraft/strips.html': 'Strip composer' };
+  const ONE = (GENS.find((g) => g[0] === new URLSearchParams(location.search).get('g')) || [])[0];
+  if (ONE) { const G = GENS.find((g) => g[0] === ONE); document.title = G[1].replace(/^\S+\s/, '') + ' — Generate — ABDGCraft'; $('h1').textContent = G[1]; $('h1').title = G[2];
+    $('n').innerHTML = '<option>6</option><option selected>12</option><option>24</option><option>48</option>'; $('n').parentNode.firstChild.textContent = 'How many '; $('all').textContent = '🎲 New ones';
+    $('one').classList.add('on'); $('one').innerHTML = `<b>${G[1]}</b><a class="big" href="${G[3]}" title="Every setting for this generator">⚙ Open the engine: ${ENG[G[3]] || 'its page'} →</a><button id="more" title="More designs, added below">➕ More</button><a class="back" href="generate.html" title="Every generator on one page">⚡ Quick generator (everything)</a><p>${G[2]}. Click a design to see it big and save it; the engine has every setting.</p>`;
+    $('genh').style.display = 'none'; ['create', 'menus'].forEach((id) => { const e = $(id); if (e) e.style.display = 'none'; }); const cl = document.querySelector('header a[href="#create"]'); if (cl) cl.style.display = 'none'; }
+  const SHOW = ONE ? GENS.filter((g) => g[0] === ONE) : GENS;
+  $('gens').innerHTML = SHOW.map(([id, name, tip, page]) => `<div class="gen" id="g-${id}"><div class="hd"><b title="${tip}">${ONE ? name : `<a href="generate.html?g=${id}" title="Only this generator: many designs, then its engine">${name} ▸</a>`}</b><small>${tip}</small><button data-again="${id}" title="New designs">🎲 Again</button>${ONE ? '' : `<a href="generate.html?g=${id}" title="Only this generator, many designs">Only this</a>`}<a class="eng" href="${page}" title="Every setting: the ${ENG[page] || 'engine'}">⚙ Engine ↗</a></div><div class="strip"></div></div>`).join('');
   $('menus').innerHTML = CREATE.map(([name, list], i) => `<div class="mm" data-m="${i}"><button title="${list.map((x) => x[2]).join(', ')}">${name} ▾</button><div class="drop">${list.map(([href, ic, l, t]) => `<a href="${href}" title="${t}"><i>${ic}</i><span>${l}<small>${t}</small></span></a>`).join('')}</div></div>`).join('');
   document.addEventListener('click', (e) => { const m = e.target.closest('.mm'); document.querySelectorAll('.mm.open').forEach((x) => { if (x !== m) x.classList.remove('open'); }); if (m && e.target.closest('.mm > button')) m.classList.toggle('open'); });
-  async function fill(id) { const G = GENS.find((g) => g[0] === id), el = document.querySelector(`#g-${id} .strip`), n = +$('n').value; el.style.setProperty('--n', n);
-    el.innerHTML = Array.from({ length: n }, () => `<div class="cell${G[4] ? ' wide' : ''}" id="c${++cellN}"><span class="wait">making…</span></div>`).join('');
-    for (const cell of el.children) { const sd = rnd(); try { const r = await G[5](sd); const it = typeof r === 'string' ? { svg: r } : r; Object.assign(it, { gen: id, seed: sd }); items[cell.id] = it;
+  async function fill(id, add) { const G = GENS.find((g) => g[0] === id), el = document.querySelector(`#g-${id} .strip`), n = +$('n').value; el.style.setProperty('--n', ONE ? (G[4] ? 2 : n >= 24 ? 6 : 4) : n);
+    const html = Array.from({ length: n }, () => `<div class="cell${G[4] ? ' wide' : ''}" id="c${++cellN}"><span class="wait">making…</span></div>`).join('');
+    const from = add ? el.children.length : 0; if (add) el.insertAdjacentHTML('beforeend', html); else el.innerHTML = html;
+    for (const cell of [...el.children].slice(from)) { const sd = rnd(); try { const r = await G[5](sd); const it = typeof r === 'string' ? { svg: r } : r; Object.assign(it, { gen: id, seed: sd }); items[cell.id] = it;
         cell.innerHTML = it.img ? `<img src="${it.img}" alt="">` : it.svg; cell.title = `${G[1].replace(/^\S+\s/, '')} · seed ${sd}${it.name ? ' · ' + it.name : ''} (click to see it big)`; }
       catch (e) { cell.innerHTML = `<span class="wait" title="${String(e.message).replace(/"/g, '')}">could not make this one</span>`; } } }
   const seen = new Set(), io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const id = e.target.id.slice(2); if (!seen.has(id)) { seen.add(id); fill(id); } } }), { rootMargin: '300px' });
@@ -144,7 +157,8 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
     const im = new Image(); im.onload = () => { const vb = (it.svg || '').match(/viewBox="[\d.\-]+ [\d.\-]+ ([\d.]+) ([\d.]+)"/), w = vb ? +vb[1] : im.naturalWidth, h = vb ? +vb[2] : im.naturalHeight, k = Math.max(2, 1600 / Math.max(w, h));
       const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext('2d'); if (it.img && b !== 'none') { g.fillStyle = b; g.fillRect(0, 0, c.width, c.height); } g.drawImage(im, 0, 0, c.width, c.height); down(c.toDataURL('image/png'), fileName(it, 'png')); };
     im.src = src; };
-  $('st').textContent = `${GENS.length} generators · ${CREATE.reduce((n, m) => n + m[1].length, 0)} tools under Create`;
+  if (ONE) $('more').onclick = () => fill(ONE, true);
+  $('st').textContent = ONE ? `${GENS.find((g) => g[0] === ONE)[1]} · its engine: ${ENG[GENS.find((g) => g[0] === ONE)[3]] || ''}` : `${GENS.length} generators · ${CREATE.reduce((n, m) => n + m[1].length, 0)} tools under Create`;
 })();
 </script>
 </body>
