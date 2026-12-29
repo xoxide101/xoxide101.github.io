@@ -35,7 +35,8 @@
       ['Make parts', [{ p: 'compose', ic: '🧬', l: 'Layered parts', e: 'Compose', tip: 'Clip art × geometry in layers: shaped Spirograph, stamps along lines, fractals, booleans, text' }, { p: 'geocraft', ic: '📐', l: 'Drawn and measured parts', e: 'Drafting (GeoCraft)', tip: 'Compass, protractor, spirograph gears, curves from formulas, brushes, symmetry' },
         { p: 'artgen', ic: '🧩', l: 'Ready-made parts', e: 'Components', tip: 'Every section as parts: decorations, plants, office, geometry & maths; keep, sheets, packs' }, { href: 'textures/index.html', ic: '🧱', l: 'Materials and textures', e: 'Textures', tip: 'Build four-layer textures from layers, shaders and your own pictures; seamless tiles, 3D wrap, material maps' },
       ]],
-      ['Fonts and lettering', [{ p: 'fonts', ic: '🔤', l: 'Make and edit fonts', e: 'FontCraft' }, { p: 'vault', ic: '🗄', l: 'Every font (find, preview, specimen sheets)', e: 'Font Vault' }, { p: 'wordfx', ic: '✨', l: 'Text effects and lettering', e: 'CraftFX' }]],
+      ['Fonts', [{ p: 'fonts', ic: '🔤', l: 'Make and edit fonts', e: 'FontCraft' }, { p: 'vault', ic: '🗄', l: 'Every font (find, preview, specimen sheets)', e: 'Font Vault' }]],
+      ['Font FX / CraftFX', [{ p: 'wordfx', ic: '✨', l: 'Text effects and lettering', e: 'CraftFX' }]],
       ['Put parts together', [{ p: 'abdcraft', ic: '🖼', l: 'Borders and frames', e: 'Borders (ABDCraft)', tip: 'A composition: segments, corners, centre pieces and decorations on a page' }]]] },
     { id: 'edit', l: 'Edit', ic: '🖌', href: SEC('edit'), tip: 'Edit: change something that already exists, in the one editor (layers, drafting tools, brushes)', groups: [
       ['Edit directly', [{ href: SEC('edit') + '#open', ic: '📂', l: 'Open a picture or SVG to edit', e: 'the one editor', tip: 'Open any SVG or picture from your computer in the full editor; save it back out' }, { href: 'abdcraft/artdb.html', ic: '📦', l: 'Edit something in the Library', e: 'Library › ✎ Edit', tip: 'Pick any piece, then ✎ Edit: full editor, or try a brush on it' }, { p: 'geocraft', ic: '📐', l: 'Full editor on its own', e: 'GeoCraft', tip: 'Every tool: layers, compass, protractor, brushes, symmetry' }]],
@@ -58,13 +59,14 @@
   const QUICK = [{ p: 'library', s: 'view', l: 'Library', ic: '📦' }, { p: 'abdcraft', s: 'create', l: 'Borders', ic: '🖼' }, { p: 'compose', s: 'create', l: 'Compose', ic: '🧬' }, { p: 'geocraft', s: 'edit', l: 'Editor', ic: '📐', t: 'The full editor (GeoCraft): every drawing and drafting tool' },
     { href: 'textures/index.html', here: 'textures', s: 'create', l: 'Textures', ic: '🧱', e: 'Textures' }, { p: 'fonts', s: 'create', l: 'Fonts', ic: '🔤' }, { p: 'vault', s: 'view', l: 'Font Vault', ic: '🗄' }, { p: 'wordfx', s: 'create', l: 'CraftFX', ic: '✨' }];
   const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  SECTIONS.forEach((S) => S.groups.forEach(([, L]) => L.forEach((it) => { it._sec = S.id; it._key = it.g || slug(it.l); })));
+  SECTIONS.forEach((S) => S.groups.forEach(([g, L]) => L.forEach((it) => { it._sec = S.id; it._grp = g; it._key = it.g || slug(it.l); })));
+  const groupHref = (sid, g) => sid === 'generate' ? 'generate.html?grp=' + slug(g) : 'section.html?s=' + sid + '&grp=' + slug(g);
   const secOf = (h) => { if (!h) return null; if (h === 'generate') return 'generate'; if (/^sec-/.test(h)) return h.slice(4); const order = ['generate', 'create', 'view', 'edit', 'use'];
     for (const id of order) { const S = SECTIONS.find((x) => x.id === id); if (S.groups.some((g) => g[1].some((it) => it.p === h || (h === 'strips' && it.href === 'abdcraft/strips.html') || (h === 'textures' && it.href === 'textures/index.html')))) return id; } return null; };
   const hereSec = secOf(here);
   const itemOf = (it) => { const P = it.p ? PARTS.find((x) => x.id === it.p) : null; if (it.p && !P) return null; const href = it.href || (P.href || P.id + '/index.html');
-    const start = it.direct || it._sec === 'view' || /^section\.html/.test(href) || !it._sec ? href : it.g ? 'generate.html?g=' + it.g : SEC(it._sec) + '&i=' + it._key;
-    return { href, start, key: it._key, sec: it._sec, g: it.g, l: it.l || P.l, e: it.e || (P && P.l), tip: it.tip || (P && P.tip) || '', ic: it.ic || '•', on: !!(it.p && it.p === here) }; };
+    const start = it.g && !it.direct ? 'generate.html?g=' + it.g : href;
+    return { href, start, key: it._key, sec: it._sec, grp: it._grp, g: it.g, l: it.l || P.l, e: it.e || (P && P.l), tip: it.tip || (P && P.tip) || '', ic: it.ic || '•', on: !!(it.p && it.p === here) }; };
   const MCSS = `.abdg-sec{position:relative;display:inline-flex;align-items:center}.abdg-sec>a.abdg-part{padding-right:4px}
 .abdg-sec>button.abdg-dd{all:unset;cursor:pointer;color:#fff;padding:5px 6px 5px 2px;border-radius:0 6px 6px 0;font-size:10px;opacity:.85}.abdg-sec>button.abdg-dd:hover{background:rgba(250,204,21,.18)}
 .abdg-sec.on>button.abdg-dd{color:#1d2330;background:#facc15}.abdg-sec.on>a.abdg-part{border-radius:6px 0 0 6px}.abdg-sec small.abdg-here{font-weight:600;opacity:.8;margin-left:4px}
@@ -82,14 +84,14 @@
   // plus ⚡ Quick generator in Generate, or the section's page elsewhere. Hub and start pages have their own way back, so nothing is added there.
   function backs() { if (!here || /^(generate|sec-)/.test(here)) return '';
     const path = location.pathname.replace(/\/index\.html$/, '/'), mine = [];
-    SECTIONS.forEach((S) => S.groups.forEach(([g, L]) => L.forEach((it) => { const x = itemOf(it); if (!x || x.start === x.href) return; const u = new URL(root + x.href, location.href).pathname.replace(/\/index\.html$/, '/'); if (u === path) mine.push(Object.assign({ gname: g, S }, x)); })));
-    if (hereSec === 'view') mine.length = 0; // View opens things directly: no start page to go back to, only the View page
-    let ref = null; try { const r = document.referrer && new URL(document.referrer); if (r && r.origin === location.origin && /\/(generate|section)\.html$/.test(r.pathname) && (r.search.includes('g=') || r.search.includes('i='))) ref = r; } catch (e) { /* */ }
-    const fromRef = ref && mine.find((x) => new URL(root + x.start, location.href).search === ref.search), pick = fromRef || mine.find((x) => x.sec === hereSec) || mine[0];
+    SECTIONS.forEach((S) => S.groups.forEach(([g, L]) => L.forEach((it) => { const x = itemOf(it); if (!x || it.direct || /^(section|generate)\.html/.test(x.href)) return; const u = new URL(root + x.href, location.href).pathname.replace(/\/index\.html$/, '/'); if (u === path) mine.push(Object.assign({ gname: g, S }, x)); })));
+    let ref = null; try { const r = document.referrer && new URL(document.referrer); if (r && r.origin === location.origin && /\/generate\.html$/.test(r.pathname) && /[?&]g=/.test(r.search)) ref = r; } catch (e) { /* */ }
+    const fromRef = ref && mine.find((x) => x.start !== x.href && new URL(root + x.start, location.href).search === ref.search), pick = fromRef || mine.find((x) => x.sec === hereSec) || mine[0];
     const BCSS = '.abdg-back{font:700 11.5px/1 system-ui;color:#1d2330;background:#e5e9f0;border-radius:6px;padding:5px 8px;text-decoration:none;margin-right:3px;white-space:nowrap}.abdg-back:hover{background:#facc15}.abdg-suite.c2 .abdg-back .bl{display:none}';
     if (!document.getElementById('abdg-back-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'abdg-back-css', textContent: BCSS }));
     let h = '';
-    if (pick) h += `<a class="abdg-back" href="${ref && fromRef ? ref.href : root + pick.start}" title="Back to ${pick.l.replace(/"/g, '&quot;')}: its own page (${pick.S.l} › ${pick.gname})">◀<span class="bl"> ${pick.l}</span></a>`;
+    if (pick && pick.start !== pick.href) h += `<a class="abdg-back" href="${ref && fromRef ? ref.href : root + pick.start}" title="Back to ${pick.l.replace(/"/g, '&quot;')}: its own page (${pick.S.l} › ${pick.gname})">◀<span class="bl"> ${pick.l}</span></a>`;
+    else if (pick) h += `<a class="abdg-back" href="${root}${groupHref(pick.S.id, pick.gname)}" title="Back to ${pick.gname.replace(/"/g, '&quot;')}: everything in that group (${pick.S.l})">◀<span class="bl"> ${pick.gname}</span></a>`;
     const sec = (pick && pick.S) || SECTIONS.find((x) => x.id === hereSec);
     if (sec) h += sec.id === 'generate' ? `<a class="abdg-back" href="${root}generate.html" title="Back to the Quick generator: every generator on one page">⚡<span class="bl"> Quick generator</span></a>` : `<a class="abdg-back" href="${root}${sec.href}" title="Back to ${sec.l}: everything in it">${sec.ic}<span class="bl"> ${sec.l} page</span></a>`;
     return h; }
@@ -150,6 +152,8 @@
 .abdg-rail a.tab:hover{width:230px}.abdg-rail a.sec{height:34px;font-size:13px;width:28px}.abdg-rail a.sec:hover{width:180px}
 .abdg-rail a.sec.on{width:40px;box-shadow:-3px 2px 6px #0005, inset 0 1px 0 #fff5}.abdg-rail a.sub{--l:var(--sl);color:#1d2330;text-shadow:none;font-weight:600;margin-right:0;width:18px;height:24px}
 .abdg-rail a.sub.on{width:32px;--sl:58%;color:#fff;text-shadow:0 1px 1px #0006;font-weight:800;box-shadow:-3px 2px 6px #0005, inset 3px 0 0 #1d2330}.abdg-rail a.sub:hover{width:230px}
+.abdg-rail a.grp{--l:var(--sl);height:29px;width:24px;font-size:12.5px;color:#1d2330;text-shadow:none;margin-top:2px}.abdg-rail a.grp:hover{width:230px}
+.abdg-rail a.grp.on{width:36px;--sl:52%;color:#fff;text-shadow:0 1px 1px #0006;box-shadow:-3px 2px 6px #0005, inset 3px 0 0 #1d2330}.abdg-rail .items{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:1px 0 3px}
 .abdg-rail .fan{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:2px 0 6px}
 .abdg-rail .fold{all:unset;cursor:pointer;pointer-events:auto;background:#1f2737;color:#e5e9f0;font:700 11px/1 system-ui;padding:5px 7px;border-radius:6px 0 0 6px;margin-top:4px}
 .abdg-rail.folded>*{display:none}.abdg-rail.folded>.fold{display:block}
@@ -161,10 +165,16 @@ body:not(.abdg-railpad) .abdg-rail:not(:hover) a.tab{width:5px;padding:0 0 0 3px
     const isOn = (h) => { const u = new URL(root + h, location.href); return u.pathname === location.pathname && (u.search || '') === (location.search || '') && (u.hash || '') === (location.hash || ''); };
     const paint = () => r.querySelectorAll('a.sub').forEach((a) => a.classList.toggle('on', isOn(a.dataset.h)));
     const q = (t) => String(t).replace(/"/g, '&quot;');
+    // the open group: named in the address (?grp=), else the group of this generator (?g=), else the group holding this page
+    const P = new URLSearchParams(location.search); let openG = null;
+    cur.groups.forEach(([g, L]) => { if (openG) return; if (P.get('grp') === slug(g)) openG = g; else if (P.get('g') && L.some((it) => it.g === P.get('g'))) openG = g; });
+    if (!openG && !/\/(section|generate)\.html$/.test(location.pathname)) cur.groups.forEach(([g, L]) => { if (!openG && L.some((it) => { const x = itemOf(it); return x && !it.direct && new URL(root + x.href, location.href).pathname === location.pathname; })) openG = g; });
     r.innerHTML = SECTIONS.map((S) => { const on = S.id === cur.id, h = COL[S.id];
       let html = `<a class="tab sec${on ? ' on' : ''}" style="--h:${h}" href="${root}${S.href}" title="${q(S.tip)}"><i>${S.ic}</i>${S.l}</a>`;
-      if (on) { let k = 0; html += '<div class="fan">' + S.groups.map(([g, L]) => L.map(itemOf).filter(Boolean).map((x) => { const sl = [80, 70, 86, 74][k++ % 4];
-          return `<a class="tab sub" style="--h:${h};--sl:${sl}%" href="${root}${x.start}" data-h="${x.start}" title="${q(g + ' › ' + x.l + (x.e ? ' (' + x.e + ')' : '') + (x.tip ? ': ' + x.tip : ''))}"><i>${x.ic}</i>${x.l}</a>`; }).join('')).join('') + '</div>'; }
+      if (on) { let k = 0; html += '<div class="fan">' + S.groups.map(([g, L], gi) => { const rows = L.map(itemOf).filter(Boolean); if (!rows.length) return ''; const gh = groupHref(S.id, g), open = g === openG;
+          return `<a class="tab grp${isOn(gh) ? ' on' : ''}" style="--h:${h};--sl:${[66, 60][gi % 2]}%" href="${root}${gh}" title="${q(g + ': everything in this group (' + rows.map((x) => x.l).join(', ') + ')')}"><i>${open ? '▾' : '▸'}</i>${g}</a>`
+            + (open ? '<div class="items">' + rows.map((x) => { const sl = [84, 76, 88, 80][k++ % 4];
+              return `<a class="tab sub" style="--h:${h};--sl:${sl}%" href="${root}${x.start}" data-h="${x.start}" title="${q(g + ' › ' + x.l + (x.e ? ' (' + x.e + ')' : '') + (x.tip ? ': ' + x.tip : ''))}"><i>${x.ic}</i>${x.l}</a>`; }).join('') + '</div>' : ''); }).join('') + '</div>'; }
       return html; }).join('') + `<button class="fold" type="button" title="Fold the index tabs away (click again to bring them back)">›</button>`;
     const top = () => { const b = document.querySelector('.abdg-suite'), bar = b && (b.parentElement.closest('header,nav,#titlebar,#gc-menubar,.atb') || b.parentElement); const y = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 44; r.style.top = (y + 8) + 'px'; };
     const fold = (on) => { r.classList.toggle('folded', on); r.querySelector('.fold').textContent = on ? '‹ tabs' : '›'; try { localStorage.setItem('abdg-rail-fold', on ? '1' : ''); } catch (e) { /* */ } };
@@ -187,5 +197,5 @@ body:not(.abdg-railpad) .abdg-rail:not(:hover) a.tab{width:5px;padding:0 0 0 3px
   // the bars are often built by script after load: try until they exist (up to 8 s)
   let n = 0; const tryIt = () => { if (!place() && n++ < 80) setTimeout(tryIt, 100); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryIt); else tryIt();
-  window.ABDG = { root, part: here, parts: PARTS.map((p) => p.id), sections: SECTIONS, section: hereSec, itemOf };
+  window.ABDG = { groupHref, slug, root, part: here, parts: PARTS.map((p) => p.id), sections: SECTIONS, section: hereSec, itemOf };
 })();

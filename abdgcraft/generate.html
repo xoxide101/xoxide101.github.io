@@ -68,7 +68,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
 <script src="abdcraft/abd-shapes-town.js?v=20261227-t4"></script>
 <script src="abdcraft/abd-shapes-collect.js?v=20261228-c4"></script>
 <script src="shared/abdg-tile.js?v=20261228-t4"></script>
-<script src="shared/abdg-suite.js?v=20261228n"></script>
+<script src="shared/abdg-suite.js?v=20261228o"></script>
 <script>
 (() => {
   'use strict';
@@ -123,7 +123,12 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
     $('n').innerHTML = '<option>6</option><option selected>12</option><option>24</option><option>48</option>'; $('n').parentNode.firstChild.textContent = 'How many '; $('all').textContent = '🎲 New ones';
     $('one').classList.add('on'); $('one').innerHTML = `<b>${G[1]}</b><a class="big" href="${G[3]}" title="Every setting for this generator">⚙ Open the engine: ${ENG[G[3]] || 'its page'} →</a><button id="more" title="More designs, added below">➕ More</button><a class="back" href="generate.html" title="Every generator on one page">⚡ Quick generator (everything)</a><p>${G[2]}. Click a design to see it big and save it; the engine has every setting.</p>`;
     $('genh').style.display = 'none'; ['create', 'menus'].forEach((id) => { const e = $(id); if (e) e.style.display = 'none'; }); const cl = document.querySelector('header a[href="#create"]'); if (cl) cl.style.display = 'none'; }
-  const SHOW = ONE ? GENS.filter((g) => g[0] === ONE) : GENS;
+  // ONE GROUP (?grp=things): only the generators in that group of the Generate tabs
+  const GRP = !ONE && window.ABDG && (ABDG.sections.find((x) => x.id === 'generate').groups.find(([g]) => ABDG.slug(g) === new URLSearchParams(location.search).get('grp')));
+  const inGrp = GRP ? GRP[1].map((it) => it.g).filter(Boolean) : null;
+  if (GRP && inGrp.length) { document.title = GRP[0] + ' — Generate — ABDGCraft'; $('h1').textContent = '⚙ ' + GRP[0]; $('genh').textContent = GRP[0] + ': ' + inGrp.length + ' generators';
+    $('one').classList.add('on'); $('one').innerHTML = `<b>⚙ ${GRP[0]}</b><a class="back" href="generate.html" title="Every generator on one page">⚡ Quick generator (everything)</a><p>Only this group. A generator’s name shows just that one; the orange ⚙ Engine opens every setting.</p>`; }
+  const SHOW = ONE ? GENS.filter((g) => g[0] === ONE) : inGrp && inGrp.length ? GENS.filter((g) => inGrp.includes(g[0])) : GENS;
   $('gens').innerHTML = SHOW.map(([id, name, tip, page]) => `<div class="gen" id="g-${id}"><div class="hd"><b title="${tip}">${ONE ? name : `<a href="generate.html?g=${id}" title="Only this generator: many designs, then its engine">${name} ▸</a>`}</b><small>${tip}</small><button data-again="${id}" title="New designs">🎲 Again</button>${ONE ? '' : `<a href="generate.html?g=${id}" title="Only this generator, many designs">Only this</a>`}<a class="eng" href="${page}" title="Every setting: the ${ENG[page] || 'engine'}">⚙ Engine ↗</a></div><div class="strip"></div></div>`).join('');
   $('menus').innerHTML = CREATE.map(([name, list], i) => `<div class="mm" data-m="${i}"><button title="${list.map((x) => x[2]).join(', ')}">${name} ▾</button><div class="drop">${list.map(([href, ic, l, t]) => `<a href="${href}" title="${t}"><i>${ic}</i><span>${l}<small>${t}</small></span></a>`).join('')}</div></div>`).join('');
   document.addEventListener('click', (e) => { const m = e.target.closest('.mm'); document.querySelectorAll('.mm.open').forEach((x) => { if (x !== m) x.classList.remove('open'); }); if (m && e.target.closest('.mm > button')) m.classList.toggle('open'); });

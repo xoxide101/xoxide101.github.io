@@ -37,7 +37,7 @@ a.card b{display:block}.cardw{position:relative}.cardw a.eng{position:absolute;r
   <div id="lists"></div>
 </main>
 <script src="shared/abdg-tile.js?v=20261228-t4"></script>
-<script src="shared/abdg-suite.js?v=20261228n"></script>
+<script src="shared/abdg-suite.js?v=20261228o"></script>
 <script>
 (() => {
   'use strict';
@@ -56,7 +56,13 @@ a.card b{display:block}.cardw{position:relative}.cardw a.eng{position:absolute;r
     $('tools').insertAdjacentHTML('beforebegin', `<div class="crumbs"><a href="${ABDG.root}${S.href}">${S.ic} ${esc(S.l)}</a> › ${esc(oneG[0])} › <b>${esc(one.l)}</b></div><div class="one"><span class="ic">${one.ic}</span><div><b>${esc(one.l)}</b><small>${esc(oneG[0])} · engine: ${esc(one.e)}</small><p>${esc(one.tip || '')}</p></div><a class="big" href="${ABDG.root}${one.href}" title="Open it with every tool and setting">▶ Open ${esc(one.e || one.l)} →</a></div>`);
     const others = oneG[1].map(ABDG.itemOf).filter((x) => x && x.key !== key);
     $('lists').innerHTML = others.length ? `<h2>Also in ${esc(oneG[0])}</h2><div class="cards">${others.map(card).join('')}</div>` : ''; }
-  else $('lists').innerHTML = S.groups.map(([g, L]) => { const rows = L.map(ABDG.itemOf).filter(Boolean).filter((x) => !/^section\.html/.test(x.href)); return rows.length ? `<h2>${esc(g)}</h2><div class="cards">${rows.map(card).join('')}</div>` : ''; }).join('');
+  // ONE GROUP (?grp=fonts): only that group's tiles; click a tile to open it
+  const grp = new URLSearchParams(location.search).get('grp'), G = grp && S.groups.find(([g]) => ABDG.slug(g) === grp);
+  if (!one && G) { document.title = G[0] + ' — ' + S.l + ' — ABDGCraft'; $('ttl').textContent = S.ic + ' ' + S.l + ' › ' + G[0]; document.querySelector('.hero').style.display = 'none';
+    $('tools').insertAdjacentHTML('beforebegin', `<div class="crumbs"><a href="${ABDG.root}${S.href}">${S.ic} ${esc(S.l)}</a> › <b>${esc(G[0])}</b> · <span style="color:#6b7280">click a tile to open it</span></div>`);
+    $('lists').innerHTML = `<h2>${esc(G[0])}</h2><div class="cards">${G[1].map(ABDG.itemOf).filter(Boolean).map(card).join('')}</div>`
+      + `<h2 style="font-size:13px;color:#6b7280">Other groups in ${esc(S.l)}</h2><div class="cards">${S.groups.filter((x) => x !== G).map(([g, L]) => `<a class="card" href="${ABDG.root}${ABDG.groupHref(S.id, g)}"><i>▸</i><div><b>${esc(g)}</b><small>${L.map(ABDG.itemOf).filter(Boolean).map((x) => esc(x.l)).join(' · ')}</small></div></a>`).join('')}</div>`; }
+  else if (!one) $('lists').innerHTML = S.groups.map(([g, L]) => { const rows = L.map(ABDG.itemOf).filter(Boolean).filter((x) => !/^section\.html/.test(x.href)); return rows.length ? `<h2><a href="${ABDG.root}${ABDG.groupHref(S.id, g)}" style="color:inherit;text-decoration:none" title="Only this group">${esc(g)} ▸</a></h2><div class="cards">${rows.map(card).join('')}</div>` : ''; }).join('');
   // ---- a file from the computer → { name, svg (inner) + vb } or { name, img + vb }
   const readArt = (f) => new Promise((ok, no) => { const r = new FileReader();
     if (/svg/i.test(f.type) || /\.svg$/i.test(f.name)) { r.onload = () => { const t = String(r.result), m = t.match(/<svg[^>]*>/i); if (!m) return no(new Error('not an SVG'));
@@ -71,7 +77,7 @@ a.card b{display:block}.cardw{position:relative}.cardw a.eng{position:absolute;r
     el.ondrop = (e) => { e.preventDefault(); el.classList.remove('over'); go(e.dataTransfer.files[0]); }; }
   const load = (srcs) => srcs.reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => no(new Error('could not load ' + f)); document.head.append(s); })), Promise.resolve());
   const down = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-  const T = one ? document.createElement('div') : $('tools');
+  const T = one || G ? document.createElement('div') : $('tools');
   if (!one && sec === 'edit') {
     T.innerHTML = `<div class="tool" id="open"><h3>📂 Open a picture or SVG to edit</h3><p>Opens it in the one editor (GeoCraft with every tool: layers, compass, protractor, brushes, symmetry). When you save there, it comes back here to see big and save as SVG, PNG or JPG.</p><div class="drop" id="dz"></div><div id="out"></div></div>`;
     let edReady = null; const ed = () => edReady || (edReady = load(['abdcraft/craft-colors.js', 'abdcraft/abd-styles.js', 'abdcraft/abd-vector.js', 'shared/abdg-editor.js?v=20261226-e9']));
