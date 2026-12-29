@@ -191,8 +191,8 @@ body:not(.abdg-railpad) .abdg-rail:not(:hover) a.tab{width:5px;padding:0 0 0 3px
     if (after && after.parentNode === bar) { after.style.display = 'none'; bar.insertBefore(build(), after.nextSibling); }   // the ABDG mark stands in for the part's own
     else bar.insertBefore(build(), bar.firstChild);
     // never push the page's own controls off its bar: drop the one-click names, then the section names, then narrow the find box (names stay in the tips)
-    const sw = bar.querySelector('.abdg-suite'), over = () => bar.scrollWidth > bar.clientWidth + 2;
-    const fit = () => { sw.classList.remove('c1', 'c2', 'c3', 'c4'); for (const c of ['c1', 'c2', 'c3', 'c4']) { if (!over()) break; sw.classList.add(c); } };
+    const sw = bar.querySelector('.abdg-suite'), over = () => bar.scrollWidth > bar.clientWidth + 2 || bar.getBoundingClientRect().width > document.documentElement.clientWidth + 2;   // overflowing its bar, or stretching the bar (and the page) wider than the window
+    const fit = () => { sw.classList.remove('c1', 'c2', 'c3', 'c4'); for (const c of ['c1', 'c2', 'c3', 'c4']) { if (!over()) break; sw.classList.add(c); } if (scrollX && document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2) scrollTo(0, scrollY); };
     fit(); setTimeout(fit, 600); setTimeout(fit, 2000); let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fit, 150); });
     return true;
   }

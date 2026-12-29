@@ -19,8 +19,8 @@
   const zc = (id, label, tip) => `<label class="bt-z" title="${esc(tip)} (0 = as the brush; left less, right more)"><span>${label}</span><input type="range" data-p="${id}" min="-100" max="100" value="0"><output>0</output></label>`;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const CSS = `.bt{font:12px system-ui,sans-serif}.bt .bt-prev{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-bottom:6px}.bt .bt-prev svg{width:100%;height:auto;background:#fffdf8;border:1px solid #e3dccf;border-radius:6px;display:block}
-.bt .bt-rows{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center}.bt .bt-rows>span{color:#7a6f60;white-space:nowrap}.bt select{max-width:100%}.bt h4{margin:8px 0 3px;font-size:12px}
-.bt .bt-z{display:grid;grid-template-columns:78px 1fr 30px;align-items:center;gap:4px}.bt .bt-z span{color:#7a6f60}.bt .bt-z output{font-variant-numeric:tabular-nums;text-align:right;color:#7a6f60}
+.bt .bt-rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;align-items:center}.bt .bt-rows>span{color:#7a6f60;white-space:nowrap}.bt select{max-width:100%;width:100%;min-width:0}.bt .bt-z input{min-width:0;width:100%}.bt h4{margin:8px 0 3px;font-size:12px}
+.bt .bt-z{display:grid;grid-template-columns:78px minmax(0,1fr) 30px;align-items:center;gap:4px}.bt .bt-z span{color:#7a6f60}.bt .bt-z output{font-variant-numeric:tabular-nums;text-align:right;color:#7a6f60}
 .bt .bt-pal{display:flex;gap:3px;align-items:center}.bt .bt-pal input[type=color]{width:26px;height:22px;padding:0;border:1px solid #ccc}.bt .bt-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}`;
   function css() { if (!document.getElementById('bt-css')) { const st = document.createElement('style'); st.id = 'bt-css'; st.textContent = CSS; document.head.append(st); } }
 
