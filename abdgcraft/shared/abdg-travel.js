@@ -27,7 +27,11 @@
   const T = (text, o) => ({ type: 'text', text, font: 'Cinzel', bold: true, ...o });
   const S = (shape, o) => ({ type: 'shape', shape, w: 0, ...o });
   const F = (look, o) => ({ type: 'finish', look, ...o });
-  const ids = (L) => L.map((x, i) => ({ id: x.id || 'L' + i, ...x }));
+  // No background by default: the paper under a piece (paper, aged, kraft, canvas finishes; a canvas shape) and the grain or dots over all of it
+  // stay in the recipe but switched off (ground: true), so a piece is a see-through template; { ground: true } keeps them on
+  const GROUND = ['paper', 'aged', 'kraft', 'canvas', 'grain', 'dots'];
+  const isGround = (L) => (L.type === 'finish' && GROUND.includes(L.look || 'paper') && !L.base) || (L.type === 'shape' && L.shape === 'canvas');
+  const ids = (L, o) => L.map((x, i) => { const y = { id: x.id || 'L' + i, ...x }; if (!(o && o.ground) && isGround(y)) { y.on = false; y.ground = true; } return y; });
 
   const MAKE = {
     postage(k, s) { const [ink, paper, acc, lt] = k.P, asp = k.pick([120, 125, 82, 100]), wide = asp < 100, val = k.pick(['5', '10', '25', '45', '60', '1½', '2', '75']);
@@ -136,13 +140,13 @@
         art(pics[i], k.num(1, 9), { size: 30, cx: x, cy: y - 3 }), T(val, { fsize: 7, cx: x - 21, cy: y - 26, col: lt }), T(k.land.toUpperCase(), { fsize: 4.2, cx: x, cy: y + 26, col: lt }), F('letterpress', { base: 'I' + i, amt: 40 })); });
       return L; }
   });
-  function make(kind, seed = 1) { const k = kit(seed + (Object.keys(KINDS).indexOf(kind) + 1) * 1000), f = MAKE[kind] || MAKE.postage;
-    return { v: 1, name: `${KINDS[kind] || 'Travel'}: ${k.place}`, layers: ids(f(k, seed)) }; }
-  function mix(seed = 1, n = 12, kinds) { const K2 = kinds && kinds.length ? kinds : Object.keys(KINDS), out = []; for (let i = 0; i < n; i++) out.push(make(K2[(seed + i) % K2.length], seed * 37 + i)); return out; }
+  function make(kind, seed = 1, o) { const k = kit(seed + (Object.keys(KINDS).indexOf(kind) + 1) * 1000), f = MAKE[kind] || MAKE.postage;
+    return { v: 1, name: `${KINDS[kind] || 'Travel'}: ${k.place}`, layers: ids(f(k, seed), o) }; }
+  function mix(seed = 1, n = 12, kinds, o) { const K2 = kinds && kinds.length ? kinds : Object.keys(KINDS), out = []; for (let i = 0; i < n; i++) out.push(make(K2[(seed + i) % K2.length], seed * 37 + i, o)); return out; }
   const SET = ['postage', 'postmark', 'tag', 'sticker', 'ticket', 'postcard', 'hotel', 'seal'];
-  function set(seed = 1, kinds) {   // one matching set: the same place, country, codes, dates and palette on every piece (a themed bundle for one listing)
+  function set(seed = 1, kinds, o) {   // one matching set: the same place, country, codes, dates and palette on every piece (a themed bundle for one listing)
     const base = kit(seed * 131 + 17), L = kinds && kinds.length ? kinds : SET;
     return L.map((kind, i) => { const k = kit(seed * 131 + 17 + (i + 1) * 7); ['place', 'land', 'code', 'code2', 'date', 'sdate', 'P', 'title'].forEach((f) => { k[f] = base[f]; }); k.inSet = true;
-      return { v: 1, name: `${base.place} set: ${KINDS[kind]}`, layers: ids((MAKE[kind] || MAKE.postage)(k, seed)) }; }); }
-  window.ABDG_travel = { kinds: KINDS, make, mix, set, setKinds: SET };
+      return { v: 1, name: `${base.place} set: ${KINDS[kind]}`, layers: ids((MAKE[kind] || MAKE.postage)(k, seed), o) }; }); }
+  window.ABDG_travel = { kinds: KINDS, make, mix, set, setKinds: SET, isGround };
 })();

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generation — ABDGCraft</title>
+<link rel="stylesheet" href="shared/abdg-theme.css">
+<style>
+body{margin:0;font:14px/1.35 system-ui,Segoe UI,sans-serif;background:#eef1f6;color:#1f2633}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 10px;background:linear-gradient(#ffb347,#ff8a00);color:#2a1600;position:sticky;top:0;z-index:20}
+header h1{font-size:15px;margin:0}header button,header select,main button{font:inherit;font-size:12px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:4px;padding:3px 8px;cursor:pointer}
+header button:hover,main button:hover{background:#e6ecf7}header label{font-size:12px;display:inline-flex;gap:4px;align-items:center}
+main{padding:10px 14px 320px;max-width:1500px}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#a85a00;margin:16px 0 6px;border-bottom:1px solid #f0c890;padding-bottom:3px}
+.gen{background:#fff;border:1px solid #d3dae6;border-radius:6px;margin:0 0 10px;padding:6px 8px}
+.gen .hd{display:flex;align-items:center;gap:8px;margin-bottom:4px}.gen .hd b{font-size:14px}.gen .hd small{flex:1;color:#5b6678}
+.gen .hd a{font-size:12px;color:#1f4f9f;text-decoration:none;border:1px solid #b9c3d3;border-radius:4px;padding:2px 8px;background:#f5f7fb}
+.strip{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:6px}
+.cell{background:var(--genbg,#fff);border:1px solid #e1e6ee;border-radius:4px;cursor:zoom-in;display:flex;align-items:center;justify-content:center;min-height:90px;overflow:hidden;position:relative}
+.cell:hover{border-color:#ff8a00;box-shadow:0 0 0 2px #ffd08a}.cell svg,.cell img{width:100%;height:220px;display:block;object-fit:contain}
+.cell.wide svg,.cell.wide img{height:auto;max-height:160px}.cell .wait{color:#9aa3b2;font-size:12px}
+body.bgT{--genbg:repeating-conic-gradient(#d9dde3 0 25%,#fff 0 50%) 0 0/14px 14px}
+.menus{display:flex;flex-wrap:wrap;gap:6px;position:relative}
+.mm{position:relative}.mm > button{font-weight:600;padding:6px 12px;background:#fff7ec;border-color:#f0c890}.mm > button:hover,.mm.open > button{background:#ffe3bd}
+.mm .drop{display:none;position:absolute;left:0;top:100%;margin-top:3px;background:#fff;border:1px solid #d3dae6;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.14);min-width:270px;z-index:30;padding:4px}
+.mm.open .drop{display:block}.mm .drop a{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:4px;color:#1f2633;text-decoration:none}.mm .drop a:hover{background:#eef3fb}
+.mm .drop a i{font-style:normal;width:20px;text-align:center}.mm .drop a span{display:flex;flex-direction:column}.mm .drop a small{color:#5b6678;font-size:11px}
+#big{display:none;position:fixed;inset:0;background:rgba(20,24,32,.72);z-index:50;align-items:center;justify-content:center}
+#big.on{display:flex}#big .box{background:#fff;border-radius:8px;padding:10px;max-width:92vw;max-height:92vh;display:flex;flex-direction:column;gap:8px}
+#big .bar{display:flex;gap:6px;align-items:center}#big .bar b{flex:1}#big .bar button,#big .bar a{font:inherit;font-size:12px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:4px;padding:3px 8px;cursor:pointer;color:#1f2633;text-decoration:none}
+#bigS{background:var(--genbg,#fff);overflow:auto;display:flex;align-items:center;justify-content:center;min-width:300px}#bigS svg,#bigS img{max-width:86vw;max-height:78vh;width:auto;height:auto;display:block}
+#bigS svg{min-width:min(800px,86vw)}
+footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;background:#f5f7fb;border-top:1px solid #d3dae6}
+</style>
+</head>
+<body>
+<header>
+  <h1 title="Everything that is made by generation, in one place: press 🎲 for new ones, click one to see it big and save it">⚙ Generation</h1>
+  <button id="all" title="New designs in every row">🎲 All again</button>
+  <label title="How many designs each row shows">Per row <select id="n"><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select></label>
+  <label title="Black and white: drawn in black ink on white (pots as silhouettes), ready to print and colour in"><input type="checkbox" id="bw"> B/W</label>
+  <label title="Background behind the designs: white, black, transparent (a checkerboard here; saved files have none) or a colour you pick">Background <select id="bg"><option value="#ffffff">White</option><option value="#000000">Black</option><option value="none">Transparent</option><option value="pick">Pick a colour</option></select><input type="color" id="bgc" value="#f1ede5" title="The background colour (for Pick a colour)"></label>
+  <a href="#create" style="font-size:12px;color:#2a1600" title="Jump to Create: the tools where you make things yourself">✎ Create ↓</a>
+</header>
+<main>
+<h2 title="Made by the engines from a seed: every one can be made again exactly">Generate</h2>
+<div id="gens"></div>
+<h2 id="create" title="The tools where you make and edit things yourself">Create</h2>
+<div class="menus" id="menus"></div>
+<p style="font-size:12px;color:#5b6678;margin-top:14px">Each row is one generator. 🎲 makes new ones; click a design to see it big, save it as SVG or PNG, or make more like it. <b>Open ↗</b> takes you to that generator’s own page with every setting.</p>
+</main>
+<div id="big"><div class="box"><div class="bar"><b id="bigT"></b><button id="bigMore" title="Another one from the same generator">🎲 Another</button><button id="bigZoom" title="Zoom in close: wheel or + −, drag to move, tiles side by side to check a repeat">🔍 Zoom</button><button id="bigSvg" title="Save as SVG (vector: sharp at any size)">⤓ SVG</button><button id="bigPng" title="Save as PNG (a picture, 2× size)">⤓ PNG</button><a id="bigOpen" title="Open this generator’s own page">Open ↗</a><button id="bigX" title="Close (Esc)">✕</button></div><div id="bigS"></div></div></div>
+<footer id="st">Generation</footer>
+
+<script src="shared/abdg-textures.js?v=20261228-t3"></script>
+<script src="shared/abdg-texpics.js?v=20261228-p1"></script>
+<script src="shaders/abdg-shaders.js?v=20261228-s1"></script>
+<script src="abdcraft/abd-shapes-rows.js?v=20261227-r5"></script>
+<script src="abdcraft/abd-potskin.js?v=20261228-p5"></script>
+<script src="abdcraft/abd-bookskin.js?v=20261227-b6"></script>
+<script src="abdcraft/abd-shapes-shelves.js?v=20261228-h19"></script>
+<script src="abdcraft/abd-shapes-masonry.js?v=20261227-m4"></script>
+<script src="abdcraft/abd-shapes-land.js?v=20261227-l3"></script>
+<script src="abdcraft/abd-shapes-town.js?v=20261227-t4"></script>
+<script src="abdcraft/abd-shapes-collect.js?v=20261228-c4"></script>
+<script src="shared/abdg-tile.js?v=20261228-t4"></script>
+<script src="shared/abdg-suite.js?v=20261228g"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id), W = 600, H = 110;
+  const rnd = () => 1 + Math.floor(Math.random() * 99999);
+  const bw = () => $('bw').checked;
+  const wrap = (inner, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${inner}</svg>`;
+  const asSvg = (r) => (typeof r === 'string' ? r : r && r.svg ? r.svg : '');
+  // ---- backgrounds: the paper-design shaders that make whole backgrounds, each from one of its ready looks
+  const BG_IDS = ['mesh-gradient', 'static-mesh-gradient', 'static-radial-gradient', 'grain-gradient', 'color-panels', 'smoke-ring', 'god-rays', 'metaballs', 'warp', 'swirl', 'spiral', 'neuro-noise', 'waves', 'voronoi', 'perlin-noise', 'simplex-noise', 'dot-grid', 'dithering', 'paper-texture', 'water'];
+  async function background(seed) { const SH = window.ABDG_shaders; if (!SH) throw new Error('shaders did not load');
+    const ids = SH.list.map((s) => s.id).filter((id) => BG_IDS.includes(id)), r = mulberry(seed), id = ids[Math.floor(r() * ids.length)], ent = SH.list.find((s) => s.id === id), pre = (ent && ent.presets) || [];
+    const p0 = pre.length ? pre[Math.floor(r() * pre.length)] : null, params = SH.params(id, p0 && p0.name ? p0.name : p0), c = await SH.render(id, params, 640, 400, { frame: Math.floor(r() * 4000) });
+    return { img: c.toDataURL('image/png'), name: (ent && ent.name || id) + (p0 && p0.name ? ' · ' + p0.name : '') }; }
+  function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function texture(seed) { const T = window.ABDG_textures; let rec = T.random(seed), k = 0; while (k++ < 8 && ['g', 'f', 'i', 'l'].some((L) => rec[L] && /pic|shader/.test(rec[L].kind || ''))) rec = T.random(seed + k * 101);
+    return asSvg(T.render(rec, { mode: 'flat', tiles: 2 })); }
+  // ---- every generator: [id, name, tip, page, wide?, make(seed) → svg string or { img, name }]
+  const GENS = [
+    ['bg', '🌅 Backgrounds', 'Whole backgrounds from the shader engines (gradients, smoke, waves, grain, cells, swirls); each a ready look', 'textures/index.html', false, background],
+    ['tex', '🧱 Textures', 'Four-layer textures (Ground · Form · Ink · Light) shown as a 2×2 tile, so you can see they repeat', 'textures/index.html', false, texture],
+    ['pots', '🏺 Pots, cups and vases', 'Pot skins: 40 shapes with handles, lids, spouts and materials', 'abdcraft/potskins.html', false, (sd) => asSvg(ABD_potskin.render({ fam: 4, look: bw() ? 'sil' : 'photo' }, sd, 'gp' + sd))],
+    ['plantpots', '🪴 Plant pots', 'Open pots with a plant: leafy, succulent, grass or a trailing vine', 'abdcraft/potskins.html', false, (sd) => asSvg(ABD_potskin.render({ fam: 5, look: bw() ? 'sil' : 'photo' }, sd, 'gq' + sd))],
+    ['books', '📚 Books', 'Book skins: covers and spines from one recipe (binding, material, art, gilding)', 'abdcraft/bookskins.html', false, (sd) => asSvg(ABD_bookskin.render({}, sd, 'gb' + sd))],
+    ['shelf', '📖 Shelves of books and things', 'Shelves with books, plants in Pot skins pots, mugs and vases', 'abdcraft/strips.html', true, (sd) => wrap(ABD_shelf.render(bw() ? { wood: '#111' } : {}, sd, W, H, 'gs' + sd, bw()), W, H)],
+    ['collect', '🖼 Collector shelves', 'Shelves of the other things people keep: picture frames (with famous paintings), dishes, toy cars, games, lamps', 'abdcraft/strips.html', true, (sd) => wrap(ABD_collect.render({ cart: 10 }, sd, W, H, 'gc' + sd, bw()), W, H)],
+    ['masonry', '🧱 Walls and masonry', 'Brick and stone walls: bonds, grout, weathering, caps', 'abdcraft/strips.html', true, (sd) => wrap(ABD_masonry.render({}, sd, W, H, 'gm' + sd, bw()), W, H)],
+    ['land', '⛰ Landscapes', 'Hills, fields and horizons at any time of day', 'abdcraft/strips.html', true, (sd) => wrap(ABD_land.render({}, sd, W, H, 'gl' + sd, bw()), W, H)],
+    ['town', '🏘 Homes and towns', 'Rows of houses, shops and towns', 'abdcraft/strips.html', true, (sd) => wrap(ABD_town.render({}, sd, W, H, 'gt' + sd, bw()), W, H)],
+    ['sky', '☁ Sky, mountains and dunes', 'Clouds, mountain ranges and desert dunes as strips', 'abdcraft/strips.html', true, (sd) => wrap(ABD_rows.render(['clouds', 'mountains', 'desert'][sd % 3], {}, sd, W, H, 'gk' + sd, bw()), W, H)],
+    ['street', '🛣 Streets and walls', 'Streets and garden walls as strips', 'abdcraft/strips.html', true, (sd) => wrap(ABD_rows.render(sd % 2 ? 'street' : 'wall', {}, sd, W, H, 'gw' + sd, bw()), W, H)],
+  ];
+  const CREATE = [
+    ['🖼 Borders', [['abdcraft/index.html', '🖼', 'Border designer', 'Put segments, corners, centre pieces and decorations together as borders'], ['abdcraft/strips.html', '➖', 'Strip composer', 'Make strips and keep them as separators or border sides'], ['artgen/index.html', '🧩', 'Components', 'Every section as parts: decorations, plants, office, geometry & maths']]],
+    ['🎨 Pictures', [['compose/index.html', '🧬', 'Compose', 'Clip art × geometry in layers: shaped Spirograph, stamps along lines, fractals, booleans, text'], ['geocraft/index.html', '📐', 'Drafting (GeoCraft)', 'Compass, protractor, spirograph gears, curves from formulas, brushes, symmetry']]],
+    ['🧱 Materials', [['textures/index.html', '🧱', 'Textures', 'Build four-layer textures from layers, shaders and your own pictures; seamless tiles and 3D maps'], ['abdcraft/potskins.html', '🏺', 'Pot skins', 'Pots, cups, jugs, bowls and plant pots: every setting'], ['abdcraft/bookskins.html', '📚', 'Book skins', 'Book covers, spines and printable wraps']]],
+    ['🔤 Lettering', [['../fontcraft/index.html', '🔤', 'FontCraft', 'Make and edit fonts with parametric, wave, symmetry and fractal tools'], ['abdcraft/fontvault.html', '🗄', 'Font Vault', 'Every font: pangrams, waterfall, favourites, specimen sheets'], ['abdcraft/wordfx.html', '✨', 'CraftFX', 'Text effects: per-letter styling and 120+ effects']]],
+    ['📦 Keep and use', [['abdcraft/artdb.html', '📦', 'Art library', 'Everything usable by kind: pictures, brushes, stamps, segments, corners, textures, famous paintings'], ['index.html', '🏠', 'Start page', 'The ABDGCraft start page']]],
+  ];
+  // ---- background behind the designs (cards, big view, saved files)
+  const bgOf = () => ($('bg').value === 'pick' ? $('bgc').value : $('bg').value);
+  const setBg = () => { const b = bgOf(); document.body.classList.toggle('bgT', b === 'none'); if (b !== 'none') document.body.style.setProperty('--genbg', b); else document.body.style.removeProperty('--genbg'); try { localStorage.setItem('abdg-genbg', $('bg').value + '|' + $('bgc').value); } catch (e) { /* */ } };
+  try { const [v, c] = (localStorage.getItem('abdg-genbg') || '').split('|'); if (v) $('bg').value = v; if (c) $('bgc').value = c; } catch (e) { /* */ }
+  setBg(); $('bg').onchange = setBg; $('bgc').oninput = () => { $('bg').value = 'pick'; setBg(); };
+  // ---- rows
+  const items = {};   // cell id → { gen, seed, svg | img, name }
+  let cellN = 0;
+  $('gens').innerHTML = GENS.map(([id, name, tip, page]) => `<div class="gen" id="g-${id}"><div class="hd"><b title="${tip}">${name}</b><small>${tip}</small><button data-again="${id}" title="New designs in this row">🎲 Again</button><a href="${page}" title="Open its own page with every setting">Open ↗</a></div><div class="strip"></div></div>`).join('');
+  $('menus').innerHTML = CREATE.map(([name, list], i) => `<div class="mm" data-m="${i}"><button title="${list.map((x) => x[2]).join(', ')}">${name} ▾</button><div class="drop">${list.map(([href, ic, l, t]) => `<a href="${href}" title="${t}"><i>${ic}</i><span>${l}<small>${t}</small></span></a>`).join('')}</div></div>`).join('');
+  document.addEventListener('click', (e) => { const m = e.target.closest('.mm'); document.querySelectorAll('.mm.open').forEach((x) => { if (x !== m) x.classList.remove('open'); }); if (m && e.target.closest('.mm > button')) m.classList.toggle('open'); });
+  async function fill(id) { const G = GENS.find((g) => g[0] === id), el = document.querySelector(`#g-${id} .strip`), n = +$('n').value; el.style.setProperty('--n', n);
+    el.innerHTML = Array.from({ length: n }, () => `<div class="cell${G[4] ? ' wide' : ''}" id="c${++cellN}"><span class="wait">making…</span></div>`).join('');
+    for (const cell of el.children) { const sd = rnd(); try { const r = await G[5](sd); const it = typeof r === 'string' ? { svg: r } : r; Object.assign(it, { gen: id, seed: sd }); items[cell.id] = it;
+        cell.innerHTML = it.img ? `<img src="${it.img}" alt="">` : it.svg; cell.title = `${G[1].replace(/^\S+\s/, '')} · seed ${sd}${it.name ? ' · ' + it.name : ''} (click to see it big)`; }
+      catch (e) { cell.innerHTML = `<span class="wait" title="${String(e.message).replace(/"/g, '')}">could not make this one</span>`; } } }
+  const seen = new Set(), io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const id = e.target.id.slice(2); if (!seen.has(id)) { seen.add(id); fill(id); } } }), { rootMargin: '300px' });
+  document.querySelectorAll('.gen').forEach((g) => io.observe(g));
+  const again = () => { seen.forEach((id) => fill(id)); };
+  $('all').onclick = again; $('n').onchange = again; $('bw').onchange = again;
+  $('gens').addEventListener('click', (e) => { const b = e.target.closest('[data-again]'); if (b) return fill(b.dataset.again); const c = e.target.closest('.cell'); if (c && items[c.id]) showBig(c.id); });
+  // ---- big view + saving
+  let bigId = null;
+  function showBig(cid) { const it = items[cid], G = GENS.find((g) => g[0] === it.gen); bigId = cid; $('bigT').textContent = `${G[1]} · seed ${it.seed}${it.name ? ' · ' + it.name : ''}`;
+    $('bigS').innerHTML = it.img ? `<img src="${it.img}" alt="">` : it.svg; $('bigOpen').href = G[3]; $('bigSvg').disabled = !it.svg; $('big').classList.add('on'); }
+  const close = () => { $('big').classList.remove('on'); bigId = null; };
+  $('bigX').onclick = close; $('big').onclick = (e) => { if (e.target === $('big')) close(); }; document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  $('bigMore').onclick = async () => { const it = items[bigId], G = GENS.find((g) => g[0] === it.gen), sd = rnd(); const r = await G[5](sd); const nx = typeof r === 'string' ? { svg: r } : r; Object.assign(nx, { gen: it.gen, seed: sd }); const cid = 'x' + (++cellN); items[cid] = nx; showBig(cid); };
+  $('bigZoom').onclick = () => { const it = items[bigId], G = GENS.find((g) => g[0] === it.gen); if (!it) return; let vb = [0, 0, 640, 400], inner = '';
+    if (it.svg) { const m = it.svg.match(/viewBox="([^"]+)"/); if (m) vb = m[1].trim().split(/[\s,]+/).map(Number); inner = it.svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''); }
+    ABDG_tile.view(Object.assign({ vb, label: `${G[1].replace(/^\S+\s/, '')} · seed ${it.seed}`, tile: it.gen === 'tex', bg: bgOf() === '#000000' ? 'blk' : bgOf() === 'none' ? 'chk' : 'wht' }, it.img ? { img: it.img, svg: '' } : { svg: inner })); };
+  const fileName = (it, ext) => `abdg-${it.gen}-${it.seed}.${ext}`;
+  const withBg = (svg) => { const b = bgOf(); let s = svg.replace(/<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"'); return b === 'none' ? s : s.replace(/(<svg[^>]*>)/, `$1<rect id="background" x="-50%" y="-50%" width="200%" height="200%" fill="${b}"/>`); };
+  const down = (url, name) => { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); };
+  $('bigSvg').onclick = () => { const it = items[bigId]; if (!it.svg) return; const u = URL.createObjectURL(new Blob([withBg(it.svg)], { type: 'image/svg+xml' })); down(u, fileName(it, 'svg')); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  $('bigPng').onclick = async () => { const it = items[bigId], b = bgOf(); let src = it.img;
+    if (!src) src = URL.createObjectURL(new Blob([withBg(it.svg)], { type: 'image/svg+xml' }));
+    const im = new Image(); im.onload = () => { const vb = (it.svg || '').match(/viewBox="[\d.\-]+ [\d.\-]+ ([\d.]+) ([\d.]+)"/), w = vb ? +vb[1] : im.naturalWidth, h = vb ? +vb[2] : im.naturalHeight, k = Math.max(2, 1600 / Math.max(w, h));
+      const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext('2d'); if (it.img && b !== 'none') { g.fillStyle = b; g.fillRect(0, 0, c.width, c.height); } g.drawImage(im, 0, 0, c.width, c.height); down(c.toDataURL('image/png'), fileName(it, 'png')); };
+    im.src = src; };
+  $('st').textContent = `${GENS.length} generators · ${CREATE.reduce((n, m) => n + m[1].length, 0)} tools under Create`;
+})();
+</script>
+</body>
+</html>
