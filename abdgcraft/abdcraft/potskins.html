@@ -18,10 +18,11 @@ main{flex:1;overflow:auto;padding:8px}
 .card{background:#fff;border:1px solid #d3dae6;border-radius:4px;padding:1px;cursor:zoom-in}.card:hover{border-color:#ff8a00;box-shadow:0 0 0 2px #ffd08a}
 .card .cap,.card .foot{display:flex;align-items:center;gap:4px;font-size:12px;line-height:16px;color:#4b5567}.card .cap span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .card .cap .mk{flex:none;position:static}.card .foot code{flex:1;color:#8a93a3;font-size:11px;padding-left:2px}.card .foot .acts{position:static;gap:1px}
-.card svg{width:100%;height:auto;display:block;background:#f1ede5}
+.card svg{width:100%;height:auto;display:block;background:var(--potbg,#fff)}
+body.bgT{--potbg:repeating-conic-gradient(#d9dde3 0 25%,#fff 0 50%) 0 0/14px 14px}
 #big{display:none;background:#fff;border:2px solid #ff8a00;border-radius:8px;padding:8px;margin-bottom:10px}
 #big .bar{display:flex;gap:8px;align-items:center;margin-bottom:6px}#big .bar b{flex:1}
-#bigS{display:flex;gap:10px;flex-wrap:wrap}#bigS > div{flex:1;min-width:220px}#bigS svg{width:100%;height:auto;display:block;max-height:62vh;background:#f1ede5}
+#bigS{display:flex;gap:10px;flex-wrap:wrap}#bigS > div{flex:1;min-width:220px}#bigS svg{width:100%;height:auto;display:block;max-height:62vh;background:var(--potbg,#fff)}
 #math{font:11px/1.35 Consolas,monospace;background:#f6f8fb;border:1px solid #d3dae6;border-radius:4px;padding:6px;max-height:180px;overflow:auto;white-space:pre}
 footer{padding:3px 10px;font-size:12px;background:#f5f7fb;border-top:1px solid #d3dae6;display:flex;gap:16px}
 small.hint{color:#8a93a3;display:block;margin:2px 0}
@@ -30,8 +31,16 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <button id="roll" title="New designs: every card from a new random start">🎲 New designs</button><button id="more" title="More designs, added below">➕ More</button><button id="reset" title="Put every setting back">↺ Reset</button><button id="auto100" title="Automatic: 100 designs at once with small cards, nothing to touch">⚡ Auto 100</button><button id="auto200" title="Automatic: 200 designs at once with small cards">⚡ Auto 200</button><a href="bookskins.html" title="Book skins: books, magazines, binders, notebooks">📚 Book skins</a><button id="myPacks" title="📦 My packs: bring packs in (a ZIP, SVG files or a folder) and keep them in this browser with their recipes; kept packs also show in the border designer as Designs">📦 My packs</button><button id="saveAll" title="Save every design shown as our master SVG (one file each: millimetres, named layers, the recipe and seed inside) plus recipes.json and an index sheet. Into a folder you pick (pick the same folder to keep adding); Shift+click for one ZIP">💾 Save all as SVG</button></header>
 <div class="wrap"><aside>
 <h2 title="The base shape and how it is drawn">1 · Shape and look</h2>
-<div class="row"><span title="Ten base shapes (By the seed = any of them)">Shape</span><select id="shape"></select><span></span></div>
-<div class="seg" id="look" title="Two formats from the same recipe"><button data-v="photo" class="on" title="Photo: light, texture and gloss">📷 Photo</button><button data-v="art" title="Art: flat colours, an ink line and a little hatching">✒ Art</button><button data-v="both" title="Both side by side in the big view, photo on the cards">⇆ Both</button></div>
+<div class="row"><span title="Which kind of shapes “By the seed” picks from">Family</span><select id="fam"></select><span></span></div>
+<div class="row"><span title="32 base shapes: each is a profile turned round its axis (By the seed = any shape in the family)">Shape</span><select id="shape"></select><span></span></div>
+<div class="row"><span title="Handle: by the shape (mugs have one, vases none), or any handle on any shape">Handle</span><select id="handle"></select><span></span></div>
+<div class="row"><span title="Lid: by the shape, none (open: for plants, flowers, anything) or a lid">Lid</span><select id="lid"><option value="0">By the shape</option><option value="1">No lid (open)</option><option value="2">Lid</option></select><span></span></div>
+<div class="row"><span title="Spout: a pinched pouring lip (pitcher) or a teapot spout">Spout</span><select id="spout"></select><span></span></div>
+<div class="row"><span title="A saucer under it (teacups have one) and three feet (cauldrons)">Saucer / feet</span><select id="saucer"><option value="0">Saucer by the shape</option><option value="1">No saucer</option><option value="2">Saucer</option></select><select id="feet"><option value="0">Feet by the shape</option><option value="1">No feet</option><option value="2">Three feet</option></select></div>
+<div class="row"><span title="A plant growing in it (plant pots have one): leafy, a succulent rosette, grass or a trailing vine over the rim">Plant</span><select id="plant"></select><span></span></div>
+<div class="row"><span title="The sides: smooth, lobed (like a gourd) or finely ribbed">Sides</span><select id="wave"></select><span></span></div>
+<div class="seg" id="look" title="Two formats from the same recipe"><button data-v="photo" class="on" title="Photo: light, texture and gloss">📷 Photo</button><button data-v="art" title="Art: flat colours, an ink line and a little hatching">✒ Art</button><button data-v="sil" title="Silhouette: one solid ink (black, or the picked colour), patterns and bands cut out in white, white gaps where parts meet">◼ Silhouette</button><button data-v="both" title="Both side by side in the big view, photo on the cards">⇆ Both</button></div>
+<div class="row"><span title="Background behind the pots: white, black, transparent (shown as a checkerboard; saved SVGs have no background) or a colour you pick. Saved SVGs carry it too">Background</span><select id="bg"><option value="#ffffff">White</option><option value="#000000">Black</option><option value="none">Transparent</option><option value="pick">Pick a colour</option></select><input type="color" id="bgc" value="#f1ede5" title="The background colour (for Pick a colour)"></div>
 <div class="row"><span title="Height in millimetres (0 = the shape’s usual height)">Height mm</span><input type="range" id="h" min="0" max="400" step="5" value="0"><output id="hO">auto</output></div>
 <h2 title="The layers">2 · Layers</h2>
 <div class="row"><span title="Layer 1: what it is made of">Material</span><select id="mat"></select><span></span></div>
@@ -53,20 +62,25 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <script src="../shared/abdg-savesvg.js?v=20261227-s2"></script>
 <script src="../shared/abdg-packin.js?v=20261227-i2"></script>
 <script src="../shared/abdg-adjust.js?v=20261227-a3"></script>
-<script src="abd-potskin.js?v=20261227-p2"></script>
+<script src="abd-potskin.js?v=20261228-p3"></script>
 <script>
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id), K = window.ABD_potskin;
   const opt = (el, list, zero) => { el.innerHTML = `<option value="0">${zero}</option>` + list.map((l, i) => (i && l ? `<option value="${i}">${l}</option>` : '')).join(''); };
-  opt($('shape'), K.SHAPES, 'By the seed'); opt($('mat'), K.MATS, 'By the seed'); opt($('pat'), K.PATS, 'By the seed'); opt($('rim'), K.RIMS, 'By the seed');
+  opt($('shape'), K.SHAPES, 'By the seed'); opt($('fam'), K.FAMS, 'The first ten (older recipes)'); $('fam').value = '4'; opt($('handle'), K.HANDLES, 'By the shape'); opt($('spout'), K.SPOUTS, 'By the shape'); opt($('wave'), K.WAVES, 'By the shape'); opt($('plant'), K.PLANTS, 'By the family'); opt($('mat'), K.MATS, 'By the seed'); opt($('pat'), K.PATS, 'By the seed'); opt($('rim'), K.RIMS, 'By the seed');
   const S = { look: 'photo' }; let seed0 = 1 + Math.floor(Math.random() * 90000), list = [], bigI = null, uidN = 0;
   $('look').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.look = b.dataset.v; $('look').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); draw(); });
   const num = (id) => +$(id).value;
-  const opts = () => ({ shape: num('shape'), h: num('h'), mat: num('mat'), col: $('colm').value === 'pick' ? $('col').value : null, pat: num('pat'), ink: $('inkm').value === 'pick' ? $('ink').value : null, rim: num('rim'), soil: $('soil').value === '' ? null : +$('soil').value, look: S.look === 'art' ? 'art' : 'photo' });
+  // background: white, black, transparent or a picked colour (cards, big view, saved SVGs)
+  const bgOf = () => ($('bg').value === 'pick' ? $('bgc').value : $('bg').value), withBg = (svg) => (bgOf() === 'none' ? svg : svg.replace(/(<svg[^>]*>)/, `$1<rect id="background" x="0" y="0" width="100%" height="100%" fill="${bgOf()}"/>`));
+  const setBg = () => { const b = bgOf(); document.body.classList.toggle('bgT', b === 'none'); if (b !== 'none') document.body.style.setProperty('--potbg', b); else document.body.style.removeProperty('--potbg'); try { localStorage.setItem('abdg-potbg', $('bg').value + '|' + $('bgc').value); } catch (e) { /* */ } };
+  try { const [v, c] = (localStorage.getItem('abdg-potbg') || '').split('|'); if (v) $('bg').value = v; if (c) $('bgc').value = c; } catch (e) { /* */ }
+  setBg(); $('bg').addEventListener('change', setBg); $('bgc').addEventListener('input', () => { $('bg').value = 'pick'; setBg(); });
+  const opts = () => ({ shape: num('shape'), h: num('h'), mat: num('mat'), col: $('colm').value === 'pick' ? $('col').value : null, pat: num('pat'), ink: $('inkm').value === 'pick' ? $('ink').value : null, rim: num('rim'), soil: $('soil').value === '' ? null : +$('soil').value, look: S.look === 'art' || S.look === 'sil' ? S.look : 'photo', fam: num('fam') || undefined, handle: num('handle'), lid: num('lid'), spout: num('spout'), saucer: num('saucer'), feet: num('feet'), wave: num('wave'), plant: num('plant') });
   const MK = () => (window.ABD_marks ? (ABD_marks.css(), ABD_marks.html(['deco', 'math'])) : '');
   const attr = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  const tipOf = (it) => ['Recipe: remade exactly from these', 'Seed: ' + it.seed, 'Shape: ' + it.res.shape, 'Material: ' + it.res.mat, 'Colour: ' + it.res.colour, 'Pattern: ' + it.res.pattern + ' (' + it.res.ink + ')', 'Rim: ' + it.res.rim, 'Look: ' + it.res.look,
+  const tipOf = (it) => ['Recipe: remade exactly from these', 'Seed: ' + it.seed, 'Shape: ' + it.res.shape, 'Handle: ' + (it.res.handle || 'none') + (it.res.lidded ? ' · lid' : ' · open'), 'Material: ' + it.res.mat, 'Colour: ' + it.res.colour, 'Pattern: ' + it.res.pattern + ' (' + it.res.ink + ')', 'Rim: ' + it.res.rim, 'Look: ' + it.res.look,
     `Height ${it.res.geom.height} mm · widest ${it.res.geom.width} mm · opening ${it.res.geom.opening} mm · foot ${it.res.geom.foot} mm`].join('\n');
   const ACTS = () => (window.ABDG_tile ? ABDG_tile.acts(['view', 'edit', 'save']) : '');
   const card = (it, i) => `<div class="card" data-i="${i}" data-tile="1" title="Click to open it big; right click for everything"><div class="cap">${MK().replace(/(<i class="[^"]*" title=")[^"]*(">∑)/, (m, a, b) => a + attr(tipOf(it)) + b)}<span><b>${it.res.shape}</b> · ${it.res.mat} · ${it.res.pattern}</span></div>`
@@ -87,20 +101,20 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   $('grid').addEventListener('click', (e) => { if (e.target.closest('.acts')) return; const c = e.target.closest('.card'); if (c) showBig(+c.dataset.i); });
   $('bigClose').onclick = () => { bigI = null; $('big').style.display = 'none'; };
   ['n', 'cw', 'h'].forEach((id) => $(id).addEventListener('input', () => { $(id + 'O').textContent = id === 'h' && !num('h') ? 'auto' : $(id).value; if (id === 'cw') cwSet(); }));
-  ['n', 'h', 'shape', 'mat', 'pat', 'rim', 'soil', 'colm', 'inkm', 'col', 'ink'].forEach((id) => $(id).addEventListener('change', () => draw()));
+  ['n', 'h', 'fam', 'plant', 'handle', 'lid', 'spout', 'saucer', 'feet', 'wave', 'shape', 'mat', 'pat', 'rim', 'soil', 'colm', 'inkm', 'col', 'ink'].forEach((id) => $(id).addEventListener('change', () => draw()));
   $('roll').onclick = () => { seed0 = 1 + Math.floor(Math.random() * 90000); draw(); };
   $('more').onclick = () => draw(true);
-  $('reset').onclick = () => { ['shape', 'mat', 'pat', 'rim'].forEach((id) => { $(id).value = '0'; }); ['colm', 'inkm', 'soil'].forEach((id) => { $(id).value = ''; }); $('h').value = 0; $('hO').textContent = 'auto'; draw(); };
+  $('reset').onclick = () => { $('fam').value = '4'; ['shape', 'mat', 'pat', 'rim', 'handle', 'lid', 'spout', 'saucer', 'feet', 'wave', 'plant'].forEach((id) => { $(id).value = '0'; }); ['colm', 'inkm', 'soil'].forEach((id) => { $(id).value = ''; }); $('h').value = 0; $('hO').textContent = 'auto'; draw(); };
   const auto = (n) => { $('n').value = n; $('nO').textContent = n; $('cw').value = 140; $('cwO').textContent = 140; seed0 = 1 + Math.floor(Math.random() * 90000); draw(); };
   $('auto100').onclick = () => auto(100); $('auto200').onclick = () => auto(200);
   // 💾 Save all as SVG (shared/abdg-savesvg.js); the same for scripts and agents: ABDG_batch.items(), ABDG_batch.save({to:'zip'})
-  window.ABDG_batch = { name: 'pots', items: () => list.map((it) => ({ name: `${it.res.shape} ${it.res.mat} ${it.res.pattern} ${it.seed}`, svg: it.res.svg, recipe: { engine: 'abd-potskin.js', seed: it.seed, o: it.o, touched: it.touched || undefined } })), save: (o) => ABDG_savesvg.save(window.ABDG_batch.items(), Object.assign({ name: 'pots' }, o || {})), more: (n) => { if (n) { $('n').value = n; } draw(true); return list.length; } };
+  window.ABDG_batch = { name: 'pots', items: () => list.map((it) => ({ name: `${it.res.shape} ${it.res.mat} ${it.res.pattern} ${it.seed}`, svg: withBg(it.res.svg), recipe: { engine: 'abd-potskin.js', seed: it.seed, o: it.o, touched: it.touched || undefined } })), save: (o) => ABDG_savesvg.save(window.ABDG_batch.items(), Object.assign({ name: 'pots' }, o || {})), more: (n) => { if (n) { $('n').value = n; } draw(true); return list.length; } };
   // ✎ Adjust again (shared/abdg-adjust.js): the recipe back into the panel, every choice the seed made pinned
   const idx = (L, v, d) => { const k = L.indexOf(v); return k > 0 ? k : d || 0; };
   if (window.ABDG_adjust) ABDG_adjust.setup({ engine: 'abd-potskin', state: () => S, list: () => list, set: (i, it) => { list[i] = it; }, grid: () => $('grid'), card, opts, label: (it) => `${it.res.shape} · ${it.res.mat}`,
     render: (o, seed, uid) => K.render(o, seed, uid), redraw: () => { $('grid').innerHTML = list.map(card).join(''); }, after: (i) => { if (bigI != null) showBig(i); },
     pin: (it) => { const r = it.res, o = it.o; $('shape').value = idx(K.SHAPES, r.shape, o.shape); $('mat').value = idx(K.MATS, r.mat, o.mat); $('colm').value = 'pick'; $('col').value = r.colour; $('pat').value = idx(K.PATS, r.pattern, o.pat); $('inkm').value = 'pick'; $('ink').value = r.ink; $('rim').value = idx(K.RIMS, r.rim, o.rim);
-      $('soil').value = o.soil == null ? '' : String(o.soil); $('h').value = o.h || 0; $('hO').textContent = o.h ? o.h : 'auto'; if (o.look && S.look !== 'both') { S.look = o.look; $('look').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.v === S.look)); } } });
+      $('soil').value = o.soil == null ? '' : String(o.soil); ['handle', 'lid', 'spout', 'saucer', 'feet', 'wave', 'plant'].forEach((k) => { $(k).value = String(o[k] || 0); }); $('fam').value = String(o.fam || 0); $('h').value = o.h || 0; $('hO').textContent = o.h ? o.h : 'auto'; if (o.look && S.look !== 'both') { S.look = o.look; $('look').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q.dataset.v === S.look)); } } });
   // 📦 My packs (shared/abdg-packin.js): kept designs come back as cards here, drawn again from their recipes
   Object.assign(window.ABDG_batch, { engine: 'abd-potskin', load: (R) => { const L = (R || []).filter((r) => r && String(r.engine || '').indexOf('abd-potskin') === 0 && r.o); if (!L.length) return 0;
     list = L.map((r, k) => { const res = K.render(r.o, r.seed, 'ld' + k + '_' + (++uidN)); return r.__svg ? { o: Object.assign({}, r.o), seed: r.seed, touched: true, res: Object.assign(res, { svg: r.__svg, body: r.__svg.replace(/^[\s\S]*?<svg\b[^>]*>/, '').replace(/<\/svg>\s*$/, '') }) } : { o: Object.assign({}, r.o), seed: r.seed, res }; }); $('grid').innerHTML = list.map(card).join(''); $('st').textContent = `${list.length} designs from a kept pack`; return list.length; } });
