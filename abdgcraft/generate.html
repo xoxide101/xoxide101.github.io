@@ -78,7 +78,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
 <script src="abdcraft/abd-shapes-town.js?v=20261227-t4"></script>
 <script src="abdcraft/abd-shapes-collect.js?v=20261228-c4"></script>
 <script src="shared/abdg-tile.js?v=20261228-t4"></script>
-<script src="shared/abdg-suite.js?v=20270101c"></script>
+<script src="shared/abdg-suite.js?v=20270101d"></script>
 <script>
 (() => {
   'use strict';
@@ -98,7 +98,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
     return asSvg(T.render(rec, { mode: 'flat', tiles: 2 })); }
   // ---- every generator: [id, name, tip, page, wide?, make(seed) → svg string or { img, name }]
   const GENS = [
-    ['bg', '🌅 Backgrounds', 'Whole backgrounds from the shader engines (gradients, smoke, waves, grain, cells, swirls); each a ready look', 'textures/index.html', false, background],
+    ['bg', '🌅 Backgrounds', 'Whole backgrounds from the shader engines (gradients, smoke, waves, grain, cells, swirls); each a ready look. Their engine: the Background maker, at any PressCraft page or screen size', 'backgrounds.html', false, background],
     ['tex', '🧱 Textures', 'Four-layer textures (Ground · Form · Ink · Light) shown as a 2×2 tile, so you can see they repeat', 'textures/index.html', false, texture],
     ['pots', '🏺 Pots, cups and vases', 'Pot skins: 40 shapes with handles, lids, spouts and materials', 'abdcraft/potskins.html', false, (sd) => asSvg(ABD_potskin.render({ fam: 4, look: bw() ? 'sil' : 'photo' }, sd, 'gp' + sd))],
     ['plantpots', '🪴 Plant pots', 'Open pots with a plant: leafy, succulent, grass or a trailing vine', 'abdcraft/potskins.html', false, (sd) => asSvg(ABD_potskin.render({ fam: 5, look: bw() ? 'sil' : 'photo' }, sd, 'gq' + sd))],

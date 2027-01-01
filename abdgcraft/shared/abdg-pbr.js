@@ -93,8 +93,30 @@
     const out = pts.map(([y, r]) => [y, Math.max(0, r)]); ring(out, false); disc(out[0][0], out[0][1], false);
     if (wall > 0) { const H = out[out.length - 1][0], inn = out.filter(([y]) => y >= out[0][0] + wall).map(([y, r]) => [y, Math.max(0.2, r - wall)]);
       if (inn.length > 1) { ring(inn.slice().reverse(), true); disc(inn[0][0], inn[0][1], true); annulus(H, inn[inn.length - 1][1], out[out.length - 1][1]); } }
-    const mx = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { mx[a] = Math.min(mx[a], P[i + a]); mx[a + 3] = Math.max(mx[a + 3], P[i + a]); }
-    return { pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(I), box: mx }; }
+    return withBox({ pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(I) }); }
+
+  // ---- tube: a round bar along a path (handles, spouts, rails). path = [[x, y, z], ...] mm; r = mm or [start, end] (tapers); closed ends.
+  // Frames by parallel transport, so the bar never twists. Returns the same mesh shape as lathe().
+  function tube(path, r, o = {}) { const seg = o.seg || 18, k = 0.001, n = path.length, P = [], N = [], U = [], I = [], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const T = path.map((p, i) => nrm(sub(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)]))), rr = (i) => (Array.isArray(r) ? r[0] + (r[1] - r[0]) * i / (n - 1) : r);
+    let Nv = nrm(crs(T[0], Math.abs(T[0][1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])); const F = [];
+    for (let i = 0; i < n; i++) { if (i) { const d = dot(Nv, T[i]); Nv = nrm([Nv[0] - T[i][0] * d, Nv[1] - T[i][1] * d, Nv[2] - T[i][2] * d]); } F.push([Nv, crs(Nv, T[i])]); }
+    for (let i = 0; i < n; i++) { const [a, b] = F[i], q = path[i], R = rr(i); for (let j = 0; j <= seg; j++) { const t = j / seg * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), v = [a[0] * c + b[0] * s, a[1] * c + b[1] * s, a[2] * c + b[2] * s];
+      P.push((q[0] + v[0] * R) * k, (q[1] + v[1] * R) * k, (q[2] + v[2] * R) * k); N.push(v[0], v[1], v[2]); U.push(j / seg, i / (n - 1)); } }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    [[0, -1], [n - 1, 1]].forEach(([i, f]) => { const [a, b] = F[i], q = path[i], R = rr(i), c0 = P.length / 3, t = T[i]; P.push(q[0] * k, q[1] * k, q[2] * k); N.push(t[0] * f, t[1] * f, t[2] * f); U.push(0.5, 0.5);
+      for (let j = 0; j <= seg; j++) { const th = j / seg * Math.PI * 2, c = Math.cos(th), s = Math.sin(th); P.push((q[0] + (a[0] * c + b[0] * s) * R) * k, (q[1] + (a[1] * c + b[1] * s) * R) * k, (q[2] + (a[2] * c + b[2] * s) * R) * k); N.push(t[0] * f, t[1] * f, t[2] * f); U.push(0.5 + 0.5 * c, 0.5 + 0.5 * s); }
+      for (let j = 0; j < seg; j++) if (f < 0) I.push(c0, c0 + 1 + j, c0 + 2 + j); else I.push(c0, c0 + 2 + j, c0 + 1 + j); });
+    return withBox({ pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(I) }); }
+  function withBox(m) { const P = m.pos, mx = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { mx[a] = Math.min(mx[a], P[i + a]); mx[a + 3] = Math.max(mx[a + 3], P[i + a]); } m.box = mx; return m; }
+  // move a mesh by [dx, dy, dz] mm; merge meshes into one (one material); stand(): lift so it rests on y = 0
+  function move(m, d) { const P = m.pos; for (let i = 0; i < P.length; i += 3) { P[i] += d[0] * 0.001; P[i + 1] += d[1] * 0.001; P[i + 2] += d[2] * 0.001; } return withBox(m); }
+  function merge(list) { list = list.filter(Boolean); let nv = 0, ni = 0; list.forEach((m) => { nv += m.pos.length / 3; ni += m.idx.length; }); const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni); let v = 0, q = 0;
+    list.forEach((m) => { pos.set(m.pos, v * 3); nor.set(m.nor, v * 3); uv.set(m.uv, v * 2); for (let i = 0; i < m.idx.length; i++) idx[q + i] = m.idx[i] + v; v += m.pos.length / 3; q += m.idx.length; }); return withBox({ pos, nor, uv, idx }); }
+  function stand(m) { return move(m, [0, -m.box[1] * 1000, 0]); }
+  // build a whole object from a parts list: { lathe: [[y, r]...], wall, at: [x, y, z] } | { tube: [[x, y, z]...], r } (all mm)
+  function build(parts, o = {}) { return stand(merge(parts.map((p) => p.lathe ? move(lathe(p.lathe, { wall: p.wall ?? 0, seg: o.seg || 96 }), p.at || [0, 0, 0]) : p.tube ? tube(p.tube, p.r, { seg: o.tseg || 18 }) : null))); }
 
   // ---- GLB (binary glTF 2.0): one mesh, one craft-pbr material, optional PNG maps { base, orm, normal } (Uint8Array). Returns an ArrayBuffer.
   function glb(m, mat, maps = {}, name = 'craft object') { const parts = [], views = [], pad4 = (n) => (n + 3) & ~3; let off = 0;
@@ -115,5 +137,5 @@
     const pr = mat.pbrMetallicRoughness, c = pr.baseColorFactor, M = new (TH.MeshPhysicalMaterial || TH.MeshStandardMaterial)({ color: new TH.Color(c[0], c[1], c[2]), metalness: pr.metallicFactor, roughness: pr.roughnessFactor, side: TH.DoubleSide, transparent: c[3] < 1, opacity: c[3] });
     const cc = mat.extensions && mat.extensions.KHR_materials_clearcoat; if (cc && 'clearcoat' in M) { M.clearcoat = cc.clearcoatFactor; M.clearcoatRoughness = cc.clearcoatRoughnessFactor; } return new TH.Mesh(g, M); }
 
-  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, glb, threeMesh };
+  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, tube, move, merge, stand, build, glb, threeMesh };
 })();

@@ -62,8 +62,8 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <script src="../shared/abdg-savesvg.js?v=20261227-s2"></script>
 <script src="../shared/abdg-packin.js?v=20261227-i2"></script>
 <script src="../shared/abdg-adjust.js?v=20261227-a3"></script>
-<script src="abd-potskin.js?v=20270101-p6"></script>
-<script src="../shared/abdg-pbr.js?v=20270101b"></script>
+<script src="abd-potskin.js?v=20270101-p7"></script>
+<script src="../shared/abdg-pbr.js?v=20270101c"></script>
 <script>
 (function () {
   'use strict';
@@ -97,7 +97,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   // 3D: the same pot as a real solid (craft-pbr/1): a lathe of its profile with the standard material. The preview draws the exact data the .glb holds.
   const P3 = {}, loadJs = (src) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error('could not load ' + src)); document.head.append(e); });
   function pot3d(i) { const it = list[i], r = it.res && it.res.lathe ? it.res : K.render(it.o, it.seed, 'g3' + i), wall = Math.max(0, +$('wall3').value || 0);
-    return { r, m: ABDG_pbr.lathe(r.lathe, { wall, seg: 128 }), mat: ABDG_pbr.material(r.mat, r.colour) }; }
+    const parts = [{ lathe: r.lathe, wall }].concat(S.body3d ? [] : r.parts3d || []); return { r, m: ABDG_pbr.build(parts, { seg: 128 }), mat: ABDG_pbr.material(r.mat, r.colour) }; }
   async function show3d(i) { const box = $('p3d'); box.style.display = 'block'; $('b3d').textContent = '🧊 Hide 3D';
     if (!window.THREE || !THREE.OrbitControls) { $('p3i').textContent = 'Loading the 3D viewer…'; try { await loadJs('../textures/three-wrap.js?v=20261228-t1'); } catch (e) { $('p3i').textContent = '3D viewer could not load: ' + e.message; return; } }
     const TH = THREE; if (!P3.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
@@ -108,7 +108,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
     if (P3.mesh) { sc.remove(P3.mesh); P3.mesh.geometry.dispose(); P3.mesh.material.dispose(); }
     const { r, m, mat } = pot3d(i); P3.mesh = ABDG_pbr.threeMesh(TH, m, mat); sc.add(P3.mesh);
     const H = m.box[4] - m.box[1], W = Math.max(m.box[3] - m.box[0], m.box[5] - m.box[2]), z = Math.max(H, W); ctl.target.set(0, H / 2, 0); cam.position.set(z * 1.1, H * 0.5 + z * 0.75, z * 1.8); ctl.update();
-    const M = ABDG_pbr.MATERIALS[r.mat] || {}; $('p3i').textContent = `${r.shape} · ${r.mat} (roughness ${M.rough ?? 0.6}, ${M.metal ? 'metal' : 'not metal'}) · ${Math.round(H * 1000)} × ${Math.round(W * 1000)} mm · ${m.idx.length / 3} triangles · wall ${$('wall3').value} mm · the body only: handles, spouts, lids, saucers and the painted pattern come later`; }
+    const M = ABDG_pbr.MATERIALS[r.mat] || {}; $('p3i').textContent = `${r.shape} · ${r.mat} (roughness ${M.rough ?? 0.6}, ${M.metal ? 'metal' : 'not metal'}) · ${Math.round(H * 1000)} × ${Math.round(W * 1000)} mm · ${m.idx.length / 3} triangles · wall ${$('wall3').value} mm · with its handle, spout, lid, saucer and feet; the painted pattern comes later`; }
   function hide3d() { $('p3d').style.display = 'none'; $('b3d').textContent = '🧊 3D look'; $('p3i').textContent = ''; }
   function glb3d(i) { const { r, m, mat } = pot3d(i), b = new Blob([ABDG_pbr.glb(m, mat, {}, 'pot ' + r.shape)], { type: 'model/gltf-binary' }), a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = `pot-${String(r.shape).replace(/\W+/g, '-')}-${list[i].seed}.glb`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -144,5 +144,5 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   draw();
 })();
 </script>
-<script src="../shared/abdg-suite.js?v=20270101c"></script>
+<script src="../shared/abdg-suite.js?v=20270101d"></script>
 </body></html>

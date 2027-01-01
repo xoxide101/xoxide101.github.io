@@ -100,6 +100,28 @@
     return { sh, name: S[0], lid, pl, ph, hd, sp, sc, ft, wv, Rs: r2(Rs), H: r2(H), R: r2(Rw), W: r2(W), Ht: r2(Ht), cx: r2(W / 2), top: r2(top), base: r2(base), prof, rAt, tilt: TILT,
       opening: { rx: r2(Rw * rAt(1)), ry: r2(Rw * rAt(1) * TILT) }, foot: { rx: r2(Rw * rAt(0)), ry: r2(Rw * rAt(0) * TILT) } }; }
 
+  // the pot's extra parts in 3D (mm, y up, handle on +x, spout on −x), from the same numbers the picture uses: ABDG_pbr.build(parts) makes the solid
+  function parts3d(G) { const Rw = G.R, H = G.H, ro = (t) => Rw * G.rAt(Math.max(0, Math.min(1, t))), P = [], hw = Rw * ([0, 0, 0.11, 0.11, 0.1, 0.09, 0.075, 0.07, 0.065, 0.06][G.hd] || 0.1), tr = hw * 0.5, tall = H / (Rw * 2) > 1.2;
+    const bez = (a, b, c, d, n = 30) => Array.from({ length: n + 1 }, (_, k) => { const u = k / n, v = 1 - u; return [0, 1, 2].map((i) => v * v * v * a[i] + 3 * v * v * u * b[i] + 3 * v * u * u * c[i] + u * u * u * d[i]); });
+    const at = (t, sd) => [sd * (ro(t) - tr * 0.6), t * H, 0];   /* starts just inside the wall, so the handle is joined to it */
+    const loop = (t1, t2, reach, sd) => { const a = at(t1, sd), d = at(t2, sd), xm = Math.max(Math.abs(a[0]), Math.abs(d[0])) + reach * 1.35, k = (t1 - t2) * H * 0.08; return bez(a, [sd * xm, a[1] + k, 0], [sd * xm, d[1] - k, 0], d); };
+    const chaikin = (pts, n = 3) => { for (let r = 0; r < n; r++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; o.push(a.map((v, j) => v * 0.75 + b[j] * 0.25), a.map((v, j) => v * 0.25 + b[j] * 0.75)); } o.push(pts[pts.length - 1]); pts = o; } return pts; };
+    const bar = (path, r = tr) => P.push({ tube: path, r });
+    if (G.hd === 2) bar(loop(0.86, tall ? 0.45 : 0.2, Math.min(Rw * 0.45, H * 0.32), 1));
+    if (G.hd === 3) { const a = at(0.84, 1), d = at(0.2, 1), xm = Math.max(a[0], d[0]) + Math.min(Rw * 0.4, H * 0.3); bar(chaikin([a, [xm, a[1], 0], [xm, d[1], 0], d])); }
+    if (G.hd === 4) { const a = at(0.93, 1), d = at(0.42, 1), rc = Rw * 0.38; bar(bez(a, [a[0] + rc * 1.3, a[1] + H * 0.12, 0], [Math.max(a[0], d[0]) + rc * 1.5, d[1] + H * 0.08, 0], d)); }
+    if (G.hd === 5) bar(loop(0.88, 0.3, Rw * 0.34, 1));
+    if (G.hd === 6) [-1, 1].forEach((sd) => { const a = at(0.9, sd), d = at(0.62, sd); bar(bez(a, [a[0] + sd * Rw * 0.32, 1.05 * H, 0], [d[0] + sd * Rw * 0.36, d[1] + H * 0.04, 0], d)); });
+    if (G.hd === 7) [-1, 1].forEach((sd) => bar(loop(0.9, 0.76, Rw * 0.15, sd)));
+    if (G.hd === 8) [-1, 1].forEach((sd) => { const r0 = Rw * 0.15, xc = sd * (ro(0.97) + Rw * 0.18), yc = 0.92 * H, a0 = sd > 0 ? Math.PI : 0;
+      bar([at(0.97, sd)].concat(Array.from({ length: 31 }, (_, k) => { const an = a0 + sd * k / 30 * 1.3 * Math.PI * 2, rr = r0 * (1 - 0.72 * k / 30); return [xc + Math.cos(an) * rr, yc - Math.sin(an) * rr, 0]; }))); });
+    if (G.hd === 9) { const y = 0.98 * H, up = Rw * (G.lid ? 0.95 : 1.25), x = ro(0.98) - tr * 0.4; bar(bez([-x, y, 0], [-Rw * 0.95, y + up, 0], [Rw * 0.95, y + up, 0], [x, y, 0])); }
+    if (G.sp === 3) { const x0 = ro(0.3); P.push({ tube: bez([-(x0 - Rw * 0.1), 0.3 * H, 0], [-(x0 + Rw * 0.45), 0.32 * H, 0], [-(x0 + Rw * 0.62), 0.6 * H, 0], [-(x0 + Rw * 0.9), 0.86 * H, 0]), r: [Rw * 0.16, Rw * 0.065] }); }
+    if (G.lid) { const lr = ro(1) * 1.08, lh = Rw * 0.42, kn = Rw * 0.1, d = [[H, lr * 0.9], [H, lr]]; for (let k = 1; k <= 24; k++) { const r = lr * (1 - k / 24); d.push([H + lh * Math.sqrt(Math.max(0, 1 - (r / lr) ** 2)), Math.max(0.05, r)]); }
+      P.push({ lathe: d }); const yc = H + lh + kn * 0.7; P.push({ lathe: Array.from({ length: 13 }, (_, k) => { const a = -Math.PI / 2 + k / 12 * Math.PI; return [yc + kn * Math.sin(a), Math.max(0.05, kn * Math.cos(a))]; }) }); }
+    if (G.sc) { const Rs = G.Rs; P.push({ lathe: [[-6, Rs * 0.5], [-5, Rs * 0.62], [-2.5, Rs * 0.9], [-0.5, Rs]], wall: 1.6 }); }
+    if (G.ft) { const fr = Rw * 0.12, rr = ro(0) * 0.78; [0, 2.094, 4.189].forEach((a) => P.push({ at: [Math.cos(a) * rr, 0, Math.sin(a) * rr], lathe: Array.from({ length: 11 }, (_, k) => { const q = -Math.PI / 2 + k / 10 * Math.PI; return [fr * Math.sin(q), Math.max(0.05, fr * Math.cos(q))]; }) })); }
+    return P; }
   function render(o, seed, uid) {
     o = o || {}; uid = uid || 'pk' + seed; TILT = o.tilt > 0 ? Math.max(0.02, Math.min(0.4, +o.tilt)) : 0.17; const R = rng(seed), G = geom(o, R, seed), { cx, R: Rw, top, base, H, rAt } = G, look = o.look === 'art' || o.look === 'sil' ? o.look : 'photo', silh = look === 'sil', art = look === 'art' || silh;
     // every pick drawn every time, settings override (adjust again: one change = one change); details use their own streams
@@ -227,7 +249,7 @@
       + `<path d="${sil}" fill="none" stroke="${ol}" stroke-width="${olw}"/><g id="${uid}rim">${top0.join('')}</g>` + (plant.length ? `<g id="${uid}plant">${plant.join('')}</g>` : '')
       + `<metadata>${JSON.stringify({ engine: 'abd-potskin.js', v: 1, seed, o: Object.assign({}, o, { shape: G.sh, mat, col, pat, rim, ink, look, handle: G.hd, spout: G.sp, lid: G.lid ? 2 : 1, plant: G.pl }) }).replace(/</g, '\\u003c')}</metadata></svg>`;
     return { svg, body: svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''), vb: [0, 0, G.W, G.Ht], geom: { shape: G.name, height: G.H, width: r2(G.R * 2), opening: r2(lip.rx * 2), foot: r2(G.foot.rx * 2), tilt: TILT, units: 'mm', base: G.base, lid: G.lid, handle: HANDLES[G.hd], spout: SPOUTS[G.sp], saucer: G.sc, feet: G.ft, plant: PLANTS[G.pl], wave: WAVES[G.wv] }, shape: G.name, handle: HANDLES[G.hd], lidded: G.lid, mat: MATS[mat], colour: col, pattern: PATS[pat], rim: RIMS[rim], ink, look,
-      lathe: G.prof.map(([t, r]) => [r2(t * G.H), r2(r * G.R)]) };   /* the side profile in mm, foot to lip: ABDG_pbr.lathe makes the real 3D pot from it */
+      lathe: G.prof.map(([t, r]) => [r2(t * G.H), r2(r * G.R)]), parts3d: parts3d(G) };   /* the side profile in mm, foot to lip: ABDG_pbr.lathe makes the real 3D pot from it */
   }
   window.ABD_potskin = { render, SHAPES: SHAPES.map((s) => (s ? s[0] : '')), MATS, PATS, RIMS, PAL, HANDLES, SPOUTS, WAVES, FAMS, FAM, PLANTS };
 })();

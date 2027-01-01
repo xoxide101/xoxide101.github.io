@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background maker — ABDGCraft</title>
+<style>
+:root{--acc:#f59e0b;--line:#e5e0d6}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 system-ui;background:#f6f4ef;color:#1f2937}
+header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#fff7e6;border-bottom:3px solid var(--acc);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.bar button,.bar select,.bar input{font:600 12px system-ui;height:28px;border:1px solid #d6d0c4;background:#fff;border-radius:6px;padding:0 8px;color:inherit}
+.bar button{cursor:pointer}.bar button.on{background:var(--acc);border-color:#d97706;color:#fff}.bar .sep{width:1px;height:22px;background:var(--line)}
+.bar input[type=number]{width:70px}.bar label{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+#px{font:600 12px ui-monospace,monospace;color:#92400e;background:#fef3c7;border-radius:6px;padding:4px 8px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw,220px),1fr));gap:10px;padding:12px}
+.card{background:#fff;border:2px solid transparent;border-radius:8px;padding:6px;cursor:pointer;box-shadow:0 1px 3px #0002}.card:hover{border-color:#fcd34d}.card.on{border-color:var(--acc)}
+.card .pv{width:100%;overflow:hidden;border-radius:4px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/14px 14px;display:block}
+.card .pv>*{display:block;width:100%;height:100%}.card .pv canvas,.card .pv img{object-fit:cover}
+.card b{display:block;font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{color:#6b7280}
+#big{position:sticky;bottom:0;background:#fff;border-top:3px solid var(--acc);padding:8px 12px;display:none;gap:12px;align-items:flex-start;box-shadow:0 -4px 14px #0002;z-index:5}
+#big.on{display:flex}#bigpv{flex:none;max-width:42vw;max-height:34vh;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/14px 14px}
+#bigpv>*{display:block;width:100%;height:100%}
+#bigside{display:flex;flex-direction:column;gap:6px;min-width:0}#bigside .row{display:flex;flex-wrap:wrap;gap:6px}
+#bigside button{font:600 12px system-ui;height:30px;border:1px solid #d6d0c4;background:#fff;border-radius:6px;padding:0 10px;cursor:pointer}#bigside button.pri{background:var(--acc);border-color:#d97706;color:#fff}
+#msg{font-size:12px;color:#374151;min-height:18px}#what{font-weight:700}
+</style>
+</head>
+<body class="abdg-railpad" data-abdg-bar="header">
+<header><h1 title="Backgrounds made at the exact size you need: any PressCraft page (named or custom, any unit, × DPI) or any screen size up to 4K and beyond">🌅 Background maker</h1></header>
+<div class="bar">
+  <label title="The size to make: PressCraft pages, print, screens, phones, posts, tiles; or Custom">Size <select id="size"></select></label>
+  <span id="cust" hidden><input id="cw" type="number" min="0.1" step="any" value="8.5" title="Custom width"> × <input id="ch" type="number" min="0.1" step="any" value="11" title="Custom height">
+    <select id="cu" title="Unit: inches, millimetres, centimetres, points (print × DPI) or pixels"><option value="in">in</option><option value="mm">mm</option><option value="cm">cm</option><option value="pt">pt</option><option value="px">px</option></select></span>
+  <label id="dpiL" title="Dots per inch for print (PressCraft prints at 300)">DPI <select id="dpi"></select></label>
+  <button id="turn" title="Turn: portrait ⇄ landscape">⇄ Turn</button>
+  <span id="px" title="What the file will be"></span>
+  <span class="sep"></span>
+  <button data-k="shader" class="on" title="Shader looks: gradients, smoke, waves, grain, light; drawn pixel by pixel at the full size">🌈 Shader looks</button>
+  <button data-k="pattern" class="on" title="Patterns: polka, ditsy, damask, tiles, marble, linen…; vector, the seamless ones repeat across the page">🔁 Patterns</button>
+  <label title="How big the pattern repeats: 0 = normal (15 % of the short side), − smaller, + bigger (doubles every 50)">Pattern size <input id="ps" type="range" min="-100" max="100" value="0" style="width:110px"><span id="psv">0</span></label>
+  <span class="sep"></span>
+  <button id="again" title="A new set of backgrounds">🎲 New set</button>
+  <label title="How many to show">How many <select id="n"><option>12</option><option selected>24</option><option>48</option></select></label>
+</div>
+<div id="grid"></div>
+<div id="big"><div id="bigpv"></div><div id="bigside">
+  <div id="what"></div><div id="msg"></div>
+  <div class="row">
+    <button class="pri" id="bPng" title="PNG at the exact size (DPI written into the file)">🖼 PNG</button>
+    <button id="bJpg" title="JPG at the exact size (smaller file)">📷 JPG</button>
+    <button id="bSvg" title="SVG: patterns stay vector (exact at any DPI); shader looks are embedded at the full size. Print sizes are set in inches">◇ SVG</button>
+    <button class="pri" id="bPress" title="Send to PressCraft: it goes into the Shared Asset Hub as a Background; in PressCraft open the hub and click it: it fills the page, behind everything">📤 Send to PressCraft</button>
+    <button id="bKeep" title="Keep it in My art (this browser)">⭐ Keep</button>
+    <button id="bClip" title="Send to ClipArtCraft as a background">☁ ClipArtCraft</button>
+    <button id="bClose" title="Close (Esc)">✕</button>
+  </div>
+</div></div>
+<iframe id="cf" hidden title="pattern engine"></iframe>
+<script src="shared/abdg-sizes.js?v=20270101b"></script>
+<script src="shaders/abdg-shaders.js?v=20261228-s1"></script>
+<script src="shared/abdg-tile.js?v=20261228-t4"></script>
+<script src="shared/abdg-suite.js?v=20270101d"></script>
+<script>
+// Background maker: every background drawn AT the chosen size (not a thumbnail stretched):
+//   shader looks → ABDG_shaders.render(id, params, w, h) at the full pixel size;
+//   patterns → ABDG_backgrounds recipes through ABDG_compose (the Compose page, in a hidden frame, so they always match it): seamless ones repeat as a vector <pattern>.
+// For agents: window.BGMAKER = { list(), pick(i), svg(i) → Promise<string>, raster(i, 'png'|'jpeg') → Promise<Blob>, press(i), size() }   URL: ?size=in:8.5x11&dpi=300&k=shader|pattern|both
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), Z = window.ABDG_sizes, SH = window.ABDG_shaders, Q = new URLSearchParams(location.search), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const BG_IDS = ['mesh-gradient', 'static-mesh-gradient', 'static-radial-gradient', 'grain-gradient', 'color-panels', 'smoke-ring', 'god-rays', 'metaballs', 'warp', 'swirl', 'spiral', 'neuro-noise', 'waves', 'voronoi', 'perlin-noise', 'simplex-noise', 'dot-grid', 'dithering', 'paper-texture', 'water'];
+  let seed = 1 + Math.floor(Math.random() * 9000), turn = false, items = [], cur = -1, C = null;   // C = the Compose frame's window (pattern engine)
+  const mul = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // ---- size
+  Z.fill($('size')); $('size').insertAdjacentHTML('afterbegin', '<option value="custom">Custom size…</option>'); Z.dpiFill($('dpi'));
+  $('size').value = Q.get('size') && [...$('size').options].some((o) => o.value === Q.get('size')) ? Q.get('size') : 'in:8.5x11'; if (Q.get('dpi')) $('dpi').value = Q.get('dpi');
+  const val = () => ($('size').value === 'custom' ? Z.custom($('cw').value, $('ch').value, $('cu').value) : $('size').value);
+  const size = () => Z.spec(val(), +$('dpi').value, turn);
+  const pct = () => 0.15 * Math.pow(2, +$('ps').value / 50);   // zero-centred: 0 = 15 % of the short side
+  function showSize() { const S = size(); $('cust').hidden = $('size').value !== 'custom'; $('dpiL').hidden = !S.print; $('psv').textContent = $('ps').value;
+    $('px').textContent = `${S.w} × ${S.h} px` + (S.print ? ` · ${S.inches[0]} × ${S.inches[1]} in at ${S.dpi} DPI` : '') + (S.capped ? ' · scaled to the browser limit (SVG stays exact)' : '');
+    document.documentElement.style.setProperty('--cw', (S.w >= S.h ? 240 : 190) + 'px'); }
+  // ---- the set: shader looks and patterns, interleaved
+  const kinds = () => [...document.querySelectorAll('[data-k].on')].map((b) => b.dataset.k);
+  function makeSet() { const r = mul(seed), n = +$('n').value, K = kinds(), out = [], ids = SH ? SH.list.map((s) => s.id).filter((id) => BG_IDS.includes(id)) : [];
+    const BGK = C && C.ABDG_backgrounds ? Object.keys(C.ABDG_backgrounds.kinds) : [];
+    for (let i = 0; out.length < n && i < n * 3; i++) { const k = K[i % K.length];
+      if (k === 'shader' && ids.length) { const id = ids[Math.floor(r() * ids.length)], ent = SH.list.find((s) => s.id === id), pre = (ent && ent.presets) || [], p0 = pre.length ? pre[Math.floor(r() * pre.length)] : null;
+        out.push({ k, id, preset: p0 && p0.name ? p0.name : p0, frame: Math.floor(r() * 4000), name: (ent && ent.name || id) + (p0 && p0.name ? ' · ' + p0.name : '') }); }
+      if (k === 'pattern' && BGK.length) { const kind = BGK[Math.floor(r() * BGK.length)], s = 1 + Math.floor(r() * 99999); out.push({ k, kind, seed: s, name: C.ABDG_backgrounds.kinds[kind] + ' · ' + s }); } }
+    return out; }
+  // ---- drawing one design at a size: { svg } for patterns, a canvas for shaders
+  async function shaderCanvas(it, w, h) { const P = SH.params(it.id, it.preset); let c;
+    try { c = await SH.render(it.id, P, w, h, { frame: it.frame }); } catch (e) { c = null; }
+    if (!c || !c.width) { const k = Math.min(1, 4096 / Math.max(w, h)); const s = await SH.render(it.id, P, Math.round(w * k), Math.round(h * k), { frame: it.frame }); c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(s, 0, 0, w, h); }
+    return c; }
+  function patternArt(it) { const rec = it.rec || (it.rec = C.ABDG_backgrounds.make(it.kind, it.seed)); return it.art || (it.art = Object.assign(C.ABDG_compose.render(rec), { tileRec: !!rec.tile })); }
+  function patternSvg(it, W, H, units) { const A = patternArt(it), css = A.css ? `<style>${A.css}</style>` : '', wh = units ? ` width="${units[0]}" height="${units[1]}"` : ` width="${W}" height="${H}"`;
+    if (A.tileRec) { const pid = 'bgp' + it.kind + it.seed, ts = Math.max(8, Math.round(Math.min(W, H) * pct())), U = [];   /* the tile laid out with <use> copies (Chrome will not draw these tiles inside a <pattern>) */
+      for (let y = 0; y < H; y += ts) for (let x = 0; x < W; x += ts) U.push(`<use href="#${pid}" x="${x}" y="${y}"/>`);
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"${wh}>${css}<defs><svg id="${pid}" viewBox="${A.vb.join(' ')}" width="${ts}" height="${ts}">${A.body}</svg></defs>${U.join('')}</svg>`; }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"${wh}>${css}<svg viewBox="${A.vb.join(' ')}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice">${A.body}</svg></svg>`; }
+  // previews as pictures: each pattern's own styles and ids stay sealed inside it (and it shows exactly as the saved file will)
+  const urls = []; const svgImg = (svg) => { const im = new Image(), u = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); urls.push(u); im.src = u; im.alt = ''; return im; };
+  const units = (S) => (S.print ? [S.inches[0] + 'in', S.inches[1] + 'in'] : null);
+  async function fullSvg(i) { const it = items[i], S = size(); if (it.k === 'pattern') return patternSvg(it, S.w, S.h, units(S));
+    const c = await shaderCanvas(it, S.w, S.h), wh = S.print ? ` width="${S.inches[0]}in" height="${S.inches[1]}in"` : ` width="${S.w}" height="${S.h}"`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${S.w} ${S.h}"${wh}><image width="${S.w}" height="${S.h}" href="${c.toDataURL('image/png')}"/></svg>`; }
+  async function svgToCanvas(svg, w, h) { const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), im = new Image(); im.decoding = 'async';
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('the browser could not draw this pattern')); im.src = url; }); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); URL.revokeObjectURL(url); return c; }
+  async function fullCanvas(i) { const it = items[i], S = size(); return it.k === 'shader' ? shaderCanvas(it, S.w, S.h) : svgToCanvas(patternSvg(it, S.w, S.h), S.w, S.h); }
+  // the shared save helpers (DPI in PNGs, ⭐ Keep, ☁ ClipArtCraft): loaded here if the suite did not (e.g. ?nohelp)
+  const helpers = () => window.ABDG_pagehelp ? Promise.resolve(ABDG_pagehelp) : new Promise((ok) => { const e = document.createElement('script'); e.src = 'shared/abdg-pagehelp.js?v=20270101d'; e.onload = () => ok(window.ABDG_pagehelp || null); e.onerror = () => ok(null); document.head.append(e); });
+  async function raster(i, type = 'png') { const S = size(), c = await fullCanvas(i), b = await new Promise((ok) => c.toBlob(ok, 'image/' + type, 0.92)); const H = type === 'png' ? await helpers() : null; return H ? H.pngDpi(b, S.dpi) : b; }
+  // ---- the grid (previews drawn at the same shape, small)
+  async function draw() { showSize(); const S = size(), pw = 360, ph = Math.max(40, Math.round(pw * S.h / S.w)); items = makeSet(); cur = -1; urls.splice(0).forEach((u) => URL.revokeObjectURL(u)); $('big').classList.remove('on');
+    $('grid').innerHTML = items.map((it, i) => `<div class="card" data-i="${i}" title="${esc(it.name)}: click to choose it"><span class="pv" style="aspect-ratio:${S.w}/${S.h}"></span><b>${it.k === 'shader' ? '🌈' : '🔁'} ${esc(it.name)}</b><small>${it.k === 'shader' ? 'shader look' : patternArt(it).tileRec ? 'pattern · repeats' : 'pattern · fills the page'}</small></div>`).join('');
+    if (!items.length) $('grid').innerHTML = '<p style="padding:20px">Nothing to show: switch on 🌈 Shader looks or 🔁 Patterns.</p>';
+    const my = seed; for (let i = 0; i < items.length; i++) { if (my !== seed) return; const box = $('grid').querySelector(`[data-i="${i}"] .pv`); if (!box) return; const it = items[i];
+      try { if (it.k === 'shader') { const c = await shaderCanvas(it, pw, ph); if (my !== seed) return; box.append(c); } else box.append(svgImg(patternSvg(it, pw, ph))); }   /* previews drawn small: the repeat size is a share of the page, so it is the same design */
+      catch (e) { box.textContent = 'could not draw: ' + e.message; } } }
+  async function pick(i) { cur = i; const it = items[i], S = size(); document.querySelectorAll('.card').forEach((c) => c.classList.toggle('on', +c.dataset.i === i)); $('big').classList.add('on');
+    $('what').textContent = `${it.k === 'shader' ? '🌈' : '🔁'} ${it.name}`; say(`Makes ${S.w} × ${S.h} px${S.print ? ` (${S.inches[0]} × ${S.inches[1]} in at ${S.dpi} DPI)` : ''}. ${it.k === 'pattern' ? 'Vector: the SVG is exact at any size.' : 'Drawn at the full size when you save.'}`);
+    const pv = $('bigpv'), h = Math.min(innerHeight * 0.34, 260); pv.style.height = h + 'px'; pv.style.width = Math.round(h * S.w / S.h) + 'px'; pv.innerHTML = '';
+    if (it.k === 'shader') pv.append(await shaderCanvas(it, Math.round(h * S.w / S.h * 2), Math.round(h * 2))); else pv.append(svgImg(patternSvg(it, Math.round(h * S.w / S.h * 2), Math.round(h * 2)))); }
+  const say = (t) => { $('msg').textContent = t; };
+  const nameOf = (i) => { const S = size(); return `background-${items[i].name.replace(/[^\w]+/g, '-').replace(/-+$/, '').toLowerCase()}-${S.w}x${S.h}`; };
+  const dl = async (blob, name) => { const H = await helpers(); if (H) return H.download(blob, name); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); };
+  async function busy(label, fn) { say(label + '…'); try { await fn(); } catch (e) { say('Could not finish: ' + e.message); } }
+  $('bPng').onclick = () => cur >= 0 && busy('Drawing the PNG', async () => { await dl(await raster(cur, 'png'), nameOf(cur) + '.png'); say('Saved the PNG at the full size.'); });
+  $('bJpg').onclick = () => cur >= 0 && busy('Drawing the JPG', async () => { await dl(await raster(cur, 'jpeg'), nameOf(cur) + '.jpg'); say('Saved the JPG at the full size.'); });
+  $('bSvg').onclick = () => cur >= 0 && busy('Making the SVG', async () => { await dl(new Blob([await fullSvg(cur)], { type: 'image/svg+xml' }), nameOf(cur) + '.svg'); say('Saved the SVG.'); });
+  // PressCraft: the Shared Asset Hub (CraftBus) as a 'background': PressCraft puts it full page, behind everything. Patterns go as vector;
+  // shader looks go as a JPG inside the SVG, kept small enough for the hub (browser storage holds a few MB)
+  async function press(i) { const it = items[i], S = size(); if (!window.ABDG || !ABDG.loadPlugins) throw new Error('the suite bar did not load'); await ABDG.loadPlugins(); if (!window.CraftBus) throw new Error('the Shared Asset Hub did not load');
+    let svg, note = ''; if (it.k === 'pattern') svg = patternSvg(it, S.w, S.h, units(S));
+    else { let k = Math.min(1, 3000 / Math.max(S.w, S.h)), q = 0.86; for (let t = 0; t < 4; t++) { const w = Math.round(S.w * k), h = Math.round(S.h * k), c = await shaderCanvas(it, w, h), url = c.toDataURL('image/jpeg', q);
+        if (url.length < 2.6e6 || t === 3) { svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${units(S) ? units(S)[0] : S.w}" height="${units(S) ? units(S)[1] : S.h}"><image width="${w}" height="${h}" href="${url}"/></svg>`; if (k < 1) note = ` (sent at ${w} × ${h}; save the PNG for the full ${S.w} × ${S.h})`; break; } k *= 0.75; q -= 0.06; } }
+    const rec = CraftBus.send('background', { title: it.name, svg, width: S.w, height: S.h, dpi: S.dpi, page: S.label, from: 'ABDGCraft Background maker' });
+    if (!rec || !(CraftBus.list('background') || []).some((x) => x.id === rec.id)) throw new Error('the hub is full: open it and remove old items');
+    return note; }
+  $('bPress').onclick = () => cur >= 0 && busy('Sending to PressCraft', async () => { const note = await press(cur); say(`Sent to PressCraft${note}. In PressCraft: open the Shared Asset Hub and click it: it fills the page, behind everything.`); });
+  $('bKeep').onclick = () => cur >= 0 && busy('Keeping', async () => { await keepSvg(); const H = await helpers(); if (!H) throw new Error('the save helpers did not load'); await H.keep(); say('Kept in My art.'); });
+  $('bClip').onclick = () => cur >= 0 && busy('Sending to ClipArtCraft', async () => { await keepSvg(); const H = await helpers(); if (!H) throw new Error('the save helpers did not load'); await H.clip(); });
+  $('bClose').onclick = () => { $('big').classList.remove('on'); cur = -1; document.querySelectorAll('.card.on').forEach((c) => c.classList.remove('on')); };
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.abdg-hp')) $('bClose').click(); });
+  // what ℹ How › 💾 Save, ⭐ Keep and ☁ ClipArtCraft use: the chosen background at the chosen size (patterns as vector)
+  let lastSvg = null; window.ABDG_SAVE = () => (cur >= 0 && lastSvg ? { svg: lastSvg, name: nameOf(cur) } : null);
+  const keepSvg = async () => { if (cur >= 0) lastSvg = await fullSvg(cur); }; $('grid').addEventListener('click', async (e) => { const c = e.target.closest('.card'); if (!c) return; await pick(+c.dataset.i); keepSvg(); });
+  // ---- controls
+  ['size', 'dpi', 'cw', 'ch', 'cu', 'n'].forEach((id) => ($(id).onchange = () => draw())); $('turn').onclick = () => { turn = !turn; $('turn').classList.toggle('on', turn); draw(); };
+  $('ps').oninput = () => { $('psv').textContent = $('ps').value; }; $('ps').onchange = () => draw();
+  document.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { b.classList.toggle('on'); draw(); })); $('again').onclick = () => { seed += 7919; draw(); };
+  if (Q.get('k') === 'shader' || Q.get('k') === 'pattern') document.querySelectorAll('[data-k]').forEach((b) => b.classList.toggle('on', b.dataset.k === Q.get('k')));
+  window.BGMAKER = { list: () => items.map((it) => ({ k: it.k, name: it.name })), pick, svg: fullSvg, raster, press, size };
+  // the pattern engine: the Compose page in a hidden frame (same files as Compose, nothing copied)
+  showSize(); draw();
+  const f = $('cf'); f.onload = () => { try { C = f.contentWindow; if (C.ABDG_backgrounds && C.ABDG_compose) draw(); else say('The pattern engine did not load: only shader looks show.'); } catch (e) { say('The pattern engine could not be reached.'); } };
+  f.src = 'compose/index.html?nohelp=1&api=1';
+})();
+</script>
+</body>
+</html>

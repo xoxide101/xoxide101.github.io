@@ -75,5 +75,5 @@ All maps in a set are the same size. Seamless sources give seamless maps: normal
 - **Solids:** `ABDG_pbr.lathe([[y, r], …], { wall, seg })` spins a side profile (foot to lip) into a closed solid: outer wall, base, inner wall, floor and rim. With `wall: 0` it's one open surface. UVs: u goes round the object (0–1); v runs up the outside in 0–0.5 and down the inside in 0.5–1.
 - **Files:** `ABDG_pbr.glb(mesh, material, { base, orm, normal }, name)` writes one binary `.glb` (glTF 2.0) with the maps embedded. It opens in Blender, Windows 3D Viewer, three.js and game engines, and slicers can import it.
 - **Previews** use `ABDG_pbr.threeMesh(THREE, mesh, material)`, the same data as the file, so what you see is what you export.
-- **First user:** Pot skins › ∑ big view › 🧊 3D look / ⬇ 3D pot (.glb), the body only for now. Handles, spouts, lids, saucers, and the painted pattern as a texture come next. Books and shelves follow the same rules (they're boxes, not lathes).
+- **First user:** Pot skins › ∑ big view › 🧊 3D look / ⬇ 3D pot (.glb), with every handle style, the teapot spout (tapered tube), lid and knob, saucer and three feet, all merged into one solid (`ABDG_pbr.build(parts)`, with `tube()` for bars along a curve). The painted pattern as a texture comes next. Books and shelves follow the same rules (they're boxes, not lathes).
 

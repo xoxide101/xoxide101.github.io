@@ -1,6 +1,6 @@
 /* ABDGCraft SIZES (2027-01-01): one list of output sizes for every page, so a background, texture or picture can be
    made exactly right for a screen, a phone, a post, a shop listing or a print at any DPI.
-   Values:  tile:N (square, px) · px:WxH (screens and posts, px) · in:WxH (print, inches × DPI) · mm:WxH (print, mm × DPI)
+   Values:  tile:N (square, px) · px:WxH (screens and posts, px) · in: / mm: / cm: / pt:WxH (print, × DPI; any custom size, the way PressCraft takes page sizes)
      ABDG_sizes.groups               → [[group name, [[value, label], …]], …]
      ABDG_sizes.fill(select, keep?)  → fills a <select> with every size (keeps the value it had when it is still there)
      ABDG_sizes.dpiFill(select)      → fills a <select> with the DPI steps (300 picked)
@@ -10,6 +10,9 @@
 (function () {
   'use strict';
   const G = [
+    ['PressCraft pages (× DPI)', [['in:8.5x11', 'Letter 8.5 × 11″'], ['in:8.5x14', 'Legal 8.5 × 14″'], ['in:11x17', 'Tabloid 11 × 17″'], ['in:17x22', 'Broadsheet 17 × 22″'], ['in:5.5x8.5', 'Half letter 5.5 × 8.5″'],
+      ['mm:210x297', 'A4 210 × 297 mm'], ['mm:297x420', 'A3 297 × 420 mm'], ['mm:148x210', 'A5 148 × 210 mm'], ['in:5x7', 'Greeting card 5 × 7″'], ['in:6x4', 'Postcard 6 × 4″'], ['in:3.5x2', 'Business card 3.5 × 2″'],
+      ['mm:120x120', 'CD / DVD label 120 × 120 mm'], ['in:6x9', 'Book 6 × 9″'], ['in:8.5x5.5', 'Brochure panel 8.5 × 5.5″'], ['in:24x72', 'Banner 2 × 6 ft'], ['in:11x8.5', 'Certificate 11 × 8.5″']]],
     ['Square tiles (seamless)', [['tile:512', 'Tile 512 × 512'], ['tile:1024', 'Tile 1024 × 1024'], ['tile:2048', 'Tile 2048 × 2048'], ['tile:4096', 'Tile 4096 × 4096'], ['tile:8192', 'Tile 8192 × 8192']]],
     ['Monitors', [['px:1280x720', 'HD 720p · 1280 × 720'], ['px:1366x768', 'Laptop HD · 1366 × 768'], ['px:1440x900', 'WXGA+ · 1440 × 900'], ['px:1600x900', 'HD+ · 1600 × 900'],
       ['px:1920x1080', 'Full HD 1080p · 1920 × 1080'], ['px:1920x1200', 'WUXGA 16:10 · 1920 × 1200'], ['px:2560x1080', 'Ultrawide 21:9 · 2560 × 1080'], ['px:2560x1440', 'QHD 1440p · 2560 × 1440'],
@@ -29,13 +32,15 @@
   const DPI = [72, 96, 150, 200, 300, 350, 600, 1200, 2400], MAX = 16384, AREA = 268e6;
   function spec(v, dpi, turn) {
     const [k, s] = String(v || 'tile:1024').split(':'), d = +dpi || 300; let [a, b] = String(s).split('x').map(Number); if (k === 'tile') b = a;
-    const print = k === 'in' || k === 'mm', inch = k === 'mm' ? 25.4 : 1; if (turn && k !== 'tile') [a, b] = [b, a];
+    const inch = { in: 1, mm: 25.4, cm: 2.54, pt: 72 }[k] || 1, print = k in { in: 1, mm: 1, cm: 1, pt: 1 }; if (turn && k !== 'tile') [a, b] = [b, a];
     let w = print ? Math.round(a / inch * d) : a, h = print ? Math.round(b / inch * d) : b, capped = false;
     const f = Math.min(1, MAX / Math.max(w, h), Math.sqrt(AREA / (w * h))); if (f < 1) { w = Math.floor(w * f); h = Math.floor(h * f); capped = true; }
-    const lab = (G.flatMap((g) => g[1]).find((x) => x[0] === v) || [v, v])[1];
+    const lab = (G.flatMap((g) => g[1]).find((x) => x[0] === v) || [v, `Custom ${a} × ${b} ${k === 'in' ? '″' : k}`])[1];
     return { w, h, dpi: print ? d : 96, label: lab + (turn && k !== 'tile' ? ' (turned)' : ''), inches: print ? [+(a / inch).toFixed(2), +(b / inch).toFixed(2)] : [+(w / d).toFixed(2), +(h / d).toFixed(2)], print, capped, tile: k === 'tile', key: `${w}x${h}${print ? '-' + d + 'dpi' : ''}` };
   }
   function fill(sel, keep = true) { const was = keep && sel.value; sel.innerHTML = G.map(([g, L]) => `<optgroup label="${g}">${L.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</optgroup>`).join(''); if (was && [...sel.options].some((o) => o.value === was)) sel.value = was; return sel; }
   function dpiFill(sel, pick = 300) { sel.innerHTML = DPI.map((d) => `<option value="${d}"${d === pick ? ' selected' : ''}>${d} DPI</option>`).join(''); return sel; }
-  window.ABDG_sizes = { groups: G, dpi: DPI, max: MAX, spec, fill, dpiFill };
+  // custom(w, h, unit) → a size value for any page: unit in · mm · cm · pt (print × DPI) or px
+  const custom = (w, h, unit = 'in') => `${unit}:${+w}x${+h}`;
+  window.ABDG_sizes = { groups: G, dpi: DPI, max: MAX, spec, fill, dpiFill, custom };
 })();
