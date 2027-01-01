@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Originals and what was made — ABDGCraft</title>
+<style>
+:root{--bg:#f6f4ef;--ink:#1f2937;--line:#e5e0d6;--acc:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 system-ui;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#fff7e6;border-bottom:3px solid var(--acc);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;white-space:nowrap}
+#bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px;background:#fff;border-bottom:1px solid var(--line)}
+#bar button,#bar select,#bar a.b{font:600 12px system-ui;height:28px;border:1px solid #d6d0c4;background:#fff;border-radius:6px;padding:0 10px;cursor:pointer;color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+#bar button.on{background:var(--acc);border-color:#d97706;color:#fff}#bar .sep{width:1px;height:22px;background:var(--line)}
+#wrap{flex:1;display:grid;grid-template-columns:230px minmax(0,1fr);min-height:0}
+#list{overflow:auto;border-right:1px solid var(--line);background:#fff;padding:6px}
+#list .it{display:flex;gap:8px;align-items:center;padding:4px;border-radius:6px;cursor:pointer}#list .it:hover{background:#fef3c7}#list .it.on{background:#fde68a}
+#list .it svg,#list .it img{width:46px;height:38px;object-fit:contain;flex:none;background:#eee;border-radius:3px}#list .it span{font-size:12px}
+#drop{display:none;gap:8px;padding:6px;flex-direction:column}#drop.on{display:flex}
+#drop label{border:2px dashed #d6d0c4;border-radius:8px;padding:12px;text-align:center;cursor:pointer;background:#fffdf7}#drop label.has{border-color:var(--acc)}
+#stage{position:relative;overflow:hidden;background:#fff;cursor:grab;user-select:none}#stage.drag{cursor:grabbing}
+#stage.chk{background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/20px 20px}#stage.blk{background:#111}
+.pane{position:absolute;top:0;bottom:0;overflow:hidden}.pane .art{position:absolute;left:0;top:0;transform-origin:0 0}.pane .art img{display:block;width:100%;height:100%;object-fit:contain}
+.pane .tag{position:absolute;left:8px;top:8px;z-index:2;font:700 11px system-ui;background:#000a;color:#fff;border-radius:5px;padding:3px 7px;pointer-events:none}
+#wipe{position:absolute;top:0;bottom:0;width:3px;background:var(--acc);z-index:3;cursor:ew-resize;box-shadow:0 0 0 1px #fff}
+#wipe::after{content:'◀ ▶';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--acc);color:#fff;font:700 11px system-ui;padding:4px 6px;border-radius:12px;white-space:nowrap}
+#info{padding:5px 12px;background:#fff;border-top:1px solid var(--line);font-size:12px;color:#555;min-height:26px}
+#msg{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:30px;color:#6b7280;font-size:14px;z-index:4;pointer-events:none}#msg.on{display:grid}
+</style>
+</head>
+<body class="abdg-railpad" data-abdg-bar="header">
+<header><h1 title="See the original beside what was made from it: side by side, a wipe, or one at a time, with the same zoom on both">👁 Originals and what was made</h1></header>
+<div id="bar">
+  <select id="src" title="Which pairs: famous paintings (the full-colour original and our traced version), or any two files of your own"><option value="paint">🖼 Famous paintings</option><option value="own">📂 Your own pair (two files)</option></select>
+  <span class="sep"></span>
+  <button data-m="orig" title="The original only (shown exactly as the file is)">👁 Original</button>
+  <button data-m="made" title="What was made from it only">✨ Made</button>
+  <button data-m="side" class="on" title="Both side by side, zoomed and moved together">◧ Side by side</button>
+  <button data-m="wipe" title="One over the other: drag the orange line to wipe between them">◐ Wipe</button>
+  <span class="sep"></span>
+  <button id="fit" title="Fit in the window (double-click the picture does the same)">⤢ Fit</button>
+  <button id="z1" title="Zoom to 400 % at the centre">🔍 400 %</button>
+  <select id="bgs" title="What is behind the pictures"><option value="">White</option><option value="chk">Checks</option><option value="blk">Black</option></select>
+  <span class="sep"></span>
+  <button id="prev" title="The one before (←)">◀</button><button id="next" title="The next one (→)">▶</button>
+  <button id="big" title="Open in the big viewer (deep zoom, tiles, 👁 Original / Made switch, save)">🔍 View big</button>
+  <a class="b" id="dl" download title="Download the original file exactly as it is (no conversion)">⬇ Original file</a>
+</div>
+<div id="wrap">
+  <div id="list"><div id="drop">
+    <label id="dO" title="The original: a picture or SVG file">👁 Original<br><small>click or drop a file</small><input type="file" accept="image/*,.svg" hidden></label>
+    <label id="dM" title="What was made or generated from it">✨ Made / generated<br><small>click or drop a file</small><input type="file" accept="image/*,.svg" hidden></label>
+    <small>Files stay in this browser tab; nothing is uploaded.</small></div><div id="items"></div></div>
+  <div id="stage"><div class="pane" id="pA"><span class="tag">👁 Original</span><div class="art"><img alt="original"></div></div><div class="pane" id="pB"><span class="tag">✨ Made</span><div class="art"><img alt="made"></div></div><div id="wipe" hidden></div><div id="msg"></div></div>
+</div>
+<div id="info">Pick a painting on the left. Scroll to zoom, drag to move: both sides move together.</div>
+<script src="abdcraft/paintings/index.js"></script>
+<script src="abdcraft/paintings/mini.js"></script>
+<script src="abdcraft/paintings/full/index.js" onerror="window.ABD_PAINT_FULL = window.ABD_PAINT_FULL || {}"></script>
+<script src="shared/abdg-tile.js?v=20261228-t4"></script>
+<script src="shared/abdg-suite.js?v=20270101b"></script>
+<script>
+// Originals and what was made: a pair = { name, orig: { src, w, h, file? }, made: { src, w, h, note } }; both drawn as pictures (the original is the file itself, never converted).
+// For agents: window.ORIGINALS = { pick(i), mode(m), pair() }   ?src=paint|own  &key=p-006  &m=orig|made|side|wipe
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const FULL = window.ABD_PAINT_FULL || {}, LIST = (window.ABD_PAINT_LIST || []).filter(([k]) => FULL[k] || true);
+  let mode = /^(orig|made|side|wipe)$/.test(Q.get('m') || '') ? Q.get('m') : 'side', cur = null, idx = -1, wx = 0.5;
+  const T = { s: 1, x: 0, y: 0 };   // the shared view: scale and offset, in original-picture units
+  const own = { orig: null, made: null };
+  // ---- the made version of a painting: its traced colour regions, drawn from paintings/<key>.js
+  const loaded = {}; const need = (k) => loaded[k] || (loaded[k] = new Promise((ok) => { if (window.ABD_PAINT && ABD_PAINT[k]) return ok(true); const s = document.createElement('script'); s.src = `abdcraft/paintings/${k}.js`; s.onload = () => ok(true); s.onerror = () => ok(false); document.head.append(s); }));
+  const madeSvg = (P) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${P.w} ${P.h}" width="${P.w}" height="${P.h}">${P.r.map(([i, d]) => `<path fill="${P.pal[i]}" d="${d}"/>`).join('')}</svg>`;
+  async function paintPair(k, t) { await need(k); const P = window.ABD_PAINT && ABD_PAINT[k], F = FULL[k];
+    const made = P ? { src: URL.createObjectURL(new Blob([madeSvg(P)], { type: 'image/svg+xml' })), w: P.w, h: P.h, note: `our traced version: ${P.pal.length} colours, ${P.r.length} regions` } : null;
+    const orig = F ? { src: 'abdcraft/paintings/full/' + F[0], w: F[1], h: F[2], file: F[0], note: 'the full-colour original SVG, exactly as rendered' } : null;
+    return { name: t, key: k, orig, made }; }
+  // ---- the list
+  function list() { const v = $('src').value; $('drop').classList.toggle('on', v === 'own');
+    $('items').innerHTML = v === 'paint' ? LIST.map(([k, t], i) => { const m = window.ABD_PAINT_MINI && ABD_PAINT_MINI[k]; return `<div class="it" data-i="${i}" title="${esc(t)} (${k})${FULL[k] ? '' : ' · no full-colour original on this copy'}">${m ? `<svg viewBox="0 0 ${m.w} ${m.h}">${m.s}</svg>` : '<svg></svg>'}<span>${esc(t)}${FULL[k] ? '' : ' <small>(traced only)</small>'}</span></div>`; }).join('') : ''; }
+  async function pick(i) { if ($('src').value !== 'paint') return; idx = (i + LIST.length) % LIST.length; const [k, t] = LIST[idx];
+    document.querySelectorAll('#items .it').forEach((e) => e.classList.toggle('on', +e.dataset.i === idx)); const e = document.querySelector(`#items .it[data-i="${idx}"]`); if (e) e.scrollIntoView({ block: 'nearest' });
+    say(`Loading ${t}…`); cur = await paintPair(k, t); show(true); }
+  // ---- drawing: both panes share T; the made picture is scaled to the original's size so they line up
+  const size = () => { const o = cur && (cur.orig || cur.made); return o ? [o.w, o.h] : [100, 100]; };
+  function layout() { const st = $('stage'), W = st.clientWidth, H = st.clientHeight, A = $('pA'), B = $('pB'), wp = $('wipe');
+    const side = mode === 'side'; A.style.left = '0'; A.style.width = side ? W / 2 - 1 + 'px' : W + 'px'; B.style.left = side ? W / 2 + 1 + 'px' : '0'; B.style.width = side ? W / 2 - 1 + 'px' : W + 'px';
+    A.hidden = mode === 'made'; B.hidden = mode === 'orig'; wp.hidden = mode !== 'wipe'; B.style.clipPath = mode === 'wipe' ? `inset(0 0 0 ${wx * 100}%)` : ''; wp.style.left = wx * W - 1 + 'px';
+    const [w, h] = size(); for (const p of [A, B]) { const a = p.querySelector('.art'); a.style.width = w + 'px'; a.style.height = h + 'px'; a.style.transform = `translate(${T.x}px,${T.y}px) scale(${T.s})`; } }
+  function fit() { const st = $('stage'), side = mode === 'side', W = (side ? st.clientWidth / 2 : st.clientWidth) - 20, H = st.clientHeight - 20, [w, h] = size(); T.s = Math.min(W / w, H / h); T.x = (W + 20 - w * T.s) / 2; T.y = (H + 20 - h * T.s) / 2; layout(); }
+  function show(refit) { const A = $('pA').querySelector('img'), B = $('pB').querySelector('img'), m = $('msg');
+    if (!cur) { m.classList.add('on'); m.textContent = $('src').value === 'own' ? 'Put an original and a made (or generated) file in the two boxes on the left.' : 'Pick a painting on the left.'; return; }
+    m.classList.toggle('on', !cur.orig || !cur.made); m.textContent = !cur.orig ? 'The full-colour original is not on this copy (it is on the servers): only the made version shows.' : !cur.made ? 'Nothing made from this yet: only the original shows.' : '';
+    A.src = cur.orig ? cur.orig.src : ''; B.src = cur.made ? cur.made.src : ''; $('dl').hidden = !(cur.orig && cur.orig.file); if (cur.orig && cur.orig.file) { $('dl').href = cur.orig.src; $('dl').setAttribute('download', cur.orig.file); }
+    say(`${cur.name}${cur.key ? ' (' + cur.key + ')' : ''} · 👁 Original ${cur.orig ? `${cur.orig.w} × ${cur.orig.h}, ${cur.orig.note || ''}` : 'missing'} · ✨ Made ${cur.made ? `${cur.made.w} × ${cur.made.h}, ${cur.made.note || ''}` : 'missing'}`);
+    if (refit) fit(); else layout(); }
+  const say = (t) => { $('info').textContent = t; };
+  function setMode(m) { mode = m; document.querySelectorAll('#bar [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === m)); fit(); }
+  // ---- zoom and move (wheel at the pointer, drag; the wipe line drags on its own)
+  const st = $('stage'); let drag = null;
+  st.addEventListener('wheel', (e) => { e.preventDefault(); const r = (mode === 'side' && e.offsetX > st.clientWidth / 2 ? $('pB') : $('pA')).getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015), s = Math.max(0.02, Math.min(64, T.s * k)); T.x = px - (px - T.x) * s / T.s; T.y = py - (py - T.y) * s / T.s; T.s = s; layout(); }, { passive: false });
+  st.addEventListener('pointerdown', (e) => { if (e.button) return; st.setPointerCapture(e.pointerId); drag = e.target === $('wipe') ? { wipe: true } : { x: e.clientX - T.x, y: e.clientY - T.y }; st.classList.add('drag'); });
+  st.addEventListener('pointermove', (e) => { if (!drag) return; if (drag.wipe) { const r = st.getBoundingClientRect(); wx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); } else { T.x = e.clientX - drag.x; T.y = e.clientY - drag.y; } layout(); });
+  st.addEventListener('pointerup', () => { drag = null; st.classList.remove('drag'); }); st.addEventListener('dblclick', fit);
+  $('fit').onclick = fit; $('z1').onclick = () => { const r = $('pA').getBoundingClientRect(), cx = (mode === 'side' ? r.width : st.clientWidth) / 2, cy = st.clientHeight / 2, s = 4; T.x = cx - (cx - T.x) * s / T.s; T.y = cy - (cy - T.y) * s / T.s; T.s = s; layout(); };
+  $('bgs').onchange = () => { st.className = $('bgs').value; }; addEventListener('resize', () => cur && fit());
+  document.querySelectorAll('#bar [data-m]').forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
+  $('items').addEventListener('click', (e) => { const it = e.target.closest('.it'); if (it) pick(+it.dataset.i); });
+  $('prev').onclick = () => pick(idx - 1); $('next').onclick = () => pick(idx + 1);
+  addEventListener('keydown', (e) => { if (/input|select|textarea/i.test(e.target.tagName) || document.querySelector('#abdg-viewer.on')) return; if (e.key === 'ArrowRight') pick(idx + 1); if (e.key === 'ArrowLeft') pick(idx - 1); });
+  $('big').onclick = () => { if (!cur || !window.ABDG_tile) return; const mk = (o) => ({ img: o.src, vb: [0, 0, cur.orig ? cur.orig.w : o.w, cur.orig ? cur.orig.h : o.h] });
+    const it = Object.assign(cur.made ? mk(cur.made) : mk(cur.orig), { label: cur.name, tile: false, bg: 'wht' }); if (cur.orig && cur.made) { it.orig = mk(cur.orig); it.origLabel = 'The original, exactly as the file is'; }
+    ABDG_tile.view(it); if (mode === 'orig' && it.orig) setTimeout(() => { const b = document.querySelector('#abdg-viewer [data-show="orig"]'); if (b) b.click(); }, 50); };
+  // ---- your own pair
+  function ownFile(which, f) { if (!f) return; const url = URL.createObjectURL(f), im = new Image(); im.onload = () => { own[which] = { src: url, w: im.naturalWidth || 1000, h: im.naturalHeight || 1000, note: f.name }; $(which === 'orig' ? 'dO' : 'dM').classList.add('has'); $(which === 'orig' ? 'dO' : 'dM').querySelector('small').textContent = f.name;
+      if (own.orig || own.made) { cur = { name: 'Your pair', orig: own.orig, made: own.made }; show(true); } }; im.src = url; }
+  for (const [id, w] of [['dO', 'orig'], ['dM', 'made']]) { const L = $(id), inp = L.querySelector('input'); inp.onchange = () => ownFile(w, inp.files[0]);
+    L.addEventListener('dragover', (e) => e.preventDefault()); L.addEventListener('drop', (e) => { e.preventDefault(); ownFile(w, e.dataTransfer.files[0]); }); }
+  $('src').onchange = () => { cur = null; list(); show(); if ($('src').value === 'paint') pick(Math.max(0, idx)); };
+  // what 💾 Save (ℹ How) saves: the side showing (the original when both show)
+  window.ABDG_SAVE = () => { if (!cur) return null; const o = mode === 'made' ? cur.made : cur.orig || cur.made, c = document.createElement('canvas'), im = (mode === 'made' ? $('pB') : $('pA')).querySelector('img'); if (!o || !im.complete) return null; c.width = o.w; c.height = o.h; c.getContext('2d').drawImage(im, 0, 0, o.w, o.h); return { canvas: c, name: (cur.key || 'pair') + (mode === 'made' ? '-made' : '-original') }; };
+  window.ORIGINALS = { pick, mode: setMode, pair: () => cur };
+  if (Q.get('src') === 'own') $('src').value = 'own';
+  list(); setMode(mode); const k0 = LIST.findIndex(([k]) => k === Q.get('key')); if ($('src').value === 'paint') pick(k0 >= 0 ? k0 : 5); else show();
+})();
+</script>
+</body>
+</html>
