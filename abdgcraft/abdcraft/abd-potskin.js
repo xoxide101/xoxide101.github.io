@@ -251,7 +251,7 @@
       + `<path d="${sil}" fill="none" stroke="${ol}" stroke-width="${olw}"/><g id="${uid}rim">${top0.join('')}</g>` + (plant.length ? `<g id="${uid}plant">${plant.join('')}</g>` : '')
       + `<metadata>${JSON.stringify({ engine: 'abd-potskin.js', v: 1, seed, o: Object.assign({}, o, { shape: G.sh, mat, col, pat, rim, ink, look, handle: G.hd, spout: G.sp, lid: G.lid ? 2 : 1, plant: G.pl }) }).replace(/</g, '\\u003c')}</metadata></svg>`;
     return { svg, body: svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''), vb: [0, 0, G.W, G.Ht], geom: { shape: G.name, height: G.H, width: r2(G.R * 2), opening: r2(lip.rx * 2), foot: r2(G.foot.rx * 2), tilt: TILT, units: 'mm', base: G.base, lid: G.lid, handle: HANDLES[G.hd], spout: SPOUTS[G.sp], saucer: G.sc, feet: G.ft, plant: PLANTS[G.pl], wave: WAVES[G.wv] }, shape: G.name, handle: HANDLES[G.hd], lidded: G.lid, mat: MATS[mat], colour: col, pattern: PATS[pat], rim: RIMS[rim], ink, look,
-      lathe: G.prof.map(([t, r]) => [r2(t * G.H), r2(r * G.R)]), parts3d: parts3d(G) };   /* the side profile in mm, foot to lip: ABDG_pbr.lathe makes the real 3D pot from it */
+      lathe: G.prof.map(([t, r]) => [r2(t * G.H), r2(r * G.R)]), parts3d: parts3d(G), plant3d: G.pl > 1 && !G.lid ? { kind: G.pl, h: r2(G.ph), top: r2(G.H), r: r2(G.R * G.rAt(1)), rMax: r2(G.R * Math.max(...G.prof.map((q) => q[1]))), seed } : null };   /* the side profile in mm, foot to lip: ABDG_pbr.lathe makes the real 3D pot from it */
   }
   window.ABD_potskin = { render, SHAPES: SHAPES.map((s) => (s ? s[0] : '')), MATS, PATS, RIMS, PAL, HANDLES, SPOUTS, WAVES, FAMS, FAM, PLANTS };
 })();

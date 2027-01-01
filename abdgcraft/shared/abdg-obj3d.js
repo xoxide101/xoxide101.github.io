@@ -1,6 +1,6 @@
 /* ABDGCraft 3D OBJECTS (2027-01-01): the generated things as craft-pbr/1 solids with their art as a picture.
    ABDG_obj3d.book({ kind, seed, pages }, { px })  → { mesh, mat, tex (canvas), G (the book math), r (the wrap render), mn (material name) }
-   ABDG_obj3d.pot(o, seed, { wall, px, pattern })  → { mesh, mat, tex, r }
+   ABDG_obj3d.pot(o, seed, { wall, px, pattern, plant })  → { mesh, mat, tex, r, extras: [{ name, mesh, mat }] (soil and plant, in the same frame) }
    ABDG_obj3d.png(canvas) / .jpg(canvas) → picture bytes for ABDG_pbr.glb / glbScene (either works).   Needs abdg-pbr.js, and abd-bookskin.js / abd-potskin.js for books / pots.
    Picture layout (both): the art on the top 90 %, then plain strips (board edge or body colour 0.90–0.95, page edges 0.95–1). Sizes in mm, Y up. */
 (function () {
@@ -37,8 +37,34 @@
   async function pot(o, seed, opt = {}) { const K = window.ABD_potskin; if (!K) throw new Error('the pot engine (abd-potskin.js) is not loaded');
     const r = opt.r || K.render(o, seed, 'g3' + seed), tex = opt.pattern === false ? null : await potTex(o, seed, opt.px || 2048).catch(() => null), mat = PB().material(r.mat, r.colour);
     if (tex) { const f = mat.pbrMetallicRoughness.baseColorFactor; mat.pbrMetallicRoughness.baseColorFactor = [1, 1, 1, f[3]]; }   /* glTF multiplies the picture by the factor: white keeps its colours */
-    const parts = [{ lathe: r.lathe, wall: opt.wall == null ? 3 : opt.wall, uv: tex ? 'wrap' : undefined }].concat(opt.bodyOnly ? [] : r.parts3d || []);
-    return { mesh: PB().build(parts, { seg: opt.seg || 128 }), mat, tex, r }; }
+    const B = PB(), parts = [{ lathe: r.lathe, wall: opt.wall == null ? 3 : opt.wall, uv: tex ? 'wrap' : undefined }].concat(opt.bodyOnly ? [] : r.parts3d || []);
+    const raw = B.build(parts, { seg: opt.seg || 128, noStand: true }), dy = -raw.box[1] * 1000, mesh = B.stand(raw);   // the plant is grown in the pot's own frame, then lifted the same amount
+    const extras = opt.plant === false || !r.plant3d ? [] : plant(r.plant3d, opt.wall == null ? 3 : opt.wall).map((e) => Object.assign(e, { mesh: B.move(e.mesh, [0, dy, 0]) }));
+    return { mesh, mat, tex, r, extras }; }
 
-  window.ABDG_obj3d = { book, bookTex, bookMesh, pot, potTex, png, jpg, image, pbrOf };
+  // —— plants (2027-01-01): grown from the engine's plant3d { kind 2 leafy, 3 rosette, 4 grass, 5 trailing vine, h (mm), top (rim y), r (opening radius), seed }
+  // leaves are blades along a rising, arching path (width swells then tapers: sin^0.8); the soil is a flat disc just below the rim
+  function plant(P3, wall) { const B = PB(), rnd = ((sd) => { let s = (Math.abs(Math.round(sd * 7 + 13)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(P3.seed), R = rnd;
+    const h = P3.h, rIn = Math.max(2, P3.r - wall), sy = P3.top - Math.max(3, P3.top * 0.05), GR = ['#3f7a3a', '#4f8f45', '#2e5e2e', '#5f9f4c', '#6b8f3a'], green = GR[Math.floor(R() * GR.length)];
+    const leaf = (bx, bz, yaw, pitch, len, droop, wid, n = 9, by = sy) => { const path = [], hw = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), d = len * u * Math.cos(pitch), y = len * u * Math.sin(pitch) - droop * len * u * u;
+        path.push([bx + Math.cos(yaw) * d, by + y, bz + Math.sin(yaw) * d]); hw.push(Math.max(0.25, wid * Math.pow(Math.sin(Math.PI * Math.min(0.98, u * 0.92 + 0.04)), 0.8))); } return B.blade(path, hw); };
+    const L = [], stems = [];
+    if (P3.kind === 2 || P3.kind === 5) { const n = P3.kind === 5 ? 4 : 7 + Math.floor(R() * 5); for (let i = 0; i < n; i++) { const yaw = i / n * Math.PI * 2 + (R() - 0.5) * 0.5, len = h * (P3.kind === 5 ? 0.6 : 0.8 + 0.35 * R());   /* tip height ≈ len × (sin pitch − droop): upright, arching at the end */
+        L.push(leaf(Math.cos(yaw) * rIn * 0.12, Math.sin(yaw) * rIn * 0.12, yaw, 1.1 + R() * 0.3, len, 0.2 + R() * 0.25, len * 0.19, 11)); } }
+    if (P3.kind === 3) for (let j = 0; j < 3; j++) { const n = 9 - j * 2; for (let i = 0; i < n; i++) { const yaw = (i + j * 0.5) / n * Math.PI * 2, len = Math.min(rIn * 1.1, h * 0.5) * (1 - j * 0.22);
+        L.push(leaf(0, 0, yaw, 0.3 + j * 0.38, len, 0.12, len * 0.34, 7)); } }
+    if (P3.kind === 4) { const n = 22 + Math.floor(R() * 10); for (let i = 0; i < n; i++) { const yaw = R() * Math.PI * 2, rr = Math.sqrt(R()) * rIn * 0.6, len = h * (0.55 + 0.5 * R());
+        L.push(leaf(Math.cos(yaw) * rr, Math.sin(yaw) * rr, yaw + (R() - 0.5), 1.2 + R() * 0.3, len, 0.25 + R() * 0.2, 1 + len * 0.02, 8)); } }
+    if (P3.kind === 5) [0.4, 1.9, 3.5, 5.0].forEach((yaw) => { const drop = P3.top * (0.35 + 0.35 * R()), rim = P3.r + 3, out = Math.max(rim, (P3.rMax || P3.r) * 1.05 + 3), path = [];   // trailing stems: up over the rim, out past the widest part of the pot, then down
+        for (let i = 0; i <= 16; i++) { const u = i / 16; let rr, y;
+          if (u < 0.25) { rr = rIn * 0.5 + (rim - rIn * 0.5) * (u / 0.25); y = sy + 6 * Math.sin(u / 0.25 * Math.PI / 2); }
+          else if (u < 0.5) { const v = (u - 0.25) / 0.25; rr = rim + (out - rim) * Math.sin(v * Math.PI / 2); y = sy + 6 - drop * 0.35 * v * v; }
+          else { const v = (u - 0.5) / 0.5; rr = out + v * 4; y = sy + 6 - drop * (0.35 + 0.65 * v); }
+          path.push([Math.cos(yaw) * rr, y, Math.sin(yaw) * rr]); }
+        stems.push(B.tube(path, 1.1, { seg: 6 })); path.forEach((q, i) => { if (i > 2 && i % 2 === 0) L.push(leaf(q[0], q[2], yaw + (i % 4 ? 0.6 : -0.6), -0.2, h * 0.14, 0.1, h * 0.05, 6, q[1])); }); });
+    const out = [{ name: 'soil', mesh: B.lathe([[sy, 0.2], [sy, rIn]], { wall: 0, seg: 48 }), mat: B.material('soil', '#4a3222') }];
+    if (L.length || stems.length) out.push({ name: 'plant', mesh: B.merge(L.concat(stems)), mat: B.material('plant', green) }); return out; }
+
+
+  window.ABDG_obj3d = { book, bookTex, bookMesh, pot, potTex, plant, png, jpg, image, pbrOf };
 })();

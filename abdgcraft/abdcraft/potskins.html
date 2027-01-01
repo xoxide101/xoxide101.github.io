@@ -62,9 +62,9 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <script src="../shared/abdg-savesvg.js?v=20261227-s2"></script>
 <script src="../shared/abdg-packin.js?v=20261227-i2"></script>
 <script src="../shared/abdg-adjust.js?v=20261227-a3"></script>
-<script src="abd-potskin.js?v=20270101-p8"></script>
-<script src="../shared/abdg-pbr.js?v=20270101g"></script>
-<script src="../shared/abdg-obj3d.js?v=20270101g"></script>
+<script src="abd-potskin.js?v=20270101-p9"></script>
+<script src="../shared/abdg-pbr.js?v=20270101h"></script>
+<script src="../shared/abdg-obj3d.js?v=20270101h"></script>
 <script>
 (function () {
   'use strict';
@@ -99,7 +99,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   const P3 = {}, loadJs = (src) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error('could not load ' + src)); document.head.append(e); });
   // the 3D pot and its painted pattern come from the shared builder (shared/abdg-obj3d.js), the same one the 3D shelf uses
   async function pot3d(i) { const it = list[i], r = it.res && it.res.lathe ? it.res : K.render(it.o, it.seed, 'g3' + i);
-    const b = await ABDG_obj3d.pot(it.o, it.seed, { r, wall: Math.max(0, +$('wall3').value || 0), pattern: $('pt3').checked, bodyOnly: !!S.body3d }); return { r, m: b.mesh, mat: b.mat, tex: b.tex }; }
+    const b = await ABDG_obj3d.pot(it.o, it.seed, { r, wall: Math.max(0, +$('wall3').value || 0), pattern: $('pt3').checked, bodyOnly: !!S.body3d }); return { r, m: b.mesh, mat: b.mat, tex: b.tex, extras: b.extras || [] }; }
   async function show3d(i) { const box = $('p3d'); box.style.display = 'block'; $('b3d').textContent = '🧊 Hide 3D';
     if (!window.THREE || !THREE.OrbitControls) { $('p3i').textContent = 'Loading the 3D viewer…'; try { await loadJs('../textures/three-wrap.js?v=20261228-t1'); } catch (e) { $('p3i').textContent = '3D viewer could not load: ' + e.message; return; } }
     const TH = THREE; if (!P3.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
@@ -107,12 +107,13 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
       const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; Object.assign(P3, { R, sc, cam, ctl });
       const loop = () => { if (box.style.display !== 'none') { ctl.update(); R.render(sc, cam); } requestAnimationFrame(loop); }; loop(); }
     const { R, sc, cam, ctl } = P3, w = box.clientWidth, h = box.clientHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
-    $('p3i').textContent = 'Building the 3D pot…'; const { r, m, mat, tex } = await pot3d(i); if (P3.mesh) { sc.remove(P3.mesh); P3.mesh.geometry.dispose(); P3.mesh.material.dispose(); } P3.mesh = ABDG_pbr.threeMesh(TH, m, mat, tex); sc.add(P3.mesh);
-    const H = m.box[4] - m.box[1], W = Math.max(m.box[3] - m.box[0], m.box[5] - m.box[2]), z = Math.max(H, W); ctl.target.set(0, H / 2, 0); cam.position.set(z * 1.1, H * 0.5 + z * 0.75, z * 1.8); ctl.update();
-    const M = ABDG_pbr.MATERIALS[r.mat] || {}; $('p3i').textContent = `${r.shape} · ${r.mat} (roughness ${M.rough ?? 0.6}, ${M.metal ? 'metal' : 'not metal'}) · ${Math.round(H * 1000)} × ${Math.round(W * 1000)} mm · ${m.idx.length / 3} triangles · wall ${$('wall3').value} mm · with its handle, spout, lid, saucer and feet${tex ? ' · painted pattern wrapped on (' + tex.width + ' × ' + tex.height + ' picture)' : ''}`; }
+    $('p3i').textContent = 'Building the 3D pot…'; const { r, m, mat, tex, extras } = await pot3d(i); if (P3.mesh) { sc.remove(P3.mesh); P3.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+    P3.mesh = new TH.Group(); P3.mesh.add(ABDG_pbr.threeMesh(TH, m, mat, tex)); extras.forEach((e) => P3.mesh.add(ABDG_pbr.threeMesh(TH, e.mesh, e.mat))); sc.add(P3.mesh);   /* the pot, then its soil and plant */
+    const bx = extras.reduce((b, e) => [0, 1, 2].map((k) => Math.min(b[k], e.mesh.box[k])).concat([3, 4, 5].map((k) => Math.max(b[k], e.mesh.box[k]))), Array.from(m.box)), H = bx[4] - bx[1], W = Math.max(bx[3] - bx[0], bx[5] - bx[2]), z = Math.max(H, W);   /* frame the pot with its plant */ ctl.target.set(0, H / 2, 0); const fa = Math.max(1, 1 / cam.aspect); cam.position.set(z * 1.1 * fa, H * 0.5 + z * 0.75 * fa, z * 1.8 * fa);   /* a tall, narrow view backs off */ ctl.update();
+    const M = ABDG_pbr.MATERIALS[r.mat] || {}; $('p3i').textContent = `${r.shape} · ${r.mat} (roughness ${M.rough ?? 0.6}, ${M.metal ? 'metal' : 'not metal'}) · ${Math.round(H * 1000)} × ${Math.round(W * 1000)} mm · ${m.idx.length / 3} triangles · wall ${$('wall3').value} mm · with its handle, spout, lid, saucer and feet${extras.length > 1 ? ', soil and plant' : ''}${tex ? ' · painted pattern wrapped on (' + tex.width + ' × ' + tex.height + ' picture)' : ''}`; }
   function hide3d() { $('p3d').style.display = 'none'; $('b3d').textContent = '🧊 3D look'; $('p3i').textContent = ''; }
-  async function glb3d(i) { const { r, m, mat, tex } = await pot3d(i), base = tex ? new Uint8Array(await (await new Promise((ok) => tex.toBlob(ok, 'image/png'))).arrayBuffer()) : null;
-    const b = new Blob([ABDG_pbr.glb(m, mat, base ? { base } : {}, 'pot ' + r.shape)], { type: 'model/gltf-binary' }), a = document.createElement('a');
+  async function glb3d(i) { const { r, m, mat, tex, extras } = await pot3d(i), base = tex ? new Uint8Array(await (await new Promise((ok) => tex.toBlob(ok, 'image/png'))).arrayBuffer()) : null;
+    const b = new Blob([ABDG_pbr.glbScene([{ mesh: m, mat, maps: base ? { base } : {}, name: 'pot ' + r.shape }].concat(extras.map((e) => ({ mesh: e.mesh, mat: e.mat, name: e.name }))), 'pot ' + r.shape)], { type: 'model/gltf-binary' }), a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = `pot-${String(r.shape).replace(/\W+/g, '-')}-${list[i].seed}.glb`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   $('b3d').onclick = () => (bigI == null ? null : $('p3d').style.display === 'block' ? hide3d() : show3d(bigI)); $('g3d').onclick = () => bigI != null && glb3d(bigI); $('pt3').onchange = () => bigI != null && $('p3d').style.display === 'block' && show3d(bigI);
   $('wall3').oninput = () => bigI != null && $('p3d').style.display === 'block' && show3d(bigI);

@@ -24,7 +24,9 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   <label title="Shelf width inside, in mm">Width <input id="sw" type="number" min="300" max="2400" step="50" value="900"> mm</label>
   <label title="Clear height between the shelf and the one above, in mm (books and pots taller than this stay off)">Height <input id="sh" type="number" min="150" max="600" step="10" value="300"> mm</label>
   <label title="The wood of the shelf">Wood <select id="wood"><option value="#8a5a30">walnut</option><option value="#b98a55">oak</option><option value="#d9bf94">pine</option><option value="#4a2f1f">dark stained</option><option value="#f2efe8">painted white</option><option value="#2b2b2b">painted black</option></select></label>
+  <label title="How many shelves: 1 = one shelf, more = a bookcase">Shelves <select id="lv"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
   <label title="Lay some books flat in a stack (as on a real shelf)"><input id="stack" type="checkbox" checked> Stacks</label>
+  <label title="Let a book lean now and then (on the one before it, after a gap)"><input id="lean" type="checkbox" checked> Leaning</label>
   <span class="sep"></span>
   <button id="again" class="pri" title="A new shelf: new books and pots">🎲 New shelf</button>
   <button id="bGlb" title="Save the whole shelf as one 3D file (.glb): every book and pot is its own object with its own picture and craft-pbr material">⬇ 3D shelf (.glb)</button>
@@ -33,9 +35,9 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
 <div id="v3" title="Drag to turn, wheel to zoom, right-drag to slide"></div>
 <div id="msg"></div>
 <script src="abd-bookskin.js?v=20270101b3"></script>
-<script src="abd-potskin.js?v=20270101-p8"></script>
-<script src="../shared/abdg-pbr.js?v=20270101g"></script>
-<script src="../shared/abdg-obj3d.js?v=20270101g"></script>
+<script src="abd-potskin.js?v=20270101-p9"></script>
+<script src="../shared/abdg-pbr.js?v=20270101h"></script>
+<script src="../shared/abdg-obj3d.js?v=20270101h"></script>
 <script>
 (function () {
   'use strict';
@@ -45,16 +47,18 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   const BOOKS = ['book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'mini', 'mini', 'mag', 'binder'], POTFAM = [3, 1, 5, 6];
 
   // lay out the shelf: books stand spine-out from the left (a stack now and then), pots between runs; everything at its real size, left to right until the width is full
-  async function make() { if (busy) return; busy = true; const R = rng(seed), W = +$('sw').value || 900, H = +$('sh').value || 300, D = 240, T = 18, fill = $('fill').value, wood = $('wood').value, out = [];
+  async function make() { if (busy) return; busy = true; const R = rng(seed), W = +$('sw').value || 900, H = +$('sh').value || 300, D = 240, T = 18, fill = $('fill').value, wood = $('wood').value, out = [], LV = Math.max(1, Math.min(6, +$('lv').value || 1)), TOT = LV * (H + T) - T;
     try { const woodMat = PB.material('wood staves', wood), gap = () => 0.6 + R() * 1.6;
-      out.push({ name: 'shelf', mesh: PB.merge([PB.box(-T, W + T, -T, 0, 0, D), PB.box(-T, W + T, H, H + T, 0, D), PB.box(-T, 0, -T, H + T, 0, D), PB.box(W, W + T, -T, H + T, 0, D), PB.box(0, W, 0, H, 0, 4)]), mat: woodMat });
-      let x = 6, n = 0, run = 0; const front = D - 6;
+      const planks = []; for (let i = 0; i <= LV; i++) planks.push(PB.box(-T, W + T, i * (H + T) - T, i * (H + T), 0, D));   // a plank under every level and one on top, two sides, a thin back
+      out.push({ name: LV > 1 ? 'bookcase' : 'shelf', mesh: PB.merge(planks.concat([PB.box(-T, 0, -T, TOT + T, 0, D), PB.box(W, W + T, -T, TOT + T, 0, D), PB.box(0, W, 0, TOT, 0, 4)])), mat: woodMat });
+      const front = D - 6;
+      for (let lv = 0; lv < LV; lv++) { const first = out.length; let x = 6, n = 0, run = 0;
       while (x < W - 20 && n < 80) { n++; const s = Math.floor(R() * 1e6), wantPot = fill === 'pots' || (fill === 'mix' && run > 4 && R() < 0.35);
-        say(`Building the shelf… ${out.length - 1} things`);
+        say(`Building ${LV > 1 ? 'shelf ' + (lv + 1) + ' of ' + LV : 'the shelf'}… ${out.length - 1} things`);
         if (wantPot) { const o = { fam: POTFAM[Math.floor(R() * POTFAM.length)] }, r = ABD_potskin.render(o, s, 'sp' + s), pH = r.lathe[r.lathe.length - 1][0] - r.lathe[0][0];
-          if (pH > H - 12) continue; const b = await OB.pot(o, s, { r, wall: 3, px: 1024, seg: 64 }); let m = PB.stand(b.mesh); const w = (m.box[3] - m.box[0]) * 1000, d = (m.box[5] - m.box[2]) * 1000;
-          if (x + w > W - 4 || d > D - 8 || m.box[4] * 1000 > H - 4) { run = 0; if (x + w > W - 4 && fill !== 'pots') break; continue; }
-          m = PB.move(m, [x - m.box[0] * 1000, 0, front - 4 - d / 2 - (m.box[2] + m.box[5]) * 500]);   /* centred a little in from the front edge */ out.push({ name: 'pot ' + r.shape, mesh: m, mat: b.mat, tex: b.tex }); x += w + 8 + R() * 14; run = 0; continue; }
+          if (pH > H - 12) continue; const b = await OB.pot(o, s, { r, wall: 3, px: 1024, seg: 64 }); let m = b.mesh; const top = Math.max(m.box[4], ...b.extras.map((e) => e.mesh.box[4])) * 1000;   /* the plant counts in the height */ const w = (m.box[3] - m.box[0]) * 1000, d = (m.box[5] - m.box[2]) * 1000;
+          if (x + w > W - 4 || d > D - 8 || top > H - 4) { run = 0; if (x + w > W - 4 && fill !== 'pots') break; continue; }
+          const mv = [x - m.box[0] * 1000, 0, front - 4 - d / 2 - (m.box[2] + m.box[5]) * 500]; m = PB.move(m, mv);   /* centred a little in from the front edge; soil and plant move with it */ out.push({ name: 'pot ' + r.shape, mesh: m, mat: b.mat, tex: b.tex }); b.extras.forEach((e) => out.push({ name: e.name, mesh: PB.move(e.mesh, mv), mat: e.mat })); x += w + 8 + R() * 14; run = 0; continue; }
         if (fill === 'pots') continue;
         const kind = BOOKS[Math.floor(R() * BOOKS.length)], it = { kind, seed: s, pages: kind === 'mag' ? 48 + Math.floor(R() * 160) : 120 + Math.floor(R() * 700) };
         const G = ABD_bookskin.geom(Object.assign({ view: 'wrap', turnIn: 0, bleed: 0 }, it)); if (G.cover.h > H - 6 && G.cover.w > H - 6) continue;
@@ -64,9 +68,12 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
             let m = PB.turn(PB.turn(b.mesh, 'y', 90), 'z', -90); m = PB.move(m, [x - m.box[0] * 1000 + (R() - 0.5) * 6, y - m.box[1] * 1000, front - m.box[5] * 1000 - R() * 6]); y = m.box[4] * 1000; if (y > H - 4) break;
             wMax = Math.max(wMax, (m.box[3] - m.box[0]) * 1000); out.push({ name: 'book (lying)', mesh: m, mat: b.mat, tex: b.tex }); }
           x += wMax + 10; run = 0; continue; }
-        if (G.cover.h > H - 6) continue; const b = await OB.book(it, { px: 1024 }); let m = PB.turn(b.mesh, 'y', 90); const w = (m.box[3] - m.box[0]) * 1000; if (x + w > W - 2) break;
-        m = PB.move(m, [x - m.box[0] * 1000, 0, front - m.box[5] * 1000 - R() * (kind === 'mini' ? 4 : 8)]); out.push({ name: ABD_bookskin.KINDS[kind].l, mesh: m, mat: b.mat, tex: b.tex }); x += w + gap(); run++; }
-      items = out; await show(W, H, D); say(`${out.length - 1} things on a ${W} × ${H} mm shelf · drag to turn, wheel to zoom · ⬇ saves it all as one .glb`);
+        if (G.cover.h > H - 6) continue; const lean = $('lean').checked && run > 2 && kind !== 'binder' && R() < 0.1, b = await OB.book(it, { px: 1024 });
+        let m = PB.turn(b.mesh, 'y', 90); if (lean) m = PB.turn(m, 'z', 8 + R() * 8);   /* leaning left onto the book before it: its top-left corner touches, the foot slides out */
+        const w = (m.box[3] - m.box[0]) * 1000; if (x + w > W - 2) break;
+        m = PB.move(m, [x - m.box[0] * 1000, -m.box[1] * 1000, front - m.box[5] * 1000 - R() * (kind === 'mini' ? 4 : 8)]); out.push({ name: ABD_bookskin.KINDS[kind].l + (lean ? ' (leaning)' : ''), mesh: m, mat: b.mat, tex: b.tex }); x += w + (lean ? 10 + R() * 20 : gap()); run = lean ? 0 : run + 1; }
+      for (let q = first; q < out.length; q++) out[q].mesh = PB.move(out[q].mesh, [0, lv * (H + T), 0]); }   // this level's things up onto its plank
+      items = out; await show(W, TOT, D); say(`${out.length - 1} things on ${LV > 1 ? LV + ' shelves, ' + W + ' × ' + H + ' mm each' : 'a ' + W + ' × ' + H + ' mm shelf'} · drag to turn, wheel to zoom · ⬇ saves it all as one .glb`);
     } catch (e) { say('⚠ ' + e.message); } finally { busy = false; } }
 
   const loadJs = (src) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error(src + ' did not load')); document.head.append(e); });
@@ -80,7 +87,7 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
     const w = W / 1000, h = H / 1000; V.ctl.target.set(w / 2, h / 2, D / 2000); V.cam.position.set(w * 0.62, h * 0.9, D / 1000 + Math.max(w, h) * 1.25); V.ctl.update(); }
 
   $('again').onclick = () => { seed = Math.floor(Math.random() * 1e6); make(); };
-  ['fill', 'sw', 'sh', 'wood', 'stack'].forEach((id) => $(id).addEventListener('change', make));
+  ['fill', 'sw', 'sh', 'wood', 'stack', 'lean', 'lv'].forEach((id) => $(id).addEventListener('change', make));
   $('bGlb').onclick = async () => { if (!items.length || busy) return; say('Making the .glb…'); try { const list = [];
       for (const it of items) list.push({ name: it.name, mesh: it.mesh, mat: it.mat, maps: it.tex ? { base: await OB.jpg(it.tex) } : {} });
       const b = new Blob([PB.glbScene(list, 'shelf')], { type: 'model/gltf-binary' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `shelf-${seed}.glb`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);

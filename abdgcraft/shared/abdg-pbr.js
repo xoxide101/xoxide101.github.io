@@ -116,14 +116,21 @@
     list.forEach((m) => { pos.set(m.pos, v * 3); nor.set(m.nor, v * 3); uv.set(m.uv, v * 2); for (let i = 0; i < m.idx.length; i++) idx[q + i] = m.idx[i] + v; v += m.pos.length / 3; q += m.idx.length; }); return withBox({ pos, nor, uv, idx }); }
   function stand(m) { return move(m, [0, -m.box[1] * 1000, 0]); }
   // build a whole object from a parts list: { lathe: [[y, r]...], wall, at: [x, y, z] } | { tube: [[x, y, z]...], r } (all mm)
+  // a leaf or grass blade: a strip along path [[x,y,z]…] (mm), half-width per point (number or list); the flat side faces up-ish (side = tangent × up). Double-sided via the material.
+  function blade(path, hw) { const k = 0.001, n = path.length, P = [], N = [], U = [], I = [], W = (i) => (Array.isArray(hw) ? hw[i] : hw);
+    for (let i = 0; i < n; i++) { const a = path[Math.max(0, i - 1)], b = path[Math.min(n - 1, i + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], tl = Math.hypot(t[0], t[1], t[2]) || 1; t[0] /= tl; t[1] /= tl; t[2] /= tl;
+      let sd = [t[2], 0, -t[0]], sl = Math.hypot(sd[0], sd[2]); if (sl < 1e-4) { sd = [1, 0, 0]; sl = 1; } sd = [sd[0] / sl, 0, sd[2] / sl]; const nm = [sd[1] * t[2] - sd[2] * t[1], sd[2] * t[0] - sd[0] * t[2], sd[0] * t[1] - sd[1] * t[0]], w = W(i), q = path[i];
+      [-1, 0, 1].forEach((f, j) => { const lift = j === 1 ? w * 0.18 : 0; P.push((q[0] + sd[0] * w * f + nm[0] * lift) * k, (q[1] + sd[1] * w * f + nm[1] * lift) * k, (q[2] + sd[2] * w * f + nm[2] * lift) * k); N.push(nm[0], nm[1], nm[2]); U.push(j / 2, i / (n - 1)); }); }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j, b = a + 3; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    return withBox({ pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(I) }); }
   // a box from x0..x1, y0..y1, z0..z1 (mm). uvf(face) → a function (x, y, z) → [u, v] to show part of a picture on that face, or null = the plain strip at v = plain (default 0.95). faces: 'px','nx','py','ny','pz','nz'
   function box(x0, x1, y0, y1, z0, z1, uvf, plain = 0.95) { const k = 0.001, P = [], N = [], U = [], I = [];
     const F = { px: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]], nx: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]], py: [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]],
       ny: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]], pz: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]], nz: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]] };
     Object.keys(F).forEach((f) => { const c = F[f], n = c[4], s0 = P.length / 3, g = uvf ? uvf(f) : null; for (let i = 0; i < 4; i++) { const q = c[i]; P.push(q[0] * k, q[1] * k, q[2] * k); N.push(n[0], n[1], n[2]); const uv = g ? g(q[0], q[1], q[2]) : [0.5, plain]; U.push(uv[0], uv[1]); } I.push(s0, s0 + 1, s0 + 2, s0, s0 + 2, s0 + 3); });
     return withBox({ pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(I) }); }
-  function build(parts, o = {}) { const wr = parts.some((p) => p.uv === 'wrap');
-    return stand(merge(parts.map((p) => { const m = p.lathe ? move(lathe(p.lathe, { wall: p.wall ?? 0, seg: o.seg || 96, uv: p.uv }), p.at || [0, 0, 0]) : p.tube ? tube(p.tube, p.r, { seg: o.tseg || 18 }) : null;
+  function build(parts, o = {}) { const wr = parts.some((p) => p.uv === 'wrap'), fin = o.noStand ? (m) => m : stand;   /* o.noStand: keep the parts' own frame (to line up other meshes with it) */
+    return fin(merge(parts.map((p) => { const m = p.lathe ? move(lathe(p.lathe, { wall: p.wall ?? 0, seg: o.seg || 96, uv: p.uv }), p.at || [0, 0, 0]) : p.tube ? tube(p.tube, p.r, { seg: o.tseg || 18 }) : null;
       if (m && wr && p.uv !== 'wrap') for (let i = 0; i < m.uv.length; i += 2) { m.uv[i] = 0.5; m.uv[i + 1] = 0.95; } return m; }))); }
 
   // ---- GLB (binary glTF 2.0): one mesh, one craft-pbr material, optional PNG maps { base, orm, normal } (Uint8Array). Returns an ArrayBuffer.
@@ -154,5 +161,5 @@
     const cc = mat.extensions && mat.extensions.KHR_materials_clearcoat; if (cc && 'clearcoat' in M) { M.clearcoat = cc.clearcoatFactor; M.clearcoatRoughness = cc.clearcoatRoughnessFactor; }
     if (base) { const t = new TH.CanvasTexture(base); t.flipY = false; if ('colorSpace' in t) t.colorSpace = TH.SRGBColorSpace; t.wrapS = TH.RepeatWrapping; t.anisotropy = 8; M.map = t; } return new TH.Mesh(g, M); }
 
-  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, tube, box, move, turn, merge, stand, build, glb, glbScene, threeMesh };
+  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, tube, box, blade, move, turn, merge, stand, build, glb, glbScene, threeMesh };
 })();
