@@ -39,8 +39,46 @@
     if (tex) { const f = mat.pbrMetallicRoughness.baseColorFactor; mat.pbrMetallicRoughness.baseColorFactor = [1, 1, 1, f[3]]; }   /* glTF multiplies the picture by the factor: white keeps its colours */
     const B = PB(), parts = [{ lathe: r.lathe, wall: opt.wall == null ? 3 : opt.wall, uv: tex ? 'wrap' : undefined }].concat(opt.bodyOnly ? [] : r.parts3d || []);
     const raw = B.build(parts, { seg: opt.seg || 128, noStand: true }), dy = -raw.box[1] * 1000, mesh = B.stand(raw);   // the plant is grown in the pot's own frame, then lifted the same amount
-    const extras = opt.plant === false || !r.plant3d ? [] : plant(r.plant3d, opt.wall == null ? 3 : opt.wall).map((e) => Object.assign(e, { mesh: B.move(e.mesh, [0, dy, 0]) }));
+    const wl = opt.wall == null ? 3 : opt.wall, C = opt.contents, M = r.mouth3d;
+    const got = C == null ? (opt.plant === false || !r.plant3d ? [] : plant(r.plant3d, wl)) : !M || C === 'none' ? [] : /^plant/.test(C) ? plant(Object.assign({ kind: +C.slice(5) || 2, h: Math.min(M.R * 1.45, M.top * 1.1) }, M), wl) : contents(C, Object.assign({ maxH: opt.maxH }, M), wl, opt.seedC || seed);
+    const extras = got.map((e) => Object.assign(e, { mesh: B.move(e.mesh, [0, dy, 0]) }));
     return { mesh, mat, tex, r, extras }; }
+
+  // —— contents (2027-01-01): pencils and pens, paint brushes, flowers standing in an open pot; each thing built along +y, leaned out from the middle, resting so about half shows above the rim
+  const CONTENTS = { pencils: 'Pencils and pens', brushes: 'Paint brushes', flowers: 'Flowers', 'plant2': 'Plant: leafy', 'plant3': 'Plant: succulent rosette', 'plant4': 'Plant: grass', 'plant5': 'Plant: trailing vine', none: 'Empty' };
+  function contents(kind, M, wall, sd) { const B = PB(), R = ((x) => { let s = (Math.abs(Math.round(x * 11 + 5)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(sd);
+    const rIn = Math.max(3, M.r - wall - 2), bins = new Map(), add = (key, colour, matName, mesh) => { if (!bins.has(key)) bins.set(key, { name: key, mat: B.material(matName, colour), L: [] }); bins.get(key).L.push(mesh); };
+    const L0 = (prof, seg) => B.lathe(prof, { wall: 0, seg });
+    const fl = Math.max(M.floor || 0, M.top * 0.06) + 2;   /* the inside floor: above a stem or foot */
+    const place = (parts, len, i, n) => { const a = (i / n) * Math.PI * 2 + R() * 0.6, rr = n > 1 ? rIn * 0.3 * R() : 0, spin = R() * 360, by = Math.max(fl, Math.min(M.top - len * (0.55 + R() * 0.12), M.maxH ? M.maxH - len - 4 : 1e9)),   /* sink deeper to stay under a shelf when it can */
+        atRim = n > 1 ? rIn * (0.5 + 0.38 * R()) : 0, tilt = Math.min(24, Math.atan2(Math.max(0, atRim - rr), Math.max(15, M.top - by)) * 180 / Math.PI);   /* foot near the middle, leaning out to rest inside the rim */
+      parts.forEach((p) => { let m = B.turn(p.mesh, 'y', spin); m = B.turn(m, 'z', -tilt); m = B.turn(m, 'y', -a * 180 / Math.PI); add(p.key, p.colour, p.mat, B.move(m, [Math.cos(a) * rr, by, Math.sin(a) * rr])); }); };
+    const PENC = ['#f2c230', '#2f6fb5', '#c0392b', '#2e8b57', '#1f1f1f', '#e67e22', '#8e44ad'], INK = ['#1f3f8f', '#111111', '#b22222', '#1d6b3a'];
+    if (kind === 'pencils') { const n = Math.max(5, Math.min(14, Math.round(rIn * rIn / 40))); for (let i = 0; i < n; i++) { const pen = R() < 0.35;
+      if (!pen) { const L = 150 + R() * 30, c = PENC[Math.floor(R() * PENC.length)], up = R() < 0.5;   /* pencil: hexagonal painted body, bare-wood cone, graphite point, ferrule + eraser at the other end (points up or down) */
+        let parts = [{ key: 'pencil ' + c, colour: c, mat: 'plastic', mesh: L0([[0, 0.01], [0, 3.6], [L - 17, 3.6], [L - 17, 0.01]], 6) }, { key: 'pencil wood', colour: '#e3c08d', mat: 'wood staves', mesh: L0([[L - 17, 3.3], [L - 4, 1.1], [L - 4, 0.01]], 12) },
+          { key: 'graphite', colour: '#3a3a3a', mat: 'iron', mesh: L0([[L - 4, 1.1], [L, 0.15], [L, 0.01]], 10) }, { key: 'ferrule', colour: '#c9c9c9', mat: 'silver', mesh: L0([[-7, 0.01], [-7, 3.8], [0.5, 3.8], [0.5, 0.01]], 16) }, { key: 'eraser', colour: '#e88f9a', mat: 'rubber', mesh: L0([[-13, 0.01], [-13, 3.4], [-7, 3.5], [-7, 0.01]], 16) }];
+        if (!up) parts = parts.map((p) => ({ ...p, mesh: B.move(B.turn(p.mesh, 'x', 180), [0, L - 13, 0]) })); else parts = parts.map((p) => ({ ...p, mesh: B.move(p.mesh, [0, 13, 0]) }));
+        place(parts, L, i, n); }
+      else { const L = 140, c = INK[Math.floor(R() * INK.length)], body = R() < 0.5 ? '#f4f4f4' : c;   /* pen: round body, cap with a clip at the top, ink tip hidden in the pot */
+        place([{ key: 'pen ' + body, colour: body, mat: 'plastic', mesh: L0([[0, 0.01], [0, 2.2], [8, 4.5], [L - 50, 4.5], [L - 50, 0.01]], 20) }, { key: 'cap ' + c, colour: c, mat: 'plastic', mesh: L0([[L - 52, 0.01], [L - 52, 5], [L - 3, 5], [L, 3.5], [L, 0.01]], 20) },
+          { key: 'clip', colour: '#d0d0d0', mat: 'silver', mesh: B.box(4.6, 6.2, L - 45, L - 6, -1.2, 1.2) }], L, i, n); } } }
+    if (kind === 'brushes') { const n = Math.max(4, Math.min(11, Math.round(rIn * rIn / 55))), HAND = ['#c0392b', '#1f1f1f', '#d9b27c', '#2f6fb5', '#f2c230', '#2e8b57'];
+      for (let i = 0; i < n; i++) { const L = 180 + R() * 60, c = HAND[Math.floor(R() * HAND.length)], w = 2.4 + R() * 2.2, flat = R() < 0.4, tip = R() < 0.6 ? '#7a4a25' : '#f1ece0', dab = R() < 0.5 ? ['#c0392b', '#2f6fb5', '#f2c230', '#2e8b57', '#8e44ad'][Math.floor(R() * 5)] : null;
+        const hl = L - 42, parts = [{ key: 'handle ' + c, colour: c, mat: 'enamel', mesh: L0([[0, 0.01], [0, w * 0.55], [hl * 0.2, w * 0.8], [hl * 0.62, w], [hl, w * 0.82], [hl, 0.01]], 14) },   /* handle swells then thins to the ferrule, as real ones do */
+          { key: 'ferrule', colour: '#c9c9c9', mat: 'silver', mesh: L0([[hl - 1, 0.01], [hl - 1, w * 0.85], [hl + 22, w * (flat ? 1.05 : 0.95)], [hl + 22, 0.01]], 16) }];
+        let br = L0([[hl + 21, 0.01], [hl + 21, w * (flat ? 1.1 : 0.95)], [hl + 30, w * (flat ? 1.15 : 0.9)], [L - 3, w * (flat ? 1 : 0.35)], [L, 0.01]], 14);
+        parts.push({ key: 'bristles ' + tip, colour: tip, mat: 'cloth', mesh: br }); if (dab) parts.push({ key: 'paint ' + dab, colour: dab, mat: 'enamel', mesh: L0([[L - 14, 0.01], [L - 14, w * (flat ? 1.12 : 0.62)], [L - 2, w * (flat ? 1.02 : 0.3)], [L + 0.3, 0.01]], 14) });
+        if (flat) parts.slice(2).forEach((p) => { const P = p.mesh.pos; for (let q = 0; q < P.length; q += 3) P[q + 2] *= 0.36; });   // a flat brush: bristles and paint squashed thin
+        place(parts, L, i, n); } }
+    if (kind === 'flowers') { const n = Math.max(3, Math.min(9, Math.round(rIn / 6))), PET = ['#e84a5f', '#f7d046', '#ffffff', '#f49ac1', '#9b59b6', '#ff8c42'];
+      for (let i = 0; i < n; i++) { const L = Math.max(120, M.top * 0.5 + 100) + R() * 50, c = PET[Math.floor(R() * PET.length)], np = 5 + Math.floor(R() * 4), pl = 14 + R() * 10, parts = [{ key: 'stem', colour: '#3f7a3a', mat: 'plant', mesh: L0([[0, 0.01], [0, 1.6], [L, 1.3], [L, 0.01]], 8) }];
+        for (let k = 0; k < np; k++) { const a = k / np * Math.PI * 2, path = [], hw = []; for (let j = 0; j < 7; j++) { const u = j / 6; path.push([Math.cos(a) * pl * u, L + 2 + 6 * u - 7 * u * u, Math.sin(a) * pl * u]); hw.push(Math.max(0.4, pl * 0.32 * Math.sin(Math.PI * Math.min(0.97, u * 0.9 + 0.05)))); }
+          parts.push({ key: 'petals ' + c, colour: c, mat: 'paper', mesh: B.blade(path, hw) }); }
+        parts.push({ key: 'flower middle', colour: '#c98a1a', mat: 'cloth', mesh: L0([[L - 1, 0.01], [L - 1, 4.5], [L + 4, 4], [L + 5.5, 0.01]], 14) });
+        const lf = []; for (let j = 0; j < 7; j++) { const u = j / 6; lf.push([7 + 28 * u, L * 0.45 + 18 * u - 10 * u * u, 0]); } parts.push({ key: 'stem', colour: '#3f7a3a', mat: 'plant', mesh: B.blade(lf, lf.map((q, j) => Math.max(0.4, 6 * Math.sin(Math.PI * Math.min(0.97, j / 6 * 0.9 + 0.05))))) });
+        place(parts, L + 12, i, n); } }   /* the whole length (stem + head) so the shelf check holds */
+    return [...bins.values()].map((b) => ({ name: b.name, mesh: B.merge(b.L), mat: b.mat })); }
 
   // —— plants (2027-01-01): grown from the engine's plant3d { kind 2 leafy, 3 rosette, 4 grass, 5 trailing vine, h (mm), top (rim y), r (opening radius), seed }
   // leaves are blades along a rising, arching path (width swells then tapers: sin^0.8); the soil is a flat disc just below the rim
@@ -66,5 +104,5 @@
     if (L.length || stems.length) out.push({ name: 'plant', mesh: B.merge(L.concat(stems)), mat: B.material('plant', green) }); return out; }
 
 
-  window.ABDG_obj3d = { book, bookTex, bookMesh, pot, potTex, plant, png, jpg, image, pbrOf };
+  window.ABDG_obj3d = { book, bookTex, bookMesh, pot, potTex, plant, contents, CONTENTS, png, jpg, image, pbrOf };
 })();
