@@ -53,6 +53,7 @@
       const cm = sun.shadow.camera, q = s * 0.9 + 0.1; cm.left = -q; cm.right = q; cm.top = q; cm.bottom = -q; cm.near = 0.02; cm.far = rr * 3 + s * 3; cm.updateProjectionMatrix();
       const w = SL.warm.get() / 100; sun.color.copy(w >= 0 ? mix(new TH.Color('#ffffff'), new TH.Color('#ffc078'), w) : mix(new TH.Color('#ffffff'), new TH.Color('#b9d2ff'), -w));
       R.toneMappingExposure = Math.pow(2, SL.light.get() / 100); const d = SL.dark.get(); sun.intensity = 0.9 * (1 + d / 250); floor.material.opacity = Math.max(0, Math.min(0.85, 0.22 * Math.pow(2, d / 55)));
+      sun.shadow.normalBias = s * 0.003; sun.shadow.bias = -0.0002;   /* bias scaled to the thing: a fixed 20 mm lifted the floor above a low dish’s foot and cut a hole in its shadow */
       sun.shadow.radius = Math.max(0.5, 2.5 * Math.pow(2, SL.soft.get() / 35)); sun.shadow.blurSamples = 16;
       floor.visible = on; floor.position.set(c[0], opt.floorY ? opt.floorY() : b[1], c[2]); sc.traverse((o) => { if (o.isMesh && o !== floor && o.userData.v3cast !== false) { o.castShadow = on; o.receiveShadow = on; } });
       const v = bg.value, box = opt.box; bgc.style.display = v === 'custom' ? '' : 'none';

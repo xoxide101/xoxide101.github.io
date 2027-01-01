@@ -65,7 +65,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <script src="abd-potskin.js?v=20270101-p10"></script>
 <script src="../shared/abdg-pbr.js?v=20270101h"></script>
 <script src="../shared/abdg-obj3d.js?v=20270101k"></script>
-<script src="../shared/abdg-view3d.js?v=20270101a"></script>
+<script src="../shared/abdg-view3d.js?v=20270101b"></script>
 <script>
 (function () {
   'use strict';
@@ -134,6 +134,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   const auto = (n) => { $('n').value = n; $('nO').textContent = n; $('cw').value = 140; $('cwO').textContent = 140; seed0 = 1 + Math.floor(Math.random() * 90000); draw(); };
   $('auto100').onclick = () => auto(100); $('auto200').onclick = () => auto(200);
   // 💾 Save all as SVG (shared/abdg-savesvg.js); the same for scripts and agents: ABDG_batch.items(), ABDG_batch.save({to:'zip'})
+  window.POTSKINS = { P3, list: () => list, seed: (sd) => { seed0 = +sd; draw(false); showBig(0); }, show3d: (i) => show3d(i == null ? bigI || 0 : i) };   /* open a given seed (typed or from a test) */
   window.ABDG_batch = { name: 'pots', items: () => list.map((it) => ({ name: `${it.res.shape} ${it.res.mat} ${it.res.pattern} ${it.seed}`, svg: withBg(it.res.svg), recipe: { engine: 'abd-potskin.js', seed: it.seed, o: it.o, touched: it.touched || undefined } })), save: (o) => ABDG_savesvg.save(window.ABDG_batch.items(), Object.assign({ name: 'pots' }, o || {})), more: (n) => { if (n) { $('n').value = n; } draw(true); return list.length; } };
   // ✎ Adjust again (shared/abdg-adjust.js): the recipe back into the panel, every choice the seed made pinned
   const idx = (L, v, d) => { const k = L.indexOf(v); return k > 0 ? k : d || 0; };
