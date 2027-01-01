@@ -34,7 +34,7 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   <label title="How many to show">How many <select id="n"><option>12</option><option selected>24</option><option>48</option></select></label>
 </div>
 <div id="grid"></div>
-<div id="big"><div id="v3" title="Drag to turn the book, wheel to zoom"></div><div id="side">
+<div id="big"><div id="v3" title="Drag to turn the book, wheel to zoom"></div><div id="side"><div id="tune3" style="margin:4px 0 8px" title="The same fine tunes as the 3D shelf: turn, tilt, shadow, background, light"></div>
   <div id="what"></div><div id="info"></div><div id="msg"></div>
   <div class="row">
     <button class="pri" id="bGlb" title="Save this book as a 3D file (.glb, glTF 2.0, craft-pbr/1): boards, spine and page block with the cover picture inside the file">⬇ 3D book (.glb)</button>
@@ -46,6 +46,7 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
 <script src="abd-bookskin.js?v=20270101b3"></script>
 <script src="../shared/abdg-pbr.js?v=20270101h"></script>
 <script src="../shared/abdg-obj3d.js?v=20270101k"></script>
+<script src="../shared/abdg-view3d.js?v=20270101a"></script>
 <script>
 (function () {
   'use strict';
@@ -68,11 +69,11 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   async function show(it) { const box = $('v3'); if (!window.THREE || !THREE.OrbitControls) { $('msg').textContent = 'Loading the 3D viewer…'; await loadJs('../textures/three-wrap.js?v=20261228-t1'); } TH = THREE;
     if (!V.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
       const sc = new TH.Scene(), cam = new TH.PerspectiveCamera(30, 1, 0.001, 50), pm = new TH.PMREMGenerator(R); sc.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture;
-      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; Object.assign(V, { R, sc, cam, ctl }); const loop = () => { if ($('big').classList.contains('on')) { ctl.update(); R.render(sc, cam); } requestAnimationFrame(loop); }; loop(); }
+      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; Object.assign(V, { R, sc, cam, ctl }); V.T = ABDG_view3d.tune($('tune3'), V, { box, bounds: () => (V.b ? Array.from(V.b.m.box) : null), floorY: () => (V.b ? V.b.m.box[1] : 0) }); const loop = () => { if ($('big').classList.contains('on')) { ctl.update(); R.render(sc, cam); } requestAnimationFrame(loop); }; loop(); }
     const w = box.clientWidth, h = box.clientHeight; V.R.setSize(w, h); V.cam.aspect = w / h; V.cam.updateProjectionMatrix(); $('msg').textContent = 'Building the 3D book…';
     const b = await build(it); if (V.mesh) { V.sc.remove(V.mesh); V.mesh.geometry.dispose(); if (V.mesh.material.map) V.mesh.material.map.dispose(); V.mesh.material.dispose(); }
     V.mesh = PB.threeMesh(TH, b.m, b.mat, b.t.c); V.sc.add(V.mesh); V.b = b; b.it = it; const m = b.m, H = m.box[4] - m.box[1], z = Math.max(H, m.box[3] - m.box[0]);
-    V.ctl.target.set(0, H / 2, 0); V.cam.position.set(-z * 1.2, H * 0.75, z * 2.9); V.ctl.update(); V.z = z; V.H = H; $('bTurn').textContent = '↻ Back';
+    V.ctl.target.set(0, H / 2, 0); V.cam.position.set(-z * 1.2, H * 0.75, z * 2.9); V.ctl.update(); V.z = z; V.H = H; $('bTurn').textContent = '↻ Back'; V.T.apply();
     const G = b.t.G; $('info').textContent = `${G.cover.w} × ${G.cover.h} mm, spine ${G.spine.w} mm (${G.pages.count} pages, ${G.pages.gsm} gsm) · ${b.mn} → craft-pbr “${pbrOf(b.mn)}” · ${m.idx.length / 3} triangles · cover picture ${b.t.c.width} × ${b.t.c.height}`; $('msg').textContent = 'Drag to turn, wheel to zoom.'; }
 
   function pick(i) { cur = i; document.querySelectorAll('.card').forEach((c, k) => c.classList.toggle('on', k === i)); $('big').classList.add('on'); $('what').textContent = '📘 ' + list[i].name; $('info').textContent = list[i].sub;

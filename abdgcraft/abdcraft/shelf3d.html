@@ -35,15 +35,21 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   <label title="How many shelves: 1 = one shelf, more = a bookcase">Shelves <select id="lv"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
   <label title="Lay some books flat in a stack (as on a real shelf)"><input id="stack" type="checkbox" checked> Stacks</label>
   <label title="Let a book lean now and then (on the one before it, after a gap)"><input id="lean" type="checkbox" checked> Leaning</label>
-  <label title="Shadows: a light from above casts soft shadows on the shelf and the floor"><input id="shadow" type="checkbox" checked> Shadows</label>
-  <label title="Behind the shelf (the picture keeps it; see-through saves a PNG with no background)">Background <select id="bg"><option value="soft">soft</option><option value="#ffffff">white</option><option value="#111111">black</option><option value="none">see-through</option><option value="custom">colour…</option></select><input id="bgc" type="color" value="#e8e2d6" title="Background colour" style="display:none;width:34px;padding:0 2px"></label>
-  <span class="dial" id="dAng" title="Turn (horizontal): drag the dial or use the mouse wheel to look from the left or the right · 0 = straight on · double-click = back to 0">Turn</span>
-  <span class="dial" id="dTilt" title="Tilt (the angle): look down on the shelf or up at it · 0 = eye level · double-click = back to 0">Tilt</span>
-  <span class="dial" id="dSun" title="Shadow: turn the dial to move the light round, so the shadows fall the other way · 0 = light from the front left · double-click = back to 0">Shadow</span>
+  <span id="tuneHost"></span>
   <span class="sep"></span>
   <button id="again" class="pri" title="A new shelf: new books and pots">🎲 New shelf</button>
   <button id="bGlb" title="Save the whole shelf as one 3D file (.glb): every book and pot is its own object with its own picture and craft-pbr material">⬇ 3D shelf (.glb)</button>
   <button id="bPng" title="Save this view as a PNG picture">🖼 Picture</button>
+</div>
+<div class="bar" id="posBar" style="display:none" title="Move the picked thing: the sliders are zero-centred (0 = where it was made); keys: ← → along, ↑ ↓ back and front, PgUp PgDn lift, [ ] spin, + − size, Home = snap back, Delete = take it off; Shift+drag on it slides it along the shelf">
+  <b id="posN" style="color:#92400e">📍</b>
+  <label title="Slide it along the shelf (mm) · double-click = 0">↔ Along <input id="pX" type="range" min="-900" max="900" value="0" style="width:110px"><output id="oX">0</output></label>
+  <label title="Forward (−) or back (+) on the shelf (mm) · double-click = 0">↕ Depth <input id="pZ" type="range" min="-150" max="150" value="0" style="width:80px"><output id="oZ">0</output></label>
+  <label title="Lift it up (+) or sink it (−) in mm · double-click = 0">⤒ Lift <input id="pY" type="range" min="-100" max="300" value="0" style="width:80px"><output id="oY">0</output></label>
+  <label title="Spin it round (degrees) · double-click = 0">⟳ Spin <input id="pR" type="range" min="-180" max="180" value="0" style="width:80px"><output id="oR">0</output></label>
+  <label title="Bigger (+) or smaller (−), in % · double-click = 0">⤢ Size <input id="pS" type="range" min="-60" max="100" value="0" style="width:80px"><output id="oS">0</output></label>
+  <button id="pUp" type="button" title="Move it up to the shelf above">⬆ Shelf above</button><button id="pDn" type="button" title="Move it down to the shelf below">⬇ Shelf below</button>
+  <button id="pHome" type="button" title="Snap back: where it was made, its own size and turn">↺ Snap back</button>
 </div>
 <div id="v3" title="Drag to turn, wheel to zoom, right-drag to slide · click a pot or book to pick it, right-click it for choices (pencils, brushes, flowers, plants, pattern…)"></div>
 <div id="cm" role="menu"></div>
@@ -53,6 +59,7 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
 <script src="abd-potskin.js?v=20270101-p10"></script>
 <script src="../shared/abdg-pbr.js?v=20270101h"></script>
 <script src="../shared/abdg-obj3d.js?v=20270101k"></script>
+<script src="../shared/abdg-view3d.js?v=20270101a"></script>
 <script>
 (function () {
   'use strict';
@@ -69,25 +76,7 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
     return { name: fr === 'case' ? (LV > 1 ? 'bookcase' : 'shelf unit') : LV > 1 ? 'open shelves' : 'shelf', mesh: PB.merge(parts), mat: PB.material(plain ? 'matte ceramic' : 'wood staves', col), furniture: true }; }
   function refit() { if (!V.dim || !V.group) return; const old = items.find((it) => it.furniture); if (old) { drop(old); items = items.filter((it) => it !== old); } const sh = shelfItem(); if (sh) { items.unshift(sh); addThree(sh); } look(); }
   // looks: shadows from one soft light above, a see-through floor that only shows shadows; the background behind
-  // a little round dial (like a radio knob): drag round it or use the wheel; 0 sits at the top (zero-centred), double-click snaps back to 0
-  function dial(host, min, max, onInput) { const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), out = document.createElement('b'); sv.setAttribute('width', 30); sv.setAttribute('height', 30); sv.setAttribute('viewBox', '-15 -15 30 30');
-    sv.innerHTML = '<circle r="13" fill="#fff" stroke="#b45309" stroke-width="1.5"/><circle r="9.5" fill="#fdf3e7" stroke="#e5e0d6"/><line y1="-14.5" y2="-12" stroke="#92400e" stroke-width="1.5"/><line class="p" y1="-2" y2="-10" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/><circle r="2" fill="#b45309"/>';
-    host.append(sv, out); let v = 0; const span = 150, p = sv.querySelector('.p');   /* the pointer swings ±150° for the whole range */
-    const set = (x, fire) => { v = Math.max(min, Math.min(max, Math.round(x))); p.setAttribute('transform', `rotate(${(v / Math.max(Math.abs(min), Math.abs(max))) * span})`); out.textContent = (v > 0 ? '+' : '') + v + '°'; if (fire) onInput(v); };
-    const fromPt = (e) => { const r = sv.getBoundingClientRect(), a = Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI; return Math.max(-span, Math.min(span, a)) / span * Math.max(Math.abs(min), Math.abs(max)); };
-    sv.addEventListener('pointerdown', (e) => { sv.setPointerCapture(e.pointerId); set(fromPt(e), true); sv.onpointermove = (m) => set(fromPt(m), true); });
-    sv.addEventListener('pointerup', () => { sv.onpointermove = null; }); sv.addEventListener('dblclick', () => set(0, true));
-    sv.addEventListener('wheel', (e) => { e.preventDefault(); set(v + (e.deltaY < 0 ? 5 : -5), true); }, { passive: false }); set(0, false); return { set, get: () => v }; }
-  const DA = dial($('dAng'), -90, 90, () => turnView()), DT = dial($('dTilt'), -45, 85, () => turnView()), DS = dial($('dSun'), -180, 180, () => look());
-  // the shelf angle turns the camera round the shelf's middle, keeping its distance and height
-  let turning = false; function turnView() { if (!V.cam) return; const t = V.ctl.target, c = V.cam.position, r = c.distanceTo(t), az = DA.get() * Math.PI / 180, el = DT.get() * Math.PI / 180; turning = true;   /* turn = round the shelf, tilt = up or down, same distance */
-    c.set(t.x + Math.cos(el) * Math.sin(az) * r, t.y + Math.sin(el) * r, t.z + Math.cos(el) * Math.cos(az) * r); V.ctl.update(); turning = false; }
-  function look() { if (!V.R) return; const on = $('shadow').checked, d = V.dim, w = d.W / 1000, h = d.TOT / 1000, z = d.D / 1000, sz = Math.max(w, h) * 0.85;
-    const az = (-25 + DS.get()) * Math.PI / 180, rr = Math.max(w, h) * 0.9 + 0.6; V.sun.castShadow = on; V.sun.position.set(w / 2 + Math.sin(az) * rr, h + 0.9, z / 2 + Math.cos(az) * rr);   /* the shadow dial swings the light round the shelf */ V.sun.target.position.set(w / 2, h / 2, z / 2); const c = V.sun.shadow.camera; c.left = -sz; c.right = sz; c.top = sz; c.bottom = -sz; c.near = 0.05; c.far = 6; c.updateProjectionMatrix();
-    V.floor.visible = on; V.floor.position.set(w / 2, $('frame').value === 'none' ? 0 : -d.T / 1000, z / 2); items.forEach((it) => { if (it.three) { it.three.castShadow = on; it.three.receiveShadow = on; } });
-    const bg = $('bg').value, box = $('v3'); $('bgc').style.display = bg === 'custom' ? '' : 'none'; $('wc').style.display = $('wood').value === 'plain:custom' ? '' : 'none';
-    box.style.background = bg === 'soft' ? '' : bg === 'none' ? 'repeating-conic-gradient(#e7e7e7 0 25%, #fff 0 50%) 0 0/16px 16px' : bg === 'custom' ? $('bgc').value : bg;
-    if (bg === 'soft' || bg === 'none') V.R.setClearColor(0x000000, 0); else V.R.setClearColor(bg === 'custom' ? $('bgc').value : bg, 1); }
+  function look() { $('wc').style.display = $('wood').value === 'plain:custom' ? '' : 'none'; if (V.T) V.T.apply(); }
   const BOOKS = ['book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'mini', 'mini', 'mag', 'binder'], POTFAM = [3, 1, 5, 6];
 
   // lay out the shelf: books stand spine-out from the left (a stack now and then), pots between runs; everything at its real size, left to right until the width is full
@@ -123,20 +112,43 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   async function show(W, H, D) { const box = $('v3'); if (!window.THREE || !THREE.OrbitControls) await loadJs('../textures/three-wrap.js?v=20261228-t1'); const TH = THREE;
     if (!V.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
       const sc = new TH.Scene(), cam = new TH.PerspectiveCamera(32, 1, 0.005, 50), pm = new TH.PMREMGenerator(R); sc.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture;
-      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.addEventListener('change', () => { if (turning) return; const t = ctl.target, c = cam.position; DA.set(Math.atan2(c.x - t.x, c.z - t.z) * 180 / Math.PI, false); DT.set(Math.asin(Math.max(-1, Math.min(1, (c.y - t.y) / (c.distanceTo(t) || 1)))) * 180 / Math.PI, false); });   // dragging the view keeps the dials in step R.shadowMap.enabled = true; R.shadowMap.type = TH.PCFSoftShadowMap;
-      const sun = new TH.DirectionalLight(0xffffff, 0.9); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sc.add(sun, sun.target);
-      const floor = new TH.Mesh(new TH.PlaneGeometry(12, 12), new TH.ShadowMaterial({ opacity: 0.22 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor); Object.assign(V, { R, sc, cam, ctl, sun, floor }); const fit = () => { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; Object.assign(V, { R, sc, cam, ctl });
+      V.T = ABDG_view3d.tune($('tuneHost'), V, { box, bounds: () => { const d = V.dim; return [-d.T / 1000, -d.T / 1000, 0, (d.W + d.T) / 1000, (d.TOT + d.T) / 1000, d.D / 1000]; }, floorY: () => ($('frame').value === 'none' ? 0 : -V.dim.T / 1000) });   /* Turn · Tilt · Shadow dials, shadows, background, ✨ Light */ const fit = () => { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
       addEventListener('resize', fit); fit(); const loop = () => { ctl.update(); R.render(sc, cam); requestAnimationFrame(loop); }; loop(); }
     if (V.group) { V.sc.remove(V.group); V.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
     V.group = new TH.Group(); items.forEach(addThree); V.sc.add(V.group); pick(null); look();
     const w = W / 1000, h = H / 1000; V.ctl.target.set(w / 2, h / 2, D / 2000); V.cam.position.set(w * 0.62, h * 0.9, D / 1000 + Math.max(w, h) * 1.25); V.ctl.update(); }
 
-  function addThree(it) { const m = PB.threeMesh(THREE, it.mesh, it.mat, it.tex), on = $('shadow').checked; m.userData.it = it; m.castShadow = m.receiveShadow = on; it.three = m; V.group.add(m); }
+  // —— positioning (2027-01-01): each thing keeps an offset from where it was made (along, depth, lift, spin round its own middle, size); 0 = home, ↺ snaps back
+  const POS = [['pX', 'x', 'oX', ' mm'], ['pZ', 'z', 'oZ', ' mm'], ['pY', 'y', 'oY', ' mm'], ['pR', 'spin', 'oR', '°'], ['pS', 'size', 'oS', '%']];
+  function offM(g) { const o = g.off, pv = g.piv, T = THREE, k = 0.001; return new T.Matrix4().makeTranslation((pv[0] + o.x) * k, (pv[1] + o.y) * k, (pv[2] + o.z) * k).multiply(new T.Matrix4().makeRotationY(-o.spin * Math.PI / 180)).multiply(new T.Matrix4().makeScale(1 + o.size / 100, 1 + o.size / 100, 1 + o.size / 100)).multiply(new T.Matrix4().makeTranslation(-pv[0] * k, -pv[1] * k, -pv[2] * k)); }
+  const isHome = (g) => !g.off || Object.values(g.off).every((v) => !v);
+  function applyOff(g) { if (!g.off) return; if (!g.piv) { const B = items.filter((it) => it.g === g).map((it) => it.mesh.box); g.piv = [(Math.min(...B.map((b) => b[0])) + Math.max(...B.map((b) => b[3]))) * 500, Math.min(...B.map((b) => b[1])) * 1000, (Math.min(...B.map((b) => b[2])) + Math.max(...B.map((b) => b[5]))) * 500]; }   /* turn and size round its own foot-middle */
+    const M = offM(g); items.forEach((it) => { if (it.g === g && it.three) { it.three.matrixAutoUpdate = false; it.three.matrix.copy(M); it.three.matrixWorldNeedsUpdate = true; } }); }
+  function setOff(g, ch) { g.off = Object.assign({ x: 0, y: 0, z: 0, spin: 0, size: 0 }, g.off, ch); applyOff(g); showPos(g); }
+  function showPos(g) { $('posBar').style.display = g ? '' : 'none'; if (!g) return; const o = Object.assign({ x: 0, y: 0, z: 0, spin: 0, size: 0 }, g.off); $('posN').textContent = '📍 ' + g.name; $('pX').min = -V.dim.W; $('pX').max = V.dim.W;
+    POS.forEach(([id, k, oid, u]) => { $(id).value = Math.round(o[k]); $(oid).textContent = (o[k] > 0 ? '+' : '') + Math.round(o[k]) + u; }); }
+  POS.forEach(([id, k]) => { $(id).addEventListener('input', () => sel && setOff(sel, { [k]: +$(id).value })); $(id).addEventListener('dblclick', () => sel && setOff(sel, { [k]: 0 })); });
+  $('pHome').onclick = () => { if (sel) { setOff(sel, { x: 0, y: 0, z: 0, spin: 0, size: 0 }); say(`${sel.name}: back where it was made`); } };
+  const lvMove = (d) => { if (!sel) return; const st = V.dim.H + V.dim.T, base = (sel.lvY || (sel.at && sel.at.lvY) || 0) + ((sel.off && sel.off.y) || 0), to = base + d * st; if (to < -1 || to > (V.dim.LV - 1) * st + 1) { say('No shelf that way'); return; } setOff(sel, { y: ((sel.off && sel.off.y) || 0) + d * st }); };
+  $('pUp').onclick = () => lvMove(1); $('pDn').onclick = () => lvMove(-1);
+  addEventListener('keydown', (e) => { if (!sel || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '') && document.activeElement.type !== 'range') return; const o = Object.assign({ x: 0, y: 0, z: 0, spin: 0, size: 0 }, sel.off), st = e.shiftKey ? 20 : 5, K = e.key;
+    const ch = K === 'ArrowLeft' ? { x: o.x - st } : K === 'ArrowRight' ? { x: o.x + st } : K === 'ArrowUp' ? { z: o.z - st } : K === 'ArrowDown' ? { z: o.z + st } : K === 'PageUp' ? { y: o.y + st } : K === 'PageDown' ? { y: o.y - st } : K === '[' ? { spin: o.spin - 15 } : K === ']' ? { spin: o.spin + 15 } : K === '+' || K === '=' ? { size: o.size + 5 } : K === '-' ? { size: o.size - 5 } : K === 'Home' ? { x: 0, y: 0, z: 0, spin: 0, size: 0 } : null;
+    if (ch) { e.preventDefault(); setOff(sel, ch); } else if (K === 'Delete') { e.preventDefault(); items.filter((it) => it.g === sel).forEach(drop); items = items.filter((it) => it.g !== sel); say(`Took the ${sel.name} off`); pick(null); } });
+  // Shift+drag on the picked thing slides it along the shelf
+  let slide = null; $('v3').addEventListener('pointerdown', (e) => { if (!e.shiftKey || e.button !== 0 || !sel) return; const g = hit(e); if (g !== sel) return; e.stopPropagation(); V.ctl.enabled = false; slide = { x: e.clientX, y: e.clientY, o: Object.assign({ x: 0, z: 0 }, sel.off), k: (V.cam.position.distanceTo(V.ctl.target) * 1000) / $('v3').clientWidth * 1.1 }; }, true);
+  addEventListener('pointermove', (e) => { if (slide) setOff(sel, { x: slide.o.x + (e.clientX - slide.x) * slide.k, z: slide.o.z + (e.clientY - slide.y) * slide.k * 0.6 }); });
+  addEventListener('pointerup', () => { if (slide) { slide = null; V.ctl.enabled = true; } });
+  // the .glb holds things where you put them
+  function placed(it) { if (!it.g || isHome(it.g) || !it.g.piv) return it.mesh; const M = offM(it.g), T = THREE, N = new T.Matrix3().getNormalMatrix(M), v = new T.Vector3(), P = Float32Array.from(it.mesh.pos), Q = Float32Array.from(it.mesh.nor);
+    for (let i = 0; i < P.length; i += 3) { v.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(M); P[i] = v.x; P[i + 1] = v.y; P[i + 2] = v.z; v.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix3(N).normalize(); Q[i] = v.x; Q[i + 1] = v.y; Q[i + 2] = v.z; }
+    return PB.move({ pos: P, nor: Q, uv: it.mesh.uv, idx: it.mesh.idx }, [0, 0, 0]); }
+  function addThree(it) { const m = PB.threeMesh(THREE, it.mesh, it.mat, it.tex), on = V.T ? V.T.on() : true; m.userData.it = it; m.castShadow = m.receiveShadow = on; it.three = m; V.group.add(m); if (it.g && it.g.off) applyOff(it.g); }
   function drop(it) { const m = it.three; if (!m) return; V.group.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); it.three = null; }
 
   // —— pick and right-click (2027-01-01): a click picks a pot or book (it glows a little), a right-click opens its choices; a right-drag still slides the view
   let sel = null; const cm = $('cm');
-  function pick(g) { sel = g; items.forEach((it) => { if (it.three && it.three.material.emissive) it.three.material.emissive.setHex(g && it.g === g ? 0x3a2a00 : 0); }); if (g) say(`Picked: ${g.name} · right-click for choices`); }
+  function pick(g) { sel = g; showPos(g); items.forEach((it) => { if (it.three && it.three.material.emissive) it.three.material.emissive.setHex(g && it.g === g ? 0x3a2a00 : 0); }); if (g) say(`Picked: ${g.name} · right-click for choices`); }
   function hit(ev) { if (!V.R) return null; const r = V.R.domElement.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), V.cam);
     const h = rc.intersectObjects(V.group.children, false).find((q) => q.object.userData.it); if (!h) return null; const it = h.object.userData.it; V.lastHit = { point: h.point, furniture: !!it.furniture }; return it.g || null; }
   const down = {}; $('v3').addEventListener('pointerdown', (e) => { down[e.button] = [e.clientX, e.clientY]; if (e.button === 0) hideMenu(); });
@@ -215,9 +227,8 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   $('again').onclick = () => { seed = Math.floor(Math.random() * 1e6); make(); };
   ['fill', 'sw', 'sh', 'stack', 'lean', 'lv'].forEach((id) => $(id).addEventListener('change', make));
   ['wood', 'wc', 'frame'].forEach((id) => $(id).addEventListener('input', () => { if ($('frame').value === 'none' && $('lv').value !== '1') { $('lv').value = '1'; make(); } else refit(); }));   // the furniture changes, the things stay as they are
-  ['shadow', 'bg', 'bgc'].forEach((id) => $(id).addEventListener('input', look));
   $('bGlb').onclick = async () => { if (!items.length || busy) return; say('Making the .glb…'); try { const list = [];
-      for (const it of items) list.push({ name: it.name, mesh: it.mesh, mat: it.mat, maps: it.tex ? { base: await OB.jpg(it.tex) } : {} });
+      for (const it of items) list.push({ name: it.name, mesh: placed(it), mat: it.mat, maps: it.tex ? { base: await OB.jpg(it.tex) } : {} });
       const b = new Blob([PB.glbScene(list, 'shelf')], { type: 'model/gltf-binary' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `shelf-${seed}.glb`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       say(`Saved the shelf: ${list.length} objects, ${(b.size / 1048576).toFixed(1)} MB.`); } catch (e) { say('⚠ ' + e.message); } };
   $('bPng').onclick = () => { if (!V.R) return; V.R.render(V.sc, V.cam); V.R.domElement.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `shelf-${seed}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'); };
