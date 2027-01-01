@@ -37,3 +37,43 @@ All maps in a set are the same size. Seamless sources give seamless maps: normal
 2. **Write** every map in the table; never only some of them. A missing map is written flat: metallic black, AO white, height mid-grey.
 3. **3D objects** (pots, books, shelves, 3DCraft models) point each surface at a craft-pbr/1 folder, or embed the same maps in a `.glb`.
 4. **Four layers → PBR:** Ground (+ Ink) → base colour · Form → height → normal + AO · Light → gloss → roughness · the recipe's metal → metallic.
+
+## Standard materials (one table for every 3D object)
+
+`ABDG_pbr.MATERIALS` in `shared/abdg-pbr.js`. The object gives the base colour; the material gives the surface.
+
+| Material | Roughness | Metal | Extra |
+|---|---|---|---|
+| terracotta | 0.88 | 0 | |
+| glazed ceramic | 0.12 | 0 | clearcoat 1 |
+| speckled stoneware | 0.62 | 0 | |
+| porcelain | 0.20 | 0 | clearcoat 0.6 |
+| matte ceramic | 0.72 | 0 | |
+| enamel | 0.18 | 0 | clearcoat 0.8 |
+| concrete | 0.92 | 0 | |
+| stone | 0.82 | 0 | |
+| brass | 0.32 | 1 | |
+| copper | 0.36 | 1 | |
+| silver | 0.20 | 1 | |
+| gold leaf | 0.25 | 1 | |
+| iron | 0.55 | 1 | |
+| glass | 0.04 | 0 | alpha 0.32, IOR 1.5 |
+| plastic | 0.45 | 0 | |
+| fibreglass | 0.50 | 0 | |
+| rubber | 0.85 | 0 | |
+| wicker | 0.90 | 0 | |
+| wood staves | 0.70 | 0 | |
+| paper | 0.95 | 0 | |
+| cloth | 0.98 | 0 | |
+| leather | 0.60 | 0 | |
+
+`ABDG_pbr.material(name, '#rrggbb', maps)` gives the glTF material: the colour is converted to linear, glass is BLEND, and clearcoat and IOR use `KHR_materials_clearcoat` and `KHR_materials_ior`.
+
+## 3D objects
+
+- **Units:** metres in the file, Y up, the object standing on y = 0 and centred on x = z = 0. A pot's profile is drawn in mm and scaled 0.001.
+- **Solids:** `ABDG_pbr.lathe([[y, r], …], { wall, seg })` spins a side profile (foot to lip) into a closed solid: outer wall, base, inner wall, floor and rim. With `wall: 0` it's one open surface. UVs: u goes round the object (0–1); v runs up the outside in 0–0.5 and down the inside in 0.5–1.
+- **Files:** `ABDG_pbr.glb(mesh, material, { base, orm, normal }, name)` writes one binary `.glb` (glTF 2.0) with the maps embedded. It opens in Blender, Windows 3D Viewer, three.js and game engines, and slicers can import it.
+- **Previews** use `ABDG_pbr.threeMesh(THREE, mesh, material)`, the same data as the file, so what you see is what you export.
+- **First user:** Pot skins › ∑ big view › 🧊 3D look / ⬇ 3D pot (.glb), the body only for now. Handles, spouts, lids, saucers, and the painted pattern as a texture come next. Books and shelves follow the same rules (they're boxes, not lathes).
+

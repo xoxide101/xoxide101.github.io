@@ -20,7 +20,7 @@ main{flex:1;overflow:auto;padding:8px}
 .card .cap .mk{flex:none;position:static}.card .foot code{flex:1;color:#8a93a3;font-size:11px;padding-left:2px}.card .foot .acts{position:static;gap:1px}
 .card svg{width:100%;height:auto;display:block;background:var(--potbg,#fff)}
 body.bgT{--potbg:repeating-conic-gradient(#d9dde3 0 25%,#fff 0 50%) 0 0/14px 14px}
-#big{display:none;background:#fff;border:2px solid #ff8a00;border-radius:8px;padding:8px;margin-bottom:10px}
+#big{display:none;background:#fff;border:2px solid #ff8a00;border-radius:8px;padding:8px;margin-bottom:10px;scroll-margin-top:110px}
 #big .bar{display:flex;gap:8px;align-items:center;margin-bottom:6px}#big .bar b{flex:1}
 #bigS{display:flex;gap:10px;flex-wrap:wrap}#bigS > div{flex:1;min-width:220px}#bigS svg{width:100%;height:auto;display:block;max-height:62vh;background:var(--potbg,#fff)}
 #math{font:11px/1.35 Consolas,monospace;background:#f6f8fb;border:1px solid #d3dae6;border-radius:4px;padding:6px;max-height:180px;overflow:auto;white-space:pre}
@@ -54,7 +54,7 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <div class="row"><span title="Card size">Card size</span><input type="range" id="cw" min="120" max="700" value="220"><output id="cwO">220</output></div>
 <small class="hint">Each card is one recipe (shape, layers, seed): hover ∑ for it all; click a card to open it big with its math. The pattern is drawn on the turned surface, so bands curve and stripes bend round the pot.</small>
 </aside><main>
-<div id="big"><div class="bar"><b id="bigT"></b><button id="bigClose" title="Close the big view">✕</button></div><div id="bigS"></div><div id="math"></div></div>
+<div id="big"><div class="bar"><b id="bigT"></b><label title="Wall and floor thickness of the 3D pot in mm (0 = a thin open surface)" style="font-size:12px">Wall <input id="wall3" type="number" value="3" min="0" max="20" step="0.5" style="width:46px"> mm</label><button id="b3d" title="See this pot as a real 3D object: drag to turn it, wheel to zoom (the same solid the .glb holds)">🧊 3D look</button><button id="g3d" title="Download this pot as a 3D file (.glb, glTF 2.0 with a craft-pbr/1 material): opens in Blender, 3D viewers, Windows 3D Viewer, game engines">⬇ 3D pot (.glb)</button><button id="bigClose" title="Close the big view">✕</button></div><div id="p3d" style="display:none;height:440px;position:relative;background:radial-gradient(#fff,#e8e4dc);border-radius:8px;margin:6px 0"></div><div id="p3i" style="font-size:12px;color:#555"></div><div id="bigS"></div><div id="math"></div></div>
 <div id="grid"></div></main></div>
 <footer><span id="st">—</span><span id="ms"></span></footer>
 <script src="abd-marks.js?v=20261227-mk2"></script>
@@ -62,7 +62,8 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <script src="../shared/abdg-savesvg.js?v=20261227-s2"></script>
 <script src="../shared/abdg-packin.js?v=20261227-i2"></script>
 <script src="../shared/abdg-adjust.js?v=20261227-a3"></script>
-<script src="abd-potskin.js?v=20261228-p5"></script>
+<script src="abd-potskin.js?v=20270101-p6"></script>
+<script src="../shared/abdg-pbr.js?v=20270101b"></script>
 <script>
 (function () {
   'use strict';
@@ -92,11 +93,31 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
     $('grid').innerHTML = list.map(card).join(''); $('st').textContent = `${list.length} designs · ${S.look}`; $('ms').textContent = `drawn in ${Math.round(performance.now() - t0)} ms`; if (bigI != null) showBig(Math.min(bigI, list.length - 1)); }
   function showBig(i) { const it = list[i]; if (!it) return; bigI = i; $('big').style.display = 'block'; $('bigT').textContent = `${it.res.shape} · ${it.res.mat} · ${it.res.pattern} · ${it.res.rim} · seed ${it.seed}`;
     const looks = S.look === 'both' && !it.touched ? ['photo', 'art'] : [it.o.look]; $('bigS').innerHTML = it.touched ? `<div>${it.res.svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, '')}</div>` : looks.map((lk) => `<div>${K.render(Object.assign({}, it.o, { look: lk }), it.seed, 'big' + i + lk).svg.replace(/ width="[^"]*mm" height="[^"]*mm"/, '')}</div>`).join('');
-    $('math').textContent = JSON.stringify({ seed: it.seed, recipe: it.o, math: it.res.geom }, null, 1); $('big').scrollIntoView({ block: 'nearest' }); }
+    $('math').textContent = JSON.stringify({ seed: it.seed, recipe: it.o, math: it.res.geom }, null, 1); $('big').scrollIntoView({ block: 'nearest' }); if ($('p3d').style.display === 'block') show3d(i); }
+  // 3D: the same pot as a real solid (craft-pbr/1): a lathe of its profile with the standard material. The preview draws the exact data the .glb holds.
+  const P3 = {}, loadJs = (src) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error('could not load ' + src)); document.head.append(e); });
+  function pot3d(i) { const it = list[i], r = it.res && it.res.lathe ? it.res : K.render(it.o, it.seed, 'g3' + i), wall = Math.max(0, +$('wall3').value || 0);
+    return { r, m: ABDG_pbr.lathe(r.lathe, { wall, seg: 128 }), mat: ABDG_pbr.material(r.mat, r.colour) }; }
+  async function show3d(i) { const box = $('p3d'); box.style.display = 'block'; $('b3d').textContent = '🧊 Hide 3D';
+    if (!window.THREE || !THREE.OrbitControls) { $('p3i').textContent = 'Loading the 3D viewer…'; try { await loadJs('../textures/three-wrap.js?v=20261228-t1'); } catch (e) { $('p3i').textContent = '3D viewer could not load: ' + e.message; return; } }
+    const TH = THREE; if (!P3.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
+      const sc = new TH.Scene(), cam = new TH.PerspectiveCamera(32, 1, 0.001, 50), pm = new TH.PMREMGenerator(R); sc.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture;
+      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; Object.assign(P3, { R, sc, cam, ctl });
+      const loop = () => { if (box.style.display !== 'none') { ctl.update(); R.render(sc, cam); } requestAnimationFrame(loop); }; loop(); }
+    const { R, sc, cam, ctl } = P3, w = box.clientWidth, h = box.clientHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
+    if (P3.mesh) { sc.remove(P3.mesh); P3.mesh.geometry.dispose(); P3.mesh.material.dispose(); }
+    const { r, m, mat } = pot3d(i); P3.mesh = ABDG_pbr.threeMesh(TH, m, mat); sc.add(P3.mesh);
+    const H = m.box[4] - m.box[1], W = Math.max(m.box[3] - m.box[0], m.box[5] - m.box[2]), z = Math.max(H, W); ctl.target.set(0, H / 2, 0); cam.position.set(z * 1.1, H * 0.5 + z * 0.75, z * 1.8); ctl.update();
+    const M = ABDG_pbr.MATERIALS[r.mat] || {}; $('p3i').textContent = `${r.shape} · ${r.mat} (roughness ${M.rough ?? 0.6}, ${M.metal ? 'metal' : 'not metal'}) · ${Math.round(H * 1000)} × ${Math.round(W * 1000)} mm · ${m.idx.length / 3} triangles · wall ${$('wall3').value} mm · the body only: handles, spouts, lids, saucers and the painted pattern come later`; }
+  function hide3d() { $('p3d').style.display = 'none'; $('b3d').textContent = '🧊 3D look'; $('p3i').textContent = ''; }
+  function glb3d(i) { const { r, m, mat } = pot3d(i), b = new Blob([ABDG_pbr.glb(m, mat, {}, 'pot ' + r.shape)], { type: 'model/gltf-binary' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = `pot-${String(r.shape).replace(/\W+/g, '-')}-${list[i].seed}.glb`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  $('b3d').onclick = () => (bigI == null ? null : $('p3d').style.display === 'block' ? hide3d() : show3d(bigI)); $('g3d').onclick = () => bigI != null && glb3d(bigI);
+  $('wall3').oninput = () => bigI != null && $('p3d').style.display === 'block' && show3d(bigI);
   const itemOf = (i) => { const it = list[i], r = it.touched ? { body: it.res.body, vb: (it.res.svg.match(/viewBox="([^"]+)"/)[1]).split(' ').map(Number) } : K.render(it.o, it.seed, 'sv' + i); return { svg: r.body, vb: r.vb, label: `pot ${it.res.shape} ${it.res.mat} ${it.seed}` }; };
   if (window.ABDG_tile) { Object.assign(ABDG_tile.TIP, { edit: 'Adjust: its settings back in the panel, pinned; change anything and only this one changes (right click: touch up by hand)' });
     ABDG_tile.bind($('grid'), (el) => { if (!el || el.dataset.i == null) return null; const i = +el.dataset.i, I = ABDG_tile.ICON;
-      return { title: itemOf(i).label, tree: [{ icon: I.view, label: 'View large', act: 'view', run: () => ABDG_tile.view(itemOf(i)) }, { icon: I.edit, label: 'Edit', kids: [{ icon: '✎', label: 'Adjust: its settings back in the panel, pinned (change one thing, only that changes)', run: () => ABDG_adjust.adjust(i) }, { icon: '🖌', label: 'Touch up by hand in the one editor (GeoCraft)', run: () => ABDG_adjust.touch(i) }, { icon: '∑', label: 'Open big with its math', run: () => showBig(i) }] }],
+      return { title: itemOf(i).label, tree: [{ icon: I.view, label: 'View large', act: 'view', run: () => ABDG_tile.view(itemOf(i)) }, { icon: I.edit, label: 'Edit', kids: [{ icon: '✎', label: 'Adjust: its settings back in the panel, pinned (change one thing, only that changes)', run: () => ABDG_adjust.adjust(i) }, { icon: '🖌', label: 'Touch up by hand in the one editor (GeoCraft)', run: () => ABDG_adjust.touch(i) }, { icon: '∑', label: 'Open big with its math', run: () => showBig(i) }] }, { icon: '🧊', label: '3D pot (.glb file, craft-pbr/1 material)', run: () => glb3d(i) }],
         run: (a) => (a === 'view' ? ABDG_tile.view(itemOf(i)) : a === 'edit' ? ABDG_adjust.adjust(i) : null) }; }); }
   $('grid').addEventListener('click', (e) => { if (e.target.closest('.acts')) return; const c = e.target.closest('.card'); if (c) showBig(+c.dataset.i); });
   $('bigClose').onclick = () => { bigI = null; $('big').style.display = 'none'; };
@@ -123,5 +144,5 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   draw();
 })();
 </script>
-<script src="../shared/abdg-suite.js?v=20270101b"></script>
+<script src="../shared/abdg-suite.js?v=20270101c"></script>
 </body></html>

@@ -64,5 +64,56 @@
       accessors: [{ bufferView: 0, componentType: 5126, count: 4, type: 'VEC3', min: [-0.5, 0, -0.5], max: [0.5, 0, 0.5] }, { bufferView: 1, componentType: 5126, count: 4, type: 'VEC3' }, { bufferView: 2, componentType: 5126, count: 4, type: 'VEC2' }, { bufferView: 3, componentType: 5126, count: 4, type: 'VEC4' }, { bufferView: 4, componentType: 5123, count: 6, type: 'SCALAR' }] }; }
   async function files(b, S, { png, dir = '' } = {}) { const M = MAPS(b), out = []; for (const k of Object.keys(M)) out.push({ name: dir + M[k], data: await png(S[k]) });
     out.push({ name: dir + b + '.gltf', data: JSON.stringify(gltf(b), null, 1) }); return out; }
-  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm };
+  // ---- standard materials (craft-pbr/1): one table for every 3D object in every Craft app. base colour comes from the object; these are the surface.
+  // rough 0 = mirror, 1 = chalk; metal 0 or 1 (in between only for dust or wear); alpha < 1 = see-through (glass); ior for glass/glaze notes.
+  const MATERIALS = {
+    'terracotta': { rough: 0.88, metal: 0 }, 'glazed ceramic': { rough: 0.12, metal: 0, clearcoat: 1 }, 'speckled stoneware': { rough: 0.62, metal: 0 }, 'porcelain': { rough: 0.2, metal: 0, clearcoat: 0.6 },
+    'concrete': { rough: 0.92, metal: 0 }, 'brass': { rough: 0.32, metal: 1 }, 'copper': { rough: 0.36, metal: 1 }, 'glass': { rough: 0.04, metal: 0, alpha: 0.32, ior: 1.5 },
+    'wicker': { rough: 0.9, metal: 0 }, 'wood staves': { rough: 0.7, metal: 0 }, 'plastic': { rough: 0.45, metal: 0 }, 'matte ceramic': { rough: 0.72, metal: 0 }, 'enamel': { rough: 0.18, metal: 0, clearcoat: 0.8 },
+    'fibreglass': { rough: 0.5, metal: 0 }, 'stone': { rough: 0.82, metal: 0 }, 'paper': { rough: 0.95, metal: 0 }, 'cloth': { rough: 0.98, metal: 0 }, 'leather': { rough: 0.6, metal: 0 }, 'gold leaf': { rough: 0.25, metal: 1 },
+    'silver': { rough: 0.2, metal: 1 }, 'iron': { rough: 0.55, metal: 1 }, 'rubber': { rough: 0.85, metal: 0 } };
+  const lin = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };   // glTF baseColorFactor is linear
+  const rgba = (hex, a = 1) => { const h = String(hex || '#cccccc').replace('#', ''), v = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) || 0); return [lin(v[0]), lin(v[1]), lin(v[2]), a]; };
+  function material(name, colour, maps = {}) { const M = MATERIALS[name] || { rough: 0.6, metal: 0 }, a = M.alpha ?? 1, m = { name: name || 'material', pbrMetallicRoughness: { baseColorFactor: rgba(colour, a), metallicFactor: M.metal, roughnessFactor: M.rough }, doubleSided: true };
+    if (a < 1) m.alphaMode = 'BLEND'; if (M.clearcoat) { m.extensions = { KHR_materials_clearcoat: { clearcoatFactor: M.clearcoat, clearcoatRoughnessFactor: 0.05 } }; }
+    if (M.ior) { m.extensions = Object.assign(m.extensions || {}, { KHR_materials_ior: { ior: M.ior } }); } return m; }
+
+  // ---- lathe: a solid of revolution from a side profile. pts = [[y, r], ...] in mm, bottom to top (outer wall).
+  // o.wall mm thick walls + floor (0 = a thin open surface), o.seg around (default 96). Returns { pos, nor, uv, idx, box } (metres, glTF: Y up).
+  function lathe(pts, o = {}) { const seg = o.seg || 96, wall = Math.max(0, o.wall ?? 3), k = 0.001, P = [], N = [], U = [], I = [];
+    const ring = (prof, flip) => { const L = [0]; for (let i = 1; i < prof.length; i++) L.push(L[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])); const tot = L[L.length - 1] || 1, s0 = P.length / 3;
+      prof.forEach(([y, r], i) => { const a = prof[Math.max(0, i - 1)], b = prof[Math.min(prof.length - 1, i + 1)], dy = b[0] - a[0], dr = b[1] - a[1], ln = Math.hypot(dy, dr) || 1;
+        for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), f = 1; P.push(r * c * k, y * k, r * s * k); N.push(f * dy / ln * c, -f * dr / ln, f * dy / ln * s); U.push(j / seg, (flip ? 1 - L[i] / tot : L[i] / tot) * 0.5 + (flip ? 0.5 : 0)); } });
+      for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < seg; j++) { const a = s0 + i * (seg + 1) + j, b = a + seg + 1; I.push(a, b, a + 1, b, b + 1, a + 1); /* the reversed inner profile already turns its faces and normals inward */ } };
+    const disc = (y, r, up) => { const c0 = P.length / 3; P.push(0, y * k, 0); N.push(0, up ? 1 : -1, 0); U.push(0.5, 0.5);
+      for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2; P.push(r * Math.cos(t) * k, y * k, r * Math.sin(t) * k); N.push(0, up ? 1 : -1, 0); U.push(0.5 + 0.5 * Math.cos(t), 0.5 + 0.5 * Math.sin(t)); }
+      for (let j = 0; j < seg; j++) if (up) I.push(c0, c0 + 2 + j, c0 + 1 + j); else I.push(c0, c0 + 1 + j, c0 + 2 + j); };
+    const annulus = (y, r0, r1) => { const s0 = P.length / 3; for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); P.push(r0 * c * k, y * k, r0 * s * k, r1 * c * k, y * k, r1 * s * k); N.push(0, 1, 0, 0, 1, 0); U.push(j / seg, 0, j / seg, 1); }
+      for (let j = 0; j < seg; j++) { const a = s0 + j * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } };
+    const out = pts.map(([y, r]) => [y, Math.max(0, r)]); ring(out, false); disc(out[0][0], out[0][1], false);
+    if (wall > 0) { const H = out[out.length - 1][0], inn = out.filter(([y]) => y >= out[0][0] + wall).map(([y, r]) => [y, Math.max(0.2, r - wall)]);
+      if (inn.length > 1) { ring(inn.slice().reverse(), true); disc(inn[0][0], inn[0][1], true); annulus(H, inn[inn.length - 1][1], out[out.length - 1][1]); } }
+    const mx = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { mx[a] = Math.min(mx[a], P[i + a]); mx[a + 3] = Math.max(mx[a + 3], P[i + a]); }
+    return { pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(I), box: mx }; }
+
+  // ---- GLB (binary glTF 2.0): one mesh, one craft-pbr material, optional PNG maps { base, orm, normal } (Uint8Array). Returns an ArrayBuffer.
+  function glb(m, mat, maps = {}, name = 'craft object') { const parts = [], views = [], pad4 = (n) => (n + 3) & ~3; let off = 0;
+    const add = (arr, target) => { const b = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength); views.push(Object.assign({ buffer: 0, byteOffset: off, byteLength: b.byteLength }, target ? { target } : {})); parts.push(b); const p = pad4(b.byteLength) - b.byteLength; if (p) parts.push(new Uint8Array(p)); off += pad4(b.byteLength); return views.length - 1; };
+    const vP = add(m.pos, 34962), vN = add(m.nor, 34962), vU = add(m.uv, 34962), vI = add(m.idx, 34963), n = m.pos.length / 3;
+    const J = { asset: { version: '2.0', generator: 'Craft apps · craft-pbr/1' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name }],
+      accessors: [{ bufferView: vP, componentType: 5126, count: n, type: 'VEC3', min: m.box.slice(0, 3), max: m.box.slice(3) }, { bufferView: vN, componentType: 5126, count: n, type: 'VEC3' }, { bufferView: vU, componentType: 5126, count: n, type: 'VEC2' }, { bufferView: vI, componentType: 5125, count: m.idx.length, type: 'SCALAR' }],
+      meshes: [{ name, primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3, material: 0 }] }], materials: [JSON.parse(JSON.stringify(mat))], bufferViews: views, buffers: [] };
+    const tex = (png) => { const v = add(png); J.images = J.images || []; J.textures = J.textures || []; J.images.push({ bufferView: v, mimeType: 'image/png' }); J.textures.push({ source: J.images.length - 1, sampler: 0 }); J.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }]; return { index: J.textures.length - 1 }; };
+    const M0 = J.materials[0], pr = M0.pbrMetallicRoughness; if (maps.base) pr.baseColorTexture = tex(maps.base); if (maps.orm) { pr.metallicRoughnessTexture = tex(maps.orm); M0.occlusionTexture = tex(maps.orm); } if (maps.normal) M0.normalTexture = tex(maps.normal);
+    const ext = new Set(); if (M0.extensions) Object.keys(M0.extensions).forEach((e) => ext.add(e)); if (ext.size) J.extensionsUsed = [...ext];
+    J.buffers = [{ byteLength: off }]; let js = new TextEncoder().encode(JSON.stringify(J)); const jl = pad4(js.length), out = new Uint8Array(12 + 8 + jl + 8 + off), dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true); dv.setUint32(12, jl, true); dv.setUint32(16, 0x4e4f534a, true); out.set(js, 20); for (let i = 20 + js.length; i < 20 + jl; i++) out[i] = 0x20;
+    dv.setUint32(20 + jl, off, true); dv.setUint32(24 + jl, 0x004e4942, true); let p = 28 + jl; for (const b of parts) { out.set(b, p); p += b.byteLength; } return out.buffer; }
+
+  // ---- a three.js mesh of the same data (for previews: what you see is what the .glb holds)
+  function threeMesh(TH, m, mat) { const g = new TH.BufferGeometry(); g.setAttribute('position', new TH.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new TH.BufferAttribute(m.nor, 3)); g.setAttribute('uv', new TH.BufferAttribute(m.uv, 2)); g.setIndex(new TH.BufferAttribute(m.idx, 1));
+    const pr = mat.pbrMetallicRoughness, c = pr.baseColorFactor, M = new (TH.MeshPhysicalMaterial || TH.MeshStandardMaterial)({ color: new TH.Color(c[0], c[1], c[2]), metalness: pr.metallicFactor, roughness: pr.roughnessFactor, side: TH.DoubleSide, transparent: c[3] < 1, opacity: c[3] });
+    const cc = mat.extensions && mat.extensions.KHR_materials_clearcoat; if (cc && 'clearcoat' in M) { M.clearcoat = cc.clearcoatFactor; M.clearcoatRoughness = cc.clearcoatRoughnessFactor; } return new TH.Mesh(g, M); }
+
+  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, glb, threeMesh };
 })();
