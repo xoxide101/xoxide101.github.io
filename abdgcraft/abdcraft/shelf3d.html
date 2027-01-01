@@ -17,6 +17,10 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
 #cm{max-height:86vh;overflow:auto;position:fixed;z-index:9000;background:#fff;border:1px solid #d6d0c4;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;min-width:220px;display:none;font:13px system-ui}
 #cm .h{padding:5px 10px;font-weight:700;color:#92400e;border-bottom:1px solid var(--line);margin-bottom:3px;max-width:280px}
 #cm button{display:block;width:100%;text-align:left;border:0;background:none;padding:3px 10px;border-radius:5px;cursor:pointer;font:inherit;color:inherit}#cm button:hover{background:#fdf3e7}#cm button.on{font-weight:700}#cm .s{height:1px;background:var(--line);margin:3px 0}#cm .t{padding:3px 10px;font-size:11px;color:#6b7280}
+.dial{display:inline-flex;align-items:center;gap:4px;font-weight:600;user-select:none}.dial svg{cursor:grab;touch-action:none}.dial svg:active{cursor:grabbing}.dial b{font:600 11px system-ui;min-width:34px;color:#6b7280}
+#pp{position:fixed;z-index:9100;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,94vw);max-height:84vh;display:none;flex-direction:column;background:#fff;border:2px solid #b45309;border-radius:10px;box-shadow:0 12px 40px #0004;font:13px system-ui}
+#pp .top{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid var(--line);flex-wrap:wrap}#pp .top b{flex:1;color:#92400e}#pp .top button,#pp .top label{font:600 12px system-ui;height:28px;border:1px solid #d6d0c4;background:#fff;border-radius:6px;padding:0 8px;cursor:pointer;display:inline-flex;align-items:center}
+#pp .grid{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:8px}#pp .grid button{border:1px solid #e5e0d6;background:#faf8f4;border-radius:6px;padding:3px;cursor:pointer;font:10px/1.2 system-ui;color:#374151}#pp .grid button:hover{border-color:#b45309}#pp .grid img{width:100%;height:70px;object-fit:contain;display:block}
 #msg{padding:4px 12px;font-size:12px;color:#374151;background:#fff;border-top:1px solid var(--line);min-height:24px}
 </style>
 </head>
@@ -33,6 +37,9 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   <label title="Let a book lean now and then (on the one before it, after a gap)"><input id="lean" type="checkbox" checked> Leaning</label>
   <label title="Shadows: a light from above casts soft shadows on the shelf and the floor"><input id="shadow" type="checkbox" checked> Shadows</label>
   <label title="Behind the shelf (the picture keeps it; see-through saves a PNG with no background)">Background <select id="bg"><option value="soft">soft</option><option value="#ffffff">white</option><option value="#111111">black</option><option value="none">see-through</option><option value="custom">colour…</option></select><input id="bgc" type="color" value="#e8e2d6" title="Background colour" style="display:none;width:34px;padding:0 2px"></label>
+  <span class="dial" id="dAng" title="Turn (horizontal): drag the dial or use the mouse wheel to look from the left or the right · 0 = straight on · double-click = back to 0">Turn</span>
+  <span class="dial" id="dTilt" title="Tilt (the angle): look down on the shelf or up at it · 0 = eye level · double-click = back to 0">Tilt</span>
+  <span class="dial" id="dSun" title="Shadow: turn the dial to move the light round, so the shadows fall the other way · 0 = light from the front left · double-click = back to 0">Shadow</span>
   <span class="sep"></span>
   <button id="again" class="pri" title="A new shelf: new books and pots">🎲 New shelf</button>
   <button id="bGlb" title="Save the whole shelf as one 3D file (.glb): every book and pot is its own object with its own picture and craft-pbr material">⬇ 3D shelf (.glb)</button>
@@ -40,18 +47,19 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
 </div>
 <div id="v3" title="Drag to turn, wheel to zoom, right-drag to slide · click a pot or book to pick it, right-click it for choices (pencils, brushes, flowers, plants, pattern…)"></div>
 <div id="cm" role="menu"></div>
+<div id="pp" role="dialog" aria-label="Choose a picture"><div class="top"><b>🖼️ Choose a picture for the frame</b><label title="Use a picture from your computer (it stays in this page; saved inside the .glb)">📁 Your own picture…<input id="ppf" type="file" accept="image/*" hidden></label><button id="ppr" type="button" title="Any painting, by chance">🎲 Any</button><button id="ppx" type="button" title="Close without a picture">✕</button></div><div class="grid" id="ppg"></div></div>
 <div id="msg"></div>
 <script src="abd-bookskin.js?v=20270101b3"></script>
 <script src="abd-potskin.js?v=20270101-p10"></script>
 <script src="../shared/abdg-pbr.js?v=20270101h"></script>
-<script src="../shared/abdg-obj3d.js?v=20270101j"></script>
+<script src="../shared/abdg-obj3d.js?v=20270101k"></script>
 <script>
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id), PB = window.ABDG_pbr, OB = window.ABDG_obj3d, say = (t) => { $('msg').textContent = t; };
   const rng = (seed) => { let s = (Math.abs(Math.round(seed)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
   let seed = Math.floor(Math.random() * 1e6), items = [], busy = false; const V = {};
-  const PLANTS = ['plant2', 'plant3', 'plant4', 'plant5', 'spider', 'fern', 'snake', 'palm', 'monstera', 'cactus', 'barrel', 'prickly', 'tulips', 'daisies', 'roses', 'lavender'];
+  const PLANTS = ['plant2', 'plant3', 'plant4', 'plant5', 'spider', 'fern', 'snake', 'palm', 'monstera', 'cactus', 'organ', 'barrel', 'globes', 'prickly', 'aloe', 'tulips', 'daisies', 'roses', 'lavender'];
   const count = () => new Set(items.map((it) => it.g).filter(Boolean)).size;
   // the furniture: bookcase (hutch) = planks + sides + back; open = planks only; none = nothing. Plain finishes have no grain, just paint.
   function shelfItem() { const { W, H, D, T, LV, TOT } = V.dim, fr = $('frame').value, wv = $('wood').value; if (fr === 'none') return null;
@@ -61,8 +69,21 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
     return { name: fr === 'case' ? (LV > 1 ? 'bookcase' : 'shelf unit') : LV > 1 ? 'open shelves' : 'shelf', mesh: PB.merge(parts), mat: PB.material(plain ? 'matte ceramic' : 'wood staves', col), furniture: true }; }
   function refit() { if (!V.dim || !V.group) return; const old = items.find((it) => it.furniture); if (old) { drop(old); items = items.filter((it) => it !== old); } const sh = shelfItem(); if (sh) { items.unshift(sh); addThree(sh); } look(); }
   // looks: shadows from one soft light above, a see-through floor that only shows shadows; the background behind
+  // a little round dial (like a radio knob): drag round it or use the wheel; 0 sits at the top (zero-centred), double-click snaps back to 0
+  function dial(host, min, max, onInput) { const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), out = document.createElement('b'); sv.setAttribute('width', 30); sv.setAttribute('height', 30); sv.setAttribute('viewBox', '-15 -15 30 30');
+    sv.innerHTML = '<circle r="13" fill="#fff" stroke="#b45309" stroke-width="1.5"/><circle r="9.5" fill="#fdf3e7" stroke="#e5e0d6"/><line y1="-14.5" y2="-12" stroke="#92400e" stroke-width="1.5"/><line class="p" y1="-2" y2="-10" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/><circle r="2" fill="#b45309"/>';
+    host.append(sv, out); let v = 0; const span = 150, p = sv.querySelector('.p');   /* the pointer swings ±150° for the whole range */
+    const set = (x, fire) => { v = Math.max(min, Math.min(max, Math.round(x))); p.setAttribute('transform', `rotate(${(v / Math.max(Math.abs(min), Math.abs(max))) * span})`); out.textContent = (v > 0 ? '+' : '') + v + '°'; if (fire) onInput(v); };
+    const fromPt = (e) => { const r = sv.getBoundingClientRect(), a = Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI; return Math.max(-span, Math.min(span, a)) / span * Math.max(Math.abs(min), Math.abs(max)); };
+    sv.addEventListener('pointerdown', (e) => { sv.setPointerCapture(e.pointerId); set(fromPt(e), true); sv.onpointermove = (m) => set(fromPt(m), true); });
+    sv.addEventListener('pointerup', () => { sv.onpointermove = null; }); sv.addEventListener('dblclick', () => set(0, true));
+    sv.addEventListener('wheel', (e) => { e.preventDefault(); set(v + (e.deltaY < 0 ? 5 : -5), true); }, { passive: false }); set(0, false); return { set, get: () => v }; }
+  const DA = dial($('dAng'), -90, 90, () => turnView()), DT = dial($('dTilt'), -45, 85, () => turnView()), DS = dial($('dSun'), -180, 180, () => look());
+  // the shelf angle turns the camera round the shelf's middle, keeping its distance and height
+  let turning = false; function turnView() { if (!V.cam) return; const t = V.ctl.target, c = V.cam.position, r = c.distanceTo(t), az = DA.get() * Math.PI / 180, el = DT.get() * Math.PI / 180; turning = true;   /* turn = round the shelf, tilt = up or down, same distance */
+    c.set(t.x + Math.cos(el) * Math.sin(az) * r, t.y + Math.sin(el) * r, t.z + Math.cos(el) * Math.cos(az) * r); V.ctl.update(); turning = false; }
   function look() { if (!V.R) return; const on = $('shadow').checked, d = V.dim, w = d.W / 1000, h = d.TOT / 1000, z = d.D / 1000, sz = Math.max(w, h) * 0.85;
-    V.sun.castShadow = on; V.sun.position.set(w * 0.25, h + 0.9, z + 0.9); V.sun.target.position.set(w / 2, h / 2, z / 2); const c = V.sun.shadow.camera; c.left = -sz; c.right = sz; c.top = sz; c.bottom = -sz; c.near = 0.05; c.far = 6; c.updateProjectionMatrix();
+    const az = (-25 + DS.get()) * Math.PI / 180, rr = Math.max(w, h) * 0.9 + 0.6; V.sun.castShadow = on; V.sun.position.set(w / 2 + Math.sin(az) * rr, h + 0.9, z / 2 + Math.cos(az) * rr);   /* the shadow dial swings the light round the shelf */ V.sun.target.position.set(w / 2, h / 2, z / 2); const c = V.sun.shadow.camera; c.left = -sz; c.right = sz; c.top = sz; c.bottom = -sz; c.near = 0.05; c.far = 6; c.updateProjectionMatrix();
     V.floor.visible = on; V.floor.position.set(w / 2, $('frame').value === 'none' ? 0 : -d.T / 1000, z / 2); items.forEach((it) => { if (it.three) { it.three.castShadow = on; it.three.receiveShadow = on; } });
     const bg = $('bg').value, box = $('v3'); $('bgc').style.display = bg === 'custom' ? '' : 'none'; $('wc').style.display = $('wood').value === 'plain:custom' ? '' : 'none';
     box.style.background = bg === 'soft' ? '' : bg === 'none' ? 'repeating-conic-gradient(#e7e7e7 0 25%, #fff 0 50%) 0 0/16px 16px' : bg === 'custom' ? $('bgc').value : bg;
@@ -102,7 +123,7 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   async function show(W, H, D) { const box = $('v3'); if (!window.THREE || !THREE.OrbitControls) await loadJs('../textures/three-wrap.js?v=20261228-t1'); const TH = THREE;
     if (!V.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
       const sc = new TH.Scene(), cam = new TH.PerspectiveCamera(32, 1, 0.005, 50), pm = new TH.PMREMGenerator(R); sc.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture;
-      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; R.shadowMap.enabled = true; R.shadowMap.type = TH.PCFSoftShadowMap;
+      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.addEventListener('change', () => { if (turning) return; const t = ctl.target, c = cam.position; DA.set(Math.atan2(c.x - t.x, c.z - t.z) * 180 / Math.PI, false); DT.set(Math.asin(Math.max(-1, Math.min(1, (c.y - t.y) / (c.distanceTo(t) || 1)))) * 180 / Math.PI, false); });   // dragging the view keeps the dials in step R.shadowMap.enabled = true; R.shadowMap.type = TH.PCFSoftShadowMap;
       const sun = new TH.DirectionalLight(0xffffff, 0.9); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sc.add(sun, sun.target);
       const floor = new TH.Mesh(new TH.PlaneGeometry(12, 12), new TH.ShadowMaterial({ opacity: 0.22 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor); Object.assign(V, { R, sc, cam, ctl, sun, floor }); const fit = () => { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
       addEventListener('resize', fit); fit(); const loop = () => { ctl.update(); R.render(sc, cam); requestAnimationFrame(loop); }; loop(); }
@@ -117,12 +138,12 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
   let sel = null; const cm = $('cm');
   function pick(g) { sel = g; items.forEach((it) => { if (it.three && it.three.material.emissive) it.three.material.emissive.setHex(g && it.g === g ? 0x3a2a00 : 0); }); if (g) say(`Picked: ${g.name} · right-click for choices`); }
   function hit(ev) { if (!V.R) return null; const r = V.R.domElement.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), V.cam);
-    const h = rc.intersectObjects(V.group.children, false).find((q) => q.object.userData.it && q.object.userData.it.g); return h ? h.object.userData.it.g : null; }
+    const h = rc.intersectObjects(V.group.children, false).find((q) => q.object.userData.it); if (!h) return null; const it = h.object.userData.it; V.lastHit = { point: h.point, furniture: !!it.furniture }; return it.g || null; }
   const down = {}; $('v3').addEventListener('pointerdown', (e) => { down[e.button] = [e.clientX, e.clientY]; if (e.button === 0) hideMenu(); });
   const still = (e) => { const d = down[e.button]; return d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 6; };
   $('v3').addEventListener('pointerup', (e) => { if (e.button === 0 && still(e)) pick(hit(e)); });
-  $('v3').addEventListener('contextmenu', (e) => { e.preventDefault(); if (!still(e)) return; const g = hit(e); pick(g); if (g) menu(g, e.clientX, e.clientY); else hideMenu(); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') hideMenu(); }); addEventListener('scroll', hideMenu, true);
+  $('v3').addEventListener('contextmenu', (e) => { e.preventDefault(); if (!still(e)) return; V.lastHit = null; const g = hit(e); pick(g); if (g) menu(g, e.clientX, e.clientY); else if (V.lastHit && V.lastHit.furniture) shelfMenu(V.lastHit.point, e.clientX, e.clientY); else hideMenu(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideMenu(); if (pp.style.display === 'flex') $('ppx').click(); } }); addEventListener('scroll', hideMenu, true);
   function hideMenu() { cm.style.display = 'none'; }
   function menu(g, x, y) { const row = (ic, l, tip, fn, on) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = (on ? '✓ ' : ic + ' ') + l; b.title = tip; if (on) b.className = 'on'; b.onclick = () => { hideMenu(); fn(); }; cm.append(b); };
     const sep = () => cm.append(Object.assign(document.createElement('div'), { className: 's' })), txt = (t) => cm.append(Object.assign(document.createElement('div'), { className: 't', textContent: t }));
@@ -131,19 +152,49 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
       txt(lid ? 'Put in (takes the lid off):' : 'Put in:');
       const put = (list) => list.forEach(([k, ic]) => row(ic, OB.CONTENTS[k], 'Put ' + OB.CONTENTS[k].toLowerCase() + ' in this pot', () => redo(g, { contents: k, cs: Math.floor(Math.random() * 1e6) }), cur === k));
       put([['pencils', '✏️'], ['brushes', '🖌️'], ['flowers', '💐'], ['none', '⭕']]); txt('Plants:'); put([['plant2', '🌿'], ['plant3', '🪴'], ['plant4', '🌾'], ['plant5', '🍃'], ['spider', '🌱'], ['fern', '🌿'], ['snake', '🗡️'], ['palm', '🌴'], ['monstera', '🍃']]);
-      txt('Cacti:'); put([['cactus', '🌵'], ['barrel', '🌵'], ['prickly', '🌵']]); txt('Flowers growing:'); put([['tulips', '🌷'], ['daisies', '🌼'], ['roses', '🌹'], ['lavender', '💜']]);
+      txt('Cacti and succulents:'); put([['cactus', '🌵'], ['organ', '🌵'], ['barrel', '🌵'], ['globes', '🌵'], ['prickly', '🌵'], ['aloe', '🪴']]); txt('Flowers growing:'); put([['tulips', '🌷'], ['daisies', '🌼'], ['roses', '🌹'], ['lavender', '💜']]);
       if (cur !== 'auto' && cur !== 'none') row('🎲', 'Shuffle what’s in it', 'The same kind of things, grown or mixed anew', () => redo(g, { cs: Math.floor(Math.random() * 1e6) }));
       sep(); row('🎨', 'New pattern', 'Paint a different pattern on this pot', () => redo(g, { o: { pat: 2 + Math.floor(Math.random() * 10) } }));
       row('🎨', 'New colour', 'Glaze this pot a different colour', () => redo(g, { o: { col: '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0') } }));
       row('🏺', 'New shape', 'A different pot on the same spot (same family, what’s in it stays)', () => redo(g, { s: Math.floor(Math.random() * 1e6) }));
       if (lid) row('🫖', 'Take the lid off', 'Open the pot (empty)', () => redo(g, { o: { lid: 1 }, contents: 'none' }));
       else if (g.o.fam !== 5) row('🫖', 'Put a lid on', 'Close the pot (anything in it goes)', () => redo(g, { o: { lid: 2 }, contents: 'none' })); }
+    if (g.type === 'frame') { row('🖼️', 'Change the picture', 'Choose another painting or your own picture', () => askPicture().then((src) => src && redoFrame(g, { src })));
+      txt('Frame:'); FRAMES.forEach(([n, c, m]) => row('▪️', n, 'A ' + n + ' frame', () => redoFrame(g, { col: c, fm: m }), g.col === c));
+      row('➕', 'Bigger', 'A bigger frame (up to the shelf above)', () => redoFrame(g, { size: (g.size || 1) * 1.2 })); row('➖', 'Smaller', 'A smaller frame', () => redoFrame(g, { size: (g.size || 1) / 1.2 })); sep(); }
     if (g.type === 'book' && g.it) { const K = ABD_bookskin.KINDS;
       row('🎲', 'New cover', 'A new cover design (same kind and page count)', () => redoBook(g, { it: { seed: Math.floor(Math.random() * 1e6) } }));
       txt('Stand it:'); [['stand', '📕', 'Spine out', 'Standing, spine facing out (as shelved)'], ['lean', '↗️', 'Leaning', 'Leaning on its neighbour'], ['face', '🖼️', 'Face out (show the cover)', 'Standing with the front cover facing out, like a display'], ['lie', '📚', 'Lying flat', 'Lying on its back, spine facing out']].forEach(([k, ic, l, tip]) => row(ic, l, tip, () => redoBook(g, { mode: k }), g.mode === k));
+      if (g.mode === 'lie') row('🖼️', 'Put a picture on top', 'Stand a framed picture on this book (choose a painting or your own picture)', () => { const m = items.find((it) => it.g === g).mesh, b = m.box; framePicked({ x: (b[0] + b[3]) * 500, y: b[4] * 1000, z: (b[2] + b[5]) * 500, lvY: g.lvY || 0 }); });
       txt('Kind:'); Object.keys(K).forEach((k) => row('📘', K[k].l, 'Make it a ' + K[k].l.toLowerCase() + ' (same cover seed)', () => redoBook(g, { it: { kind: k } }), g.it.kind === k)); sep(); }
     row('🗑️', 'Take it off the shelf', 'Remove this one from the shelf (🎲 New shelf brings everything back)', () => { items.filter((it) => it.g === g).forEach(drop); items = items.filter((it) => it.g !== g); pick(null); say(`Took the ${g.name} off · ${items.length - 1} things left`); });
     cm.style.display = 'block'; const w = cm.offsetWidth, h = cm.offsetHeight; cm.style.left = Math.min(x, innerWidth - w - 6) + 'px'; cm.style.top = Math.min(y, innerHeight - h - 6) + 'px'; }
+  // —— framed pictures (2027-01-01): a standing frame (leaning back a little) with a painting or your own picture; put on a lying book or anywhere on a shelf
+  const FRAMES = [['gold', '#c9a23a', 'gold leaf'], ['black', '#1f1f1f', 'plastic'], ['white', '#f4f4f2', 'matte ceramic'], ['walnut', '#6b4226', 'wood staves'], ['oak', '#b98a55', 'wood staves'], ['silver', '#c0c4c8', 'silver']];
+  let ppDone = null; const pp = $('pp');
+  function loadJs2(src) { return new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error(src + ' did not load')); document.head.append(e); }); }
+  const svgUrl = (p) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${p.w} ${p.h}" width="${p.w * 12}" height="${Math.round(p.h * 12)}">${p.s}</svg>`);
+  async function askPicture() { if (!window.ABD_PAINT_MINI) { say('Loading the paintings…'); await loadJs2('paintings/mini.js?v=20270101'); } const P = window.ABD_PAINT_MINI, g = $('ppg');
+    if (!g.childElementCount) Object.keys(P).forEach((k) => { const b = document.createElement('button'); b.type = 'button'; b.title = P[k].t; b.innerHTML = `<img alt="" loading="lazy" src="${svgUrl(P[k])}">${P[k].t.length > 30 ? P[k].t.slice(0, 28) + '…' : P[k].t}`; b.onclick = () => close({ kind: 'paint', key: k }); g.append(b); });
+    const close = (v) => { pp.style.display = 'none'; const d = ppDone; ppDone = null; if (d) d(v); };
+    $('ppx').onclick = () => close(null); $('ppr').onclick = () => { const K = Object.keys(P); close({ kind: 'paint', key: K[Math.floor(Math.random() * K.length)] }); };
+    $('ppf').value = ''; $('ppf').onchange = () => { const f = $('ppf').files[0]; if (!f) return; const im = new Image(); im.onload = () => { const c = document.createElement('canvas'), k = Math.min(1, 1600 / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); close({ kind: 'file', canvas: c, name: f.name }); }; im.src = URL.createObjectURL(f); };
+    pp.style.display = 'flex'; say('Choose a picture for the frame'); return new Promise((ok) => { ppDone = ok; }); }
+  async function picCanvas(src) { if (src.kind === 'file') return src.canvas; const p = window.ABD_PAINT_MINI[src.key], im = new Image(); im.src = svgUrl(p); await im.decode(); const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * p.h / p.w); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }
+  async function framePicked(at) { const src = await askPicture(); if (!src) { say('No picture chosen'); return; } const g = { type: 'frame', name: 'picture frame', at, src, col: FRAMES[0][1], fm: FRAMES[0][2], size: 1 }; await redoFrame(g, {}, true); }
+  function shelfMenu(pt, x, y) { cm.innerHTML = ''; cm.append(Object.assign(document.createElement('div'), { className: 'h', textContent: 'The shelf' })); const b = document.createElement('button'); b.type = 'button'; b.textContent = '🖼️ Put a picture here'; b.title = 'Stand a framed picture on the shelf where you clicked';
+    const d = V.dim, lv = Math.max(0, Math.min(d.LV - 1, Math.floor((pt.y * 1000 + d.T / 2) / (d.H + d.T)))), ly = lv * (d.H + d.T);
+    b.onclick = () => { hideMenu(); framePicked({ x: Math.max(40, Math.min(d.W - 40, pt.x * 1000)), y: ly, z: d.D * 0.55, lvY: ly }); }; cm.append(b); cm.style.display = 'block'; cm.style.left = Math.min(x, innerWidth - cm.offsetWidth - 6) + 'px'; cm.style.top = Math.min(y, innerHeight - cm.offsetHeight - 6) + 'px'; }
+  async function redoFrame(g, ch, isNew) { if (busy) return; busy = true; try { Object.assign(g, ch); say('Framing the picture…'); const pic = await picCanvas(g.src), a = pic.width / pic.height, room = Math.max(60, (V.H || 300) - (g.at.y - g.at.lvY) - 12);
+      const bw = 9, ht = Math.min(room, 170 * g.size), ph = ht - bw * 2, pw = Math.min(ph * a, 260 * g.size), phh = pw / a, W2 = pw / 2 + bw, H2 = phh + bw * 2, dep = 14, lean = -12;
+      const bars = [PB.box(-W2, W2, 0, bw, 0, dep), PB.box(-W2, W2, H2 - bw, H2, 0, dep), PB.box(-W2, -W2 + bw, bw, H2 - bw, 0, dep), PB.box(W2 - bw, W2, bw, H2 - bw, 0, dep), PB.box(-W2 + bw, W2 - bw, bw, H2 - bw, 0, 3)];   /* four bars and a back board */
+      const uv = (f) => (f === 'pz' ? (x, y) => [(x + pw / 2) / pw, (bw + phh - y) / phh] : null), picM = PB.box(-pw / 2, pw / 2, bw, bw + phh, 3, 5, uv);   // the picture: its front face carries the whole image
+      const place = (m) => PB.move(PB.turn(m, 'x', lean), [g.at.x, g.at.y, g.at.z]), foot = PB.box(-W2 * 0.3, W2 * 0.3, 0, 3, -H2 * 0.32, 0);
+      const add = [{ name: 'picture frame', mesh: place(PB.merge(bars.concat([foot]))), mat: PB.material(g.fm, g.col), g }, { name: 'picture', mesh: place(picM), mat: PB.material('paper', '#ffffff'), tex: pic, g }];
+      const at = isNew ? items.length : items.findIndex((it) => it.g === g); if (!isNew) { items.filter((it) => it.g === g).forEach(drop); items = items.filter((it) => it.g !== g); } items.splice(at, 0, ...add); add.forEach(addThree); pick(g);
+      say(`Framed: ${g.src.kind === 'paint' ? window.ABD_PAINT_MINI[g.src.key].t : g.src.name} · ${Math.round(W2 * 2)} × ${Math.round(H2)} mm · right-click the frame for another picture or colour`);
+    } catch (e) { say('⚠ ' + e.message); } finally { busy = false; } }
+
   // rebuild one book in place: keeps its left edge, front line and shelf; the mode turns it (spine out, leaning, face out, lying)
   async function redoBook(g, ch) { if (busy) return; busy = true; try { say(`Changing the ${g.name}…`); if (ch.it) g.it = Object.assign({}, g.it, ch.it); if (ch.mode) g.mode = ch.mode;
       const b = await OB.book(g.it, { px: 1024 }); let m = b.mesh; if (g.mode !== 'face') m = PB.turn(m, 'y', 90); if (g.mode === 'lean') m = PB.turn(m, 'z', g.la || 12); if (g.mode === 'lie') m = PB.turn(m, 'z', -90); else g.anchor.y = g.lvY || 0;   /* standing books stand on the plank (a book lifted off a stack comes down) */
@@ -171,7 +222,7 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
       say(`Saved the shelf: ${list.length} objects, ${(b.size / 1048576).toFixed(1)} MB.`); } catch (e) { say('⚠ ' + e.message); } };
   $('bPng').onclick = () => { if (!V.R) return; V.R.render(V.sc, V.cam); V.R.domElement.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `shelf-${seed}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'); };
   window.ABDG_SAVE = () => { if (!V.R) return null; V.R.render(V.sc, V.cam); return V.R.domElement; };
-  window.SHELF3D = { make, items: () => items, redo, redoBook, menu, look, refit, seed: (s) => (s == null ? seed : (seed = s, make())) };
+  window.SHELF3D = { make, items: () => items, framePicked, redoFrame, redo, redoBook, menu, look, refit, seed: (s) => (s == null ? seed : (seed = s, make())) };
   make();
 })();
 </script>
