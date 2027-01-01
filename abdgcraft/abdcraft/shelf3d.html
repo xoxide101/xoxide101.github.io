@@ -14,22 +14,25 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
 .bar button{cursor:pointer}.bar button.pri{background:var(--acc);border-color:#92400e;color:#fff}.bar .sep{width:1px;height:22px;background:var(--line)}.bar label{display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .bar input[type=number]{width:70px}
 #v3{flex:1;min-height:420px;position:relative;background:linear-gradient(#f8f7f4,#e4dfd4)}#v3 canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
-#cm{position:fixed;z-index:9000;background:#fff;border:1px solid #d6d0c4;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;min-width:220px;display:none;font:13px system-ui}
+#cm{max-height:86vh;overflow:auto;position:fixed;z-index:9000;background:#fff;border:1px solid #d6d0c4;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;min-width:220px;display:none;font:13px system-ui}
 #cm .h{padding:5px 10px;font-weight:700;color:#92400e;border-bottom:1px solid var(--line);margin-bottom:3px;max-width:280px}
-#cm button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 10px;border-radius:5px;cursor:pointer;font:inherit;color:inherit}#cm button:hover{background:#fdf3e7}#cm button.on{font-weight:700}#cm .s{height:1px;background:var(--line);margin:3px 0}#cm .t{padding:3px 10px;font-size:11px;color:#6b7280}
+#cm button{display:block;width:100%;text-align:left;border:0;background:none;padding:3px 10px;border-radius:5px;cursor:pointer;font:inherit;color:inherit}#cm button:hover{background:#fdf3e7}#cm button.on{font-weight:700}#cm .s{height:1px;background:var(--line);margin:3px 0}#cm .t{padding:3px 10px;font-size:11px;color:#6b7280}
 #msg{padding:4px 12px;font-size:12px;color:#374151;background:#fff;border-top:1px solid var(--line);min-height:24px}
 </style>
 </head>
 <body class="abdg-railpad" data-abdg-bar="header">
 <header><h1 title="A bookshelf in 3D: generated books and pots at their real sizes on a wooden shelf; save the whole scene as one .glb">🪵 3D shelf</h1><a href="books3d.html" title="One book at a time, with its cover wrap">Books in 3D ›</a><a href="potskins.html" title="Pot skins: every pot setting, one pot in 3D">Pot skins ›</a></header>
 <div class="bar">
-  <label title="What goes on the shelf">Fill <select id="fill"><option value="mix">books and pots</option><option value="books">books only</option><option value="pots">pots only</option></select></label>
+  <label title="What goes on the shelf">Fill <select id="fill"><option value="mix">books and pots</option><option value="books">books only</option><option value="pots">pots only</option><option value="plants">plants only</option></select></label>
   <label title="Shelf width inside, in mm">Width <input id="sw" type="number" min="300" max="2400" step="50" value="900"> mm</label>
   <label title="Clear height between the shelf and the one above, in mm (books and pots taller than this stay off)">Height <input id="sh" type="number" min="150" max="600" step="10" value="300"> mm</label>
-  <label title="The wood of the shelf">Wood <select id="wood"><option value="#8a5a30">walnut</option><option value="#b98a55">oak</option><option value="#d9bf94">pine</option><option value="#4a2f1f">dark stained</option><option value="#f2efe8">painted white</option><option value="#2b2b2b">painted black</option></select></label>
+  <label title="The wood of the shelf">Wood <select id="wood"><option value="#8a5a30">walnut</option><option value="#b98a55">oak</option><option value="#d9bf94">pine</option><option value="#4a2f1f">dark stained</option><option value="#f2efe8">painted white</option><option value="#2b2b2b">painted black</option><option value="plain:#f7f7f5">plain white (no grain)</option><option value="plain:#d9d6cf">plain grey</option><option value="plain:#1f1f1f">plain black</option><option value="plain:custom">plain colour…</option></select><input id="wc" type="color" value="#9fb8c8" title="The shelf colour (for plain colour)" style="display:none;width:34px;padding:0 2px"></label>
+  <label title="The furniture: a bookcase (hutch) with sides, top and back · open shelves: just the planks · none: the things stand on their own">Frame <select id="frame"><option value="case">bookcase (hutch)</option><option value="open">open shelves</option><option value="none">no shelf</option></select></label>
   <label title="How many shelves: 1 = one shelf, more = a bookcase">Shelves <select id="lv"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
   <label title="Lay some books flat in a stack (as on a real shelf)"><input id="stack" type="checkbox" checked> Stacks</label>
   <label title="Let a book lean now and then (on the one before it, after a gap)"><input id="lean" type="checkbox" checked> Leaning</label>
+  <label title="Shadows: a light from above casts soft shadows on the shelf and the floor"><input id="shadow" type="checkbox" checked> Shadows</label>
+  <label title="Behind the shelf (the picture keeps it; see-through saves a PNG with no background)">Background <select id="bg"><option value="soft">soft</option><option value="#ffffff">white</option><option value="#111111">black</option><option value="none">see-through</option><option value="custom">colour…</option></select><input id="bgc" type="color" value="#e8e2d6" title="Background colour" style="display:none;width:34px;padding:0 2px"></label>
   <span class="sep"></span>
   <button id="again" class="pri" title="A new shelf: new books and pots">🎲 New shelf</button>
   <button id="bGlb" title="Save the whole shelf as one 3D file (.glb): every book and pot is its own object with its own picture and craft-pbr material">⬇ 3D shelf (.glb)</button>
@@ -41,56 +44,73 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
 <script src="abd-bookskin.js?v=20270101b3"></script>
 <script src="abd-potskin.js?v=20270101-p10"></script>
 <script src="../shared/abdg-pbr.js?v=20270101h"></script>
-<script src="../shared/abdg-obj3d.js?v=20270101i"></script>
+<script src="../shared/abdg-obj3d.js?v=20270101j"></script>
 <script>
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id), PB = window.ABDG_pbr, OB = window.ABDG_obj3d, say = (t) => { $('msg').textContent = t; };
   const rng = (seed) => { let s = (Math.abs(Math.round(seed)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
   let seed = Math.floor(Math.random() * 1e6), items = [], busy = false; const V = {};
+  const PLANTS = ['plant2', 'plant3', 'plant4', 'plant5', 'spider', 'fern', 'snake', 'palm', 'monstera', 'cactus', 'barrel', 'prickly', 'tulips', 'daisies', 'roses', 'lavender'];
+  const count = () => new Set(items.map((it) => it.g).filter(Boolean)).size;
+  // the furniture: bookcase (hutch) = planks + sides + back; open = planks only; none = nothing. Plain finishes have no grain, just paint.
+  function shelfItem() { const { W, H, D, T, LV, TOT } = V.dim, fr = $('frame').value, wv = $('wood').value; if (fr === 'none') return null;
+    const plain = /^plain:/.test(wv), col = plain ? (wv === 'plain:custom' ? $('wc').value : wv.slice(6)) : wv, parts = [];
+    for (let i = 0; i <= LV; i++) if (fr === 'case' || i < LV) parts.push(PB.box(fr === 'case' ? -T : 0, fr === 'case' ? W + T : W, i * (H + T) - T, i * (H + T), 0, D));   // a plank under every level (and a top for the hutch)
+    if (fr === 'case') parts.push(PB.box(-T, 0, -T, TOT + T, 0, D), PB.box(W, W + T, -T, TOT + T, 0, D), PB.box(0, W, 0, TOT, 0, 4));
+    return { name: fr === 'case' ? (LV > 1 ? 'bookcase' : 'shelf unit') : LV > 1 ? 'open shelves' : 'shelf', mesh: PB.merge(parts), mat: PB.material(plain ? 'matte ceramic' : 'wood staves', col), furniture: true }; }
+  function refit() { if (!V.dim || !V.group) return; const old = items.find((it) => it.furniture); if (old) { drop(old); items = items.filter((it) => it !== old); } const sh = shelfItem(); if (sh) { items.unshift(sh); addThree(sh); } look(); }
+  // looks: shadows from one soft light above, a see-through floor that only shows shadows; the background behind
+  function look() { if (!V.R) return; const on = $('shadow').checked, d = V.dim, w = d.W / 1000, h = d.TOT / 1000, z = d.D / 1000, sz = Math.max(w, h) * 0.85;
+    V.sun.castShadow = on; V.sun.position.set(w * 0.25, h + 0.9, z + 0.9); V.sun.target.position.set(w / 2, h / 2, z / 2); const c = V.sun.shadow.camera; c.left = -sz; c.right = sz; c.top = sz; c.bottom = -sz; c.near = 0.05; c.far = 6; c.updateProjectionMatrix();
+    V.floor.visible = on; V.floor.position.set(w / 2, $('frame').value === 'none' ? 0 : -d.T / 1000, z / 2); items.forEach((it) => { if (it.three) { it.three.castShadow = on; it.three.receiveShadow = on; } });
+    const bg = $('bg').value, box = $('v3'); $('bgc').style.display = bg === 'custom' ? '' : 'none'; $('wc').style.display = $('wood').value === 'plain:custom' ? '' : 'none';
+    box.style.background = bg === 'soft' ? '' : bg === 'none' ? 'repeating-conic-gradient(#e7e7e7 0 25%, #fff 0 50%) 0 0/16px 16px' : bg === 'custom' ? $('bgc').value : bg;
+    if (bg === 'soft' || bg === 'none') V.R.setClearColor(0x000000, 0); else V.R.setClearColor(bg === 'custom' ? $('bgc').value : bg, 1); }
   const BOOKS = ['book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'mini', 'mini', 'mag', 'binder'], POTFAM = [3, 1, 5, 6];
 
   // lay out the shelf: books stand spine-out from the left (a stack now and then), pots between runs; everything at its real size, left to right until the width is full
   async function make() { if (busy) return; busy = true; const R = rng(seed), W = +$('sw').value || 900, H = +$('sh').value || 300, D = 240, T = 18, fill = $('fill').value, wood = $('wood').value, out = [], LV = Math.max(1, Math.min(6, +$('lv').value || 1)), TOT = LV * (H + T) - T;
-    try { const woodMat = PB.material('wood staves', wood), gap = () => 0.6 + R() * 1.6;
-      const planks = []; for (let i = 0; i <= LV; i++) planks.push(PB.box(-T, W + T, i * (H + T) - T, i * (H + T), 0, D));   // a plank under every level and one on top, two sides, a thin back
-      out.push({ name: LV > 1 ? 'bookcase' : 'shelf', mesh: PB.merge(planks.concat([PB.box(-T, 0, -T, TOT + T, 0, D), PB.box(W, W + T, -T, TOT + T, 0, D), PB.box(0, W, 0, TOT, 0, 4)])), mat: woodMat });
+    try { const gap = () => 0.6 + R() * 1.6; V.dim = { W, H, D, T, LV, TOT };
+      const sh = shelfItem(); if (sh) out.push(sh);
       const front = D - 6;
       for (let lv = 0; lv < LV; lv++) { const first = out.length; let x = 6, n = 0, run = 0;
-      while (x < W - 20 && n < 80) { n++; const s = Math.floor(R() * 1e6), wantPot = fill === 'pots' || (fill === 'mix' && run > 4 && R() < 0.35);
+      while (x < W - 20 && n < 80) { n++; const s = Math.floor(R() * 1e6), wantPot = fill === 'pots' || fill === 'plants' || (fill === 'mix' && run > 4 && R() < 0.35);
         say(`Building ${LV > 1 ? 'shelf ' + (lv + 1) + ' of ' + LV : 'the shelf'}… ${out.length - 1} things`);
-        if (wantPot) { const o = { fam: POTFAM[Math.floor(R() * POTFAM.length)] }, r = ABD_potskin.render(o, s, 'sp' + s), pH = r.lathe[r.lathe.length - 1][0] - r.lathe[0][0];
-          if (pH > H - 12) continue; const b = await OB.pot(o, s, { r, wall: 3, px: 1024, seg: 64 }); let m = b.mesh; const top = Math.max(m.box[4], ...b.extras.map((e) => e.mesh.box[4])) * 1000;   /* the plant counts in the height */ const w = (m.box[3] - m.box[0]) * 1000, d = (m.box[5] - m.box[2]) * 1000;
-          if (x + w > W - 4 || d > D - 8 || top > H - 4) { run = 0; if (x + w > W - 4 && fill !== 'pots') break; continue; }
-          const mv = [x - m.box[0] * 1000, 0, front - 4 - d / 2 - (m.box[2] + m.box[5]) * 500]; m = PB.move(m, mv);   /* centred a little in from the front edge; soil and plant move with it */ const g = { type: 'pot', o, s, mv, name: r.shape, top, r }; out.push({ name: 'pot ' + r.shape, mesh: m, mat: b.mat, tex: b.tex, g }); b.extras.forEach((e) => out.push({ name: e.name, mesh: PB.move(e.mesh, mv), mat: e.mat, g })); x += w + 8 + R() * 14; run = 0; continue; }
-        if (fill === 'pots') continue;
+        if (wantPot) { const o = { fam: fill === 'plants' ? 5 : POTFAM[Math.floor(R() * POTFAM.length)] }, r = ABD_potskin.render(o, s, 'sp' + s), pH = r.lathe[r.lathe.length - 1][0] - r.lathe[0][0];
+          if (pH > H - 12) continue; const pc = o.fam === 5 ? PLANTS[Math.floor(R() * PLANTS.length)] : undefined, b = await OB.pot(o, s, { r, wall: 3, px: 1024, seg: 64, contents: pc, seedC: s, maxH: H - 4 }); let m = b.mesh; const top = Math.max(m.box[4], ...b.extras.map((e) => e.mesh.box[4])) * 1000;   /* the plant counts in the height */ const w = (m.box[3] - m.box[0]) * 1000, d = (m.box[5] - m.box[2]) * 1000;
+          if (x + w > W - 4 || d > D - 8 || top > H - 4) { run = 0; if (x + w > W - 4 && fill === 'mix') break; continue; }
+          const mv = [x - m.box[0] * 1000, 0, front - 4 - d / 2 - (m.box[2] + m.box[5]) * 500]; m = PB.move(m, mv);   /* centred a little in from the front edge; soil and plant move with it */ const g = { type: 'pot', o, s, mv, name: r.shape, top, r, contents: pc, cs: s, left: x, zc: front - 4 - d / 2 }; out.push({ name: 'pot ' + r.shape, mesh: m, mat: b.mat, tex: b.tex, g }); b.extras.forEach((e) => out.push({ name: e.name, mesh: PB.move(e.mesh, mv), mat: e.mat, g })); x += w + 8 + R() * 14; run = 0; continue; }
+        if (fill === 'pots' || fill === 'plants') continue;
         const kind = BOOKS[Math.floor(R() * BOOKS.length)], it = { kind, seed: s, pages: kind === 'mag' ? 48 + Math.floor(R() * 160) : 120 + Math.floor(R() * 700) };
         const G = ABD_bookskin.geom(Object.assign({ view: 'wrap', turnIn: 0, bleed: 0 }, it)); if (G.cover.h > H - 6 && G.cover.w > H - 6) continue;
         const flat = $('stack').checked && (G.cover.h > H - 6 || (run > 2 && R() < 0.12));
         if (flat) { const k = 2 + Math.floor(R() * 3); let y = 0, wMax = 0;   // a stack of k books lying on their backs, spines out
           for (let j = 0; j < k; j++) { const bi = { kind: 'book', seed: s + j * 31, pages: 120 + Math.floor(R() * 500) }, b = await OB.book(bi, { px: 1024 }); if (b.G.cover.h > W - x - 4) continue;
-            let m = PB.turn(PB.turn(b.mesh, 'y', 90), 'z', -90); m = PB.move(m, [x - m.box[0] * 1000 + (R() - 0.5) * 6, y - m.box[1] * 1000, front - m.box[5] * 1000 - R() * 6]); y = m.box[4] * 1000; if (y > H - 4) break;
-            wMax = Math.max(wMax, (m.box[3] - m.box[0]) * 1000); out.push({ name: 'book (lying)', mesh: m, mat: b.mat, tex: b.tex, g: { type: 'book', name: 'book (lying)' } }); }
+            let m = PB.turn(PB.turn(b.mesh, 'y', 90), 'z', -90); const an = { x: x + (R() - 0.5) * 6, y, zf: front - R() * 6 }; m = PB.move(m, [an.x - m.box[0] * 1000, an.y - m.box[1] * 1000, an.zf - m.box[5] * 1000]); y = m.box[4] * 1000; if (y > H - 4) break;
+            wMax = Math.max(wMax, (m.box[3] - m.box[0]) * 1000); out.push({ name: 'book (lying)', mesh: m, mat: b.mat, tex: b.tex, g: { type: 'book', name: 'book (lying)', it: bi, mode: 'lie', anchor: an } }); }
           x += wMax + 10; run = 0; continue; }
         if (G.cover.h > H - 6) continue; const lean = $('lean').checked && run > 2 && kind !== 'binder' && R() < 0.1, b = await OB.book(it, { px: 1024 });
-        let m = PB.turn(b.mesh, 'y', 90); if (lean) m = PB.turn(m, 'z', 8 + R() * 8);   /* leaning left onto the book before it: its top-left corner touches, the foot slides out */
+        const la = 8 + R() * 8; let m = PB.turn(b.mesh, 'y', 90); if (lean) m = PB.turn(m, 'z', la);   /* leaning left onto the book before it: its top-left corner touches, the foot slides out */
         const w = (m.box[3] - m.box[0]) * 1000; if (x + w > W - 2) break;
-        m = PB.move(m, [x - m.box[0] * 1000, -m.box[1] * 1000, front - m.box[5] * 1000 - R() * (kind === 'mini' ? 4 : 8)]); out.push({ name: ABD_bookskin.KINDS[kind].l + (lean ? ' (leaning)' : ''), mesh: m, mat: b.mat, tex: b.tex, g: { type: 'book', name: ABD_bookskin.KINDS[kind].l } }); x += w + (lean ? 10 + R() * 20 : gap()); run = lean ? 0 : run + 1; }
-      const seen = new Set(); for (let q = first; q < out.length; q++) { out[q].mesh = PB.move(out[q].mesh, [0, lv * (H + T), 0]); const g = out[q].g; if (g && g.mv && !seen.has(g)) { seen.add(g); g.mv = [g.mv[0], g.mv[1] + lv * (H + T), g.mv[2]]; } } }   // this level's things up onto its plank
-      items = out; V.H = H; await show(W, TOT, D); say(`${out.length - 1} things on ${LV > 1 ? LV + ' shelves, ' + W + ' × ' + H + ' mm each' : 'a ' + W + ' × ' + H + ' mm shelf'} · drag to turn, wheel to zoom · ⬇ saves it all as one .glb`);
+        const an = { x, y: 0, zf: front - R() * (kind === 'mini' ? 4 : 8) }; m = PB.move(m, [an.x - m.box[0] * 1000, -m.box[1] * 1000, an.zf - m.box[5] * 1000]); out.push({ name: ABD_bookskin.KINDS[kind].l + (lean ? ' (leaning)' : ''), mesh: m, mat: b.mat, tex: b.tex, g: { type: 'book', name: ABD_bookskin.KINDS[kind].l, it, mode: lean ? 'lean' : 'stand', la, anchor: an } }); x += w + (lean ? 10 + R() * 20 : gap()); run = lean ? 0 : run + 1; }
+      const seen = new Set(); for (let q = first; q < out.length; q++) { out[q].mesh = PB.move(out[q].mesh, [0, lv * (H + T), 0]); const g = out[q].g; if (g && !seen.has(g)) { seen.add(g); if (g.mv) g.mv = [g.mv[0], g.mv[1] + lv * (H + T), g.mv[2]]; if (g.anchor) g.anchor.y += lv * (H + T); g.lvY = lv * (H + T); } } }   // this level's things up onto its plank
+      items = out; V.H = H; await show(W, TOT, D); say(`${count()} things on ${LV > 1 ? LV + ' shelves, ' + W + ' × ' + H + ' mm each' : 'a ' + W + ' × ' + H + ' mm shelf'} · drag to turn, wheel to zoom · ⬇ saves it all as one .glb`);
     } catch (e) { say('⚠ ' + e.message); } finally { busy = false; } }
 
   const loadJs = (src) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error(src + ' did not load')); document.head.append(e); });
   async function show(W, H, D) { const box = $('v3'); if (!window.THREE || !THREE.OrbitControls) await loadJs('../textures/three-wrap.js?v=20261228-t1'); const TH = THREE;
     if (!V.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
       const sc = new TH.Scene(), cam = new TH.PerspectiveCamera(32, 1, 0.005, 50), pm = new TH.PMREMGenerator(R); sc.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture;
-      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; Object.assign(V, { R, sc, cam, ctl }); const fit = () => { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; R.shadowMap.enabled = true; R.shadowMap.type = TH.PCFSoftShadowMap;
+      const sun = new TH.DirectionalLight(0xffffff, 0.9); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sc.add(sun, sun.target);
+      const floor = new TH.Mesh(new TH.PlaneGeometry(12, 12), new TH.ShadowMaterial({ opacity: 0.22 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor); Object.assign(V, { R, sc, cam, ctl, sun, floor }); const fit = () => { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
       addEventListener('resize', fit); fit(); const loop = () => { ctl.update(); R.render(sc, cam); requestAnimationFrame(loop); }; loop(); }
     if (V.group) { V.sc.remove(V.group); V.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
-    V.group = new TH.Group(); items.forEach(addThree); V.sc.add(V.group); pick(null);
+    V.group = new TH.Group(); items.forEach(addThree); V.sc.add(V.group); pick(null); look();
     const w = W / 1000, h = H / 1000; V.ctl.target.set(w / 2, h / 2, D / 2000); V.cam.position.set(w * 0.62, h * 0.9, D / 1000 + Math.max(w, h) * 1.25); V.ctl.update(); }
 
-  function addThree(it) { const m = PB.threeMesh(THREE, it.mesh, it.mat, it.tex); m.userData.it = it; it.three = m; V.group.add(m); }
+  function addThree(it) { const m = PB.threeMesh(THREE, it.mesh, it.mat, it.tex), on = $('shadow').checked; m.userData.it = it; m.castShadow = m.receiveShadow = on; it.three = m; V.group.add(m); }
   function drop(it) { const m = it.three; if (!m) return; V.group.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); it.three = null; }
 
   // —— pick and right-click (2027-01-01): a click picks a pot or book (it glows a little), a right-click opens its choices; a right-drag still slides the view
@@ -109,32 +129,49 @@ header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;col
     cm.innerHTML = ''; cm.append(Object.assign(document.createElement('div'), { className: 'h', textContent: g.name }));
     if (g.type === 'pot') { const cur = g.contents || 'auto', lid = g.r && !g.r.mouth3d;
       txt(lid ? 'Put in (takes the lid off):' : 'Put in:');
-      [['pencils', '✏️'], ['brushes', '🖌️'], ['flowers', '🌼'], ['plant2', '🌿'], ['plant3', '🪴'], ['plant4', '🌾'], ['plant5', '🍃'], ['none', '⭕']].forEach(([k, ic]) => row(ic, OB.CONTENTS[k], 'Put ' + OB.CONTENTS[k].toLowerCase() + ' in this pot', () => redo(g, { contents: k, cs: Math.floor(Math.random() * 1e6) }), cur === k));
-      if (cur !== 'auto' && /^(pencils|brushes|flowers)$/.test(cur)) row('🎲', 'Shuffle what’s in it', 'The same kind of things, a new mix', () => redo(g, { cs: Math.floor(Math.random() * 1e6) }));
+      const put = (list) => list.forEach(([k, ic]) => row(ic, OB.CONTENTS[k], 'Put ' + OB.CONTENTS[k].toLowerCase() + ' in this pot', () => redo(g, { contents: k, cs: Math.floor(Math.random() * 1e6) }), cur === k));
+      put([['pencils', '✏️'], ['brushes', '🖌️'], ['flowers', '💐'], ['none', '⭕']]); txt('Plants:'); put([['plant2', '🌿'], ['plant3', '🪴'], ['plant4', '🌾'], ['plant5', '🍃'], ['spider', '🌱'], ['fern', '🌿'], ['snake', '🗡️'], ['palm', '🌴'], ['monstera', '🍃']]);
+      txt('Cacti:'); put([['cactus', '🌵'], ['barrel', '🌵'], ['prickly', '🌵']]); txt('Flowers growing:'); put([['tulips', '🌷'], ['daisies', '🌼'], ['roses', '🌹'], ['lavender', '💜']]);
+      if (cur !== 'auto' && cur !== 'none') row('🎲', 'Shuffle what’s in it', 'The same kind of things, grown or mixed anew', () => redo(g, { cs: Math.floor(Math.random() * 1e6) }));
       sep(); row('🎨', 'New pattern', 'Paint a different pattern on this pot', () => redo(g, { o: { pat: 2 + Math.floor(Math.random() * 10) } }));
       row('🎨', 'New colour', 'Glaze this pot a different colour', () => redo(g, { o: { col: '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0') } }));
+      row('🏺', 'New shape', 'A different pot on the same spot (same family, what’s in it stays)', () => redo(g, { s: Math.floor(Math.random() * 1e6) }));
       if (lid) row('🫖', 'Take the lid off', 'Open the pot (empty)', () => redo(g, { o: { lid: 1 }, contents: 'none' }));
       else if (g.o.fam !== 5) row('🫖', 'Put a lid on', 'Close the pot (anything in it goes)', () => redo(g, { o: { lid: 2 }, contents: 'none' })); }
+    if (g.type === 'book' && g.it) { const K = ABD_bookskin.KINDS;
+      row('🎲', 'New cover', 'A new cover design (same kind and page count)', () => redoBook(g, { it: { seed: Math.floor(Math.random() * 1e6) } }));
+      txt('Stand it:'); [['stand', '📕', 'Spine out', 'Standing, spine facing out (as shelved)'], ['lean', '↗️', 'Leaning', 'Leaning on its neighbour'], ['face', '🖼️', 'Face out (show the cover)', 'Standing with the front cover facing out, like a display'], ['lie', '📚', 'Lying flat', 'Lying on its back, spine facing out']].forEach(([k, ic, l, tip]) => row(ic, l, tip, () => redoBook(g, { mode: k }), g.mode === k));
+      txt('Kind:'); Object.keys(K).forEach((k) => row('📘', K[k].l, 'Make it a ' + K[k].l.toLowerCase() + ' (same cover seed)', () => redoBook(g, { it: { kind: k } }), g.it.kind === k)); sep(); }
     row('🗑️', 'Take it off the shelf', 'Remove this one from the shelf (🎲 New shelf brings everything back)', () => { items.filter((it) => it.g === g).forEach(drop); items = items.filter((it) => it.g !== g); pick(null); say(`Took the ${g.name} off · ${items.length - 1} things left`); });
     cm.style.display = 'block'; const w = cm.offsetWidth, h = cm.offsetHeight; cm.style.left = Math.min(x, innerWidth - w - 6) + 'px'; cm.style.top = Math.min(y, innerHeight - h - 6) + 'px'; }
+  // rebuild one book in place: keeps its left edge, front line and shelf; the mode turns it (spine out, leaning, face out, lying)
+  async function redoBook(g, ch) { if (busy) return; busy = true; try { say(`Changing the ${g.name}…`); if (ch.it) g.it = Object.assign({}, g.it, ch.it); if (ch.mode) g.mode = ch.mode;
+      const b = await OB.book(g.it, { px: 1024 }); let m = b.mesh; if (g.mode !== 'face') m = PB.turn(m, 'y', 90); if (g.mode === 'lean') m = PB.turn(m, 'z', g.la || 12); if (g.mode === 'lie') m = PB.turn(m, 'z', -90); else g.anchor.y = g.lvY || 0;   /* standing books stand on the plank (a book lifted off a stack comes down) */
+      const a = g.anchor; m = PB.move(m, [a.x - m.box[0] * 1000, a.y - m.box[1] * 1000, a.zf - m.box[5] * 1000]); g.name = ABD_bookskin.KINDS[g.it.kind].l + (g.mode === 'stand' ? '' : ' (' + { lean: 'leaning', face: 'face out', lie: 'lying' }[g.mode] + ')');
+      const at = items.findIndex((it) => it.g === g), nu = { name: g.name, mesh: m, mat: b.mat, tex: b.tex, g }; items.filter((it) => it.g === g).forEach(drop); items = items.filter((it) => it.g !== g); items.splice(at, 0, nu); addThree(nu); pick(g);
+      const top = m.box[4] * 1000 - (g.lvY || 0); say(`${g.name} · ${Math.round((m.box[3] - m.box[0]) * 1000)} mm wide now${top > V.H ? ` · ⚠ ${Math.round(top)} mm tall, taller than the ${V.H} mm shelf gap` : ''} · it may touch its neighbours: 🗑 takes one off · right-click for more`);
+    } catch (e) { say('⚠ ' + e.message); } finally { busy = false; } }
   // rebuild one pot in place: same spot, new recipe / contents; the rest of the shelf is untouched
   async function redo(g, ch) { if (busy) return; busy = true; try { say(`Changing the ${g.name}…`);
-      if (ch.o) g.o = Object.assign({}, g.o, ch.o); if (ch.contents) g.contents = ch.contents; if (ch.cs != null) g.cs = ch.cs; if (g.contents && g.contents !== 'none' && g.o.lid === 2) g.o = Object.assign({}, g.o, { lid: 1 });
-      const r = ABD_potskin.render(g.o, g.s, 'sr' + g.s), b = await OB.pot(g.o, g.s, { r, wall: 3, px: 1024, seg: 64, contents: g.contents, seedC: g.cs, maxH: V.H - 4 }); g.r = r;
+      if (ch.s != null) g.s = ch.s; if (ch.o) g.o = Object.assign({}, g.o, ch.o); if (ch.contents) g.contents = ch.contents; if (ch.cs != null) g.cs = ch.cs; if (g.contents && g.contents !== 'none' && g.o.lid === 2) g.o = Object.assign({}, g.o, { lid: 1 });
+      const r = ABD_potskin.render(g.o, g.s, 'sr' + g.s), b = await OB.pot(g.o, g.s, { r, wall: 3, px: 1024, seg: 64, contents: g.contents, seedC: g.cs, maxH: V.H - 4 }); g.r = r; g.name = r.shape;
+      if (ch.s != null && g.left != null) g.mv = [g.left - b.mesh.box[0] * 1000, g.mv[1], g.zc - (b.mesh.box[2] + b.mesh.box[5]) * 500];   /* a new shape: same left edge and depth line */
       const at = items.findIndex((it) => it.g === g), add = [{ name: 'pot ' + r.shape, mesh: PB.move(b.mesh, g.mv), mat: b.mat, tex: b.tex, g }].concat(b.extras.map((e) => ({ name: e.name, mesh: PB.move(e.mesh, g.mv), mat: e.mat, g })));
       items.filter((it) => it.g === g).forEach(drop); items = items.filter((it) => it.g !== g); items.splice(at, 0, ...add); add.forEach(addThree); pick(g);
       const top = Math.max(...add.map((it) => it.mesh.box[4])) * 1000 - g.mv[1]; say(`${g.name}: ${g.contents ? OB.CONTENTS[g.contents] : 'as made'}${top > V.H ? ` · ⚠ ${Math.round(top)} mm tall, taller than the ${V.H} mm shelf gap` : ''} · right-click for more`);
     } catch (e) { say('⚠ ' + e.message); } finally { busy = false; } }
 
   $('again').onclick = () => { seed = Math.floor(Math.random() * 1e6); make(); };
-  ['fill', 'sw', 'sh', 'wood', 'stack', 'lean', 'lv'].forEach((id) => $(id).addEventListener('change', make));
+  ['fill', 'sw', 'sh', 'stack', 'lean', 'lv'].forEach((id) => $(id).addEventListener('change', make));
+  ['wood', 'wc', 'frame'].forEach((id) => $(id).addEventListener('input', () => { if ($('frame').value === 'none' && $('lv').value !== '1') { $('lv').value = '1'; make(); } else refit(); }));   // the furniture changes, the things stay as they are
+  ['shadow', 'bg', 'bgc'].forEach((id) => $(id).addEventListener('input', look));
   $('bGlb').onclick = async () => { if (!items.length || busy) return; say('Making the .glb…'); try { const list = [];
       for (const it of items) list.push({ name: it.name, mesh: it.mesh, mat: it.mat, maps: it.tex ? { base: await OB.jpg(it.tex) } : {} });
       const b = new Blob([PB.glbScene(list, 'shelf')], { type: 'model/gltf-binary' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `shelf-${seed}.glb`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       say(`Saved the shelf: ${list.length} objects, ${(b.size / 1048576).toFixed(1)} MB.`); } catch (e) { say('⚠ ' + e.message); } };
   $('bPng').onclick = () => { if (!V.R) return; V.R.render(V.sc, V.cam); V.R.domElement.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `shelf-${seed}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'); };
   window.ABDG_SAVE = () => { if (!V.R) return null; V.R.render(V.sc, V.cam); return V.R.domElement; };
-  window.SHELF3D = { make, items: () => items, redo, menu, seed: (s) => (s == null ? seed : (seed = s, make())) };
+  window.SHELF3D = { make, items: () => items, redo, redoBook, menu, look, refit, seed: (s) => (s == null ? seed : (seed = s, make())) };
   make();
 })();
 </script>

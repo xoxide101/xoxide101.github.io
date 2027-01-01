@@ -40,7 +40,9 @@
     const B = PB(), parts = [{ lathe: r.lathe, wall: opt.wall == null ? 3 : opt.wall, uv: tex ? 'wrap' : undefined }].concat(opt.bodyOnly ? [] : r.parts3d || []);
     const raw = B.build(parts, { seg: opt.seg || 128, noStand: true }), dy = -raw.box[1] * 1000, mesh = B.stand(raw);   // the plant is grown in the pot's own frame, then lifted the same amount
     const wl = opt.wall == null ? 3 : opt.wall, C = opt.contents, M = r.mouth3d;
-    const got = C == null ? (opt.plant === false || !r.plant3d ? [] : plant(r.plant3d, wl)) : !M || C === 'none' ? [] : /^plant/.test(C) ? plant(Object.assign({ kind: +C.slice(5) || 2, h: Math.min(M.R * 1.45, M.top * 1.1) }, M), wl) : contents(C, Object.assign({ maxH: opt.maxH }, M), wl, opt.seedC || seed);
+    const isPlant = C == null || /^plant\d$/.test(C) || !!GROW[C];
+    let got = C == null ? (opt.plant === false || !r.plant3d ? [] : plant(r.plant3d, wl)) : !M || C === 'none' ? [] : /^plant\d$/.test(C) ? plant(Object.assign({ kind: +C.slice(5) || 2, h: Math.min(M.R * 1.45, M.top * 1.1) }, M), wl) : GROW[C] ? grow(C, M, wl, opt.seedC || seed) : contents(C, Object.assign({ maxH: opt.maxH }, M), wl, opt.seedC || seed);
+    if (isPlant && M && opt.maxH) got = fitUnder(got, M.top - Math.max(3, M.top * 0.05), opt.maxH);   // plants can’t sink into the pot: they shrink to fit under a shelf
     const extras = got.map((e) => Object.assign(e, { mesh: B.move(e.mesh, [0, dy, 0]) }));
     return { mesh, mat, tex, r, extras }; }
 
@@ -80,6 +82,67 @@
         place(parts, L + 12, i, n); } }   /* the whole length (stem + head) so the shelf check holds */
     return [...bins.values()].map((b) => ({ name: b.name, mesh: B.merge(b.L), mat: b.mat })); }
 
+  // —— more plants (2027-01-01, round 2): houseplants (some tall), cacti and flowers growing in soil; each part is built up +y, leaned and set in place; same-colour parts merge into one object
+  const GROW = { spider: 'Spider plant', fern: 'Fern', snake: 'Snake plant (tall)', palm: 'Parlour palm (tall)', monstera: 'Big-leaf plant (tall)', cactus: 'Cactus with arms (tall)', barrel: 'Barrel cactus', prickly: 'Prickly pear', tulips: 'Tulips', daisies: 'Daisies', roses: 'Roses', lavender: 'Lavender' };
+  const CACTI = { cactus: 1, barrel: 1, prickly: 1 };
+  function grow(kind, M, wall, sd) { const B = PB(), R = ((x) => { let s = (Math.abs(Math.round(x * 13 + 7)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(sd);
+    const rIn = Math.max(4, M.r - wall), sy = M.top - Math.max(3, M.top * 0.05), bins = new Map(), add = (key, colour, mat, mesh) => { if (!bins.has(key)) bins.set(key, { name: key, mat: B.material(mat, colour), L: [] }); bins.get(key).L.push(mesh); };
+    const L0 = (prof, seg = 24) => B.lathe(prof, { wall: 0, seg }), D = 180 / Math.PI;
+    const arc = (x, z, by, yaw, pitch, len, droop, n = 9) => { const P = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), d = len * u * Math.cos(pitch), y = len * u * Math.sin(pitch) - droop * len * u * u; P.push([x + Math.cos(yaw) * d, by + y, z + Math.sin(yaw) * d]); } return P; };
+    const taper = (n, w, p = 0.8, b = 0.04) => Array.from({ length: n }, (_, i) => Math.max(0.3, w * Math.pow(Math.sin(Math.PI * Math.min(0.98, (i / (n - 1)) * (1 - b) + b)), p)));
+    const aim = (m, tip, tilt, yaw) => B.move(B.turn(B.turn(m, 'z', -tilt), 'y', -yaw * D), tip);   // leaned out toward yaw by tilt degrees, set at tip
+    const stem = (x, z, yaw, tilt, len, r = 1.4) => { const t = tilt / D, P = []; for (let i = 0; i <= 5; i++) { const u = i / 5; P.push([x + Math.cos(yaw) * Math.sin(t) * len * u, sy + Math.cos(t) * len * u, z + Math.sin(yaw) * Math.sin(t) * len * u]); } return { mesh: B.tube(P, r, { seg: 6 }), tip: P[5] }; };
+    const ribs = (m, n, a) => { const P = m.pos; for (let i = 0; i < P.length; i += 3) { const th = Math.atan2(P[i + 2], P[i]), f = 1 + a * Math.cos(n * th); P[i] *= f; P[i + 2] *= f; } return m; };   // cactus ribs: the round body pushed in and out round its axis
+    const frond = (x, z, by, yaw, pitch, len, droop, lw, key, col) => { const P = arc(x, z, by, yaw, pitch, len, droop, 14), sx = -Math.sin(yaw), sz = Math.cos(yaw), cx = Math.cos(yaw), cz = Math.sin(yaw); add(key, col, 'plant', B.tube(P, 0.8, { seg: 4 }));
+      for (let j = 2; j < P.length; j++) { const u = j / (P.length - 1), w = lw * Math.pow(1 - u * 0.85, 0.9), q = P[j];
+        [-1, 1].forEach((f) => add(key, col, 'plant', B.blade([q, [q[0] + sx * w * f * 0.5 + cx * w * 0.15, q[1] - w * 0.1, q[2] + sz * w * f * 0.5 + cz * w * 0.15], [q[0] + sx * w * f + cx * w * 0.3, q[1] - w * 0.32, q[2] + sz * w * f + cz * w * 0.3]], [w * 0.11, w * 0.15, 0.3]))); } };
+    const inner = () => { const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * rIn * 0.45; return [Math.cos(a) * rr, Math.sin(a) * rr, a]; };
+    if (kind === 'snake') { const Ht = Math.max(240, rIn * 5) + R() * 140, n = 6 + Math.floor(R() * 5); for (let i = 0; i < n; i++) { const [x, z, yaw] = inner(), w = Math.min(26, 8 + rIn * 0.22) * (0.8 + 0.4 * R());
+        add(i % 3 ? 'snake leaves' : 'snake leaves (light)', i % 3 ? '#2f5d34' : '#5d8a3e', 'plant', B.blade(arc(x, z, sy - 2, yaw, 1.36 + R() * 0.16, Ht * (0.55 + 0.45 * R()), 0.06, 10), taper(10, w, 0.55, 0.15))); } }
+    if (kind === 'fern') { const n = 14 + Math.floor(R() * 8), Lf = Math.max(110, rIn * 2.6); for (let i = 0; i < n; i++) { const yaw = i / n * Math.PI * 2 + R() * 0.4; frond(Math.cos(yaw) * rIn * 0.1, Math.sin(yaw) * rIn * 0.1, sy, yaw, 0.75 + R() * 0.55, Lf * (0.7 + 0.35 * R()), 0.55 + R() * 0.25, Lf * 0.16, 'fern', '#4f8f3a'); } }
+    if (kind === 'palm') { const k = 3 + Math.floor(R() * 3); for (let s = 0; s < k; s++) { const [x, z, yaw] = inner(), Hp = (Math.max(260, rIn * 5.5) + R() * 160) * (s ? 0.65 + 0.3 * R() : 1), st = stem(x * 0.6, z * 0.6, yaw, 4 + R() * 10, Hp, 2.2); add('palm stems', '#6b7a3a', 'plant', st.mesh);
+        const nf = 6 + Math.floor(R() * 4); for (let f = 0; f < nf; f++) frond(st.tip[0], st.tip[2], st.tip[1], f / nf * Math.PI * 2 + R() * 0.5, 0.35 + R() * 0.5, Hp * 0.42, 0.7, Hp * 0.09, 'palm fronds', '#3f7a3a'); } }
+    if (kind === 'spider') { const n = 26 + Math.floor(R() * 14), Ls = Math.max(120, rIn * 2.8); for (let i = 0; i < n; i++) { const [x, z, yaw] = inner();
+        add(i % 3 ? 'spider leaves' : 'spider leaves (striped)', i % 3 ? '#6fa84e' : '#c9dfa0', 'plant', B.blade(arc(x * 0.6, z * 0.6, sy, yaw, 0.8 + R() * 0.5, Ls * (0.6 + 0.5 * R()), 0.75 + R() * 0.3, 10), taper(10, 4 + R() * 2, 0.6))); } }
+    if (kind === 'monstera') { const Ht = Math.max(260, rIn * 5) + R() * 120, n = 5 + Math.floor(R() * 3); for (let i = 0; i < n; i++) { const yaw = i / n * Math.PI * 2 + R() * 0.6, tilt = 12 + R() * 28, st = stem(0, 0, yaw, tilt, Ht * (0.5 + 0.4 * R()), 1.8), Lm = Ht * (0.3 + 0.12 * R()); add('stems', '#4f7f3a', 'plant', st.mesh);
+        add('big leaves', '#2f6b34', 'plant', B.blade(arc(st.tip[0], st.tip[2], st.tip[1], yaw + (R() - 0.5) * 0.5, 0.15, Lm, 0.55, 12), taper(12, Lm * 0.38, 0.5, 0.2))); } }
+    if (kind === 'cactus') { const Hc = Math.max(200, rIn * 4.5) + R() * 160, rc = Math.max(8, Math.min(rIn * 0.5, 34)), col = '#4f7f45', up = (h, r) => ribs(L0([[0, 0.01], [0, r * 0.9], [r * 0.3, r], [h - r * 0.9, r], [h - r * 0.35, r * 0.72], [h, 0.01]], 40), 10, 0.07);
+      add('cactus', col, 'plant', B.move(up(Hc, rc), [0, sy - 4, 0])); const na = Math.floor(R() * 4);
+      for (let a = 0; a < na; a++) { const yaw = a / Math.max(1, na) * Math.PI * 2 + R() * 0.8, ra = rc * (0.55 + 0.15 * R()), h = sy + Hc * (0.3 + 0.3 * R()), out = rc + ra * 1.5, c = Math.cos(yaw), s = Math.sin(yaw);   /* an arm: out from the trunk, bending up */
+        add('cactus', col, 'plant', B.tube([[c * rc * 0.5, h, s * rc * 0.5], [c * rc, h + ra * 0.2, s * rc], [c * out * 0.85, h + ra * 0.6, s * out * 0.85], [c * out, h + ra * 1.6, s * out], [c * out, h + ra * 2.4, s * out]], ra, { seg: 16 }));
+        add('cactus', col, 'plant', B.move(up(Hc * (0.2 + 0.2 * R()), ra), [c * out, h + ra * 2.2, s * out])); }
+      if (R() < 0.5) add('cactus flower', '#e85a8a', 'paper', B.move(L0([[0, 0.01], [0, 3], [6, 8], [9, 9], [9, 0.01]], 10), [0, sy - 6 + Hc, 0])); }
+    if (kind === 'barrel') { const rb = Math.max(14, Math.min(rIn * 0.85, 70)), hb = rb * (1.1 + 0.4 * R()), pr = []; for (let i = 0; i <= 14; i++) { const t = i / 14 * Math.PI; pr.push([hb * (1 - Math.cos(t)) / 2, Math.max(0.01, rb * Math.sin(t))]); }
+      add('cactus', '#5a8a48', 'plant', B.move(ribs(L0(pr, 48), 16, 0.09), [0, sy - 3, 0])); const col = ['#f2c230', '#e84a5f', '#ff8c42'][Math.floor(R() * 3)], nf = 3 + Math.floor(R() * 4);
+      for (let f = 0; f < nf; f++) { const a = f / nf * Math.PI * 2, d = rb * 0.25; add('cactus flowers', col, 'paper', B.move(L0([[0, 0.01], [0, 2], [4, 5], [6, 6], [6, 0.01]], 8), [Math.cos(a) * d, sy - 4 + hb, Math.sin(a) * d])); } }
+    if (kind === 'prickly') { const pad = (w) => { const pr = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * Math.PI; pr.push([w * 1.25 * (1 - Math.cos(t)) / 2, Math.max(0.01, w / 2 * Math.sin(t))]); } const m = L0(pr, 24), P = m.pos; for (let q = 0; q < P.length; q += 3) P[q + 2] *= 0.22; return m; };   /* a pad: an oval squashed flat */
+      const w0 = Math.max(30, Math.min(rIn * 1.3, 80)), h0 = w0 * 1.25, cl = [pad(w0)], fr = [], k = 2 + Math.floor(R() * 2), spin = R() * 180;
+      for (let i = 0; i < k; i++) { const side = i % 2 ? 1 : -1, w = w0 * (0.6 + 0.2 * R()), ang = side * (15 + R() * 25), x = side * w0 * (0.12 + 0.15 * R()); cl.push(B.move(B.turn(pad(w), 'z', -ang), [x, h0 * 0.85, (R() - 0.5) * 4]));
+        if (R() < 0.6) fr.push(B.move(B.turn(L0([[0, 0.01], [0, 4], [7, 5], [11, 0.01]], 8), 'z', -ang), [x + Math.sin(ang / D) * w * 1.25 * 0.95 + side * 2, h0 * 0.85 + Math.cos(ang / D) * w * 1.2, 0])); }
+      add('cactus pads', '#6a9a4a', 'plant', B.move(B.turn(B.merge(cl), 'y', spin), [0, sy - 4, 0])); if (fr.length) add('cactus fruit', '#c2185b', 'plastic', B.move(B.turn(B.merge(fr), 'y', spin), [0, sy - 4, 0])); }
+    if (kind === 'tulips') { const n = 5 + Math.floor(R() * 5), Ht = Math.max(170, rIn * 3.2), col = ['#e0323c', '#f7c72b', '#f49ac1', '#ffffff', '#7d4aa8', '#ff7a2f'][Math.floor(R() * 6)];
+      for (let i = 0; i < n; i++) { const [x, z, yaw] = inner(), tilt = 3 + R() * 12, st = stem(x, z, yaw, tilt, Ht * (0.8 + 0.3 * R()), 1.6); add('stems', '#4f8f45', 'plant', st.mesh);
+        add('tulips', col, 'paper', aim(ribs(L0([[0, 0.01], [0, 5], [8, 11], [24, 13], [36, 9], [38, 0.01]], 24), 6, 0.08), st.tip, tilt, yaw));
+        if (i % 2 === 0) [0.3, Math.PI + 0.3].forEach((o) => add('leaves', '#5f9a4c', 'plant', B.blade(arc(x, z, sy, yaw + o, 1.2, Ht * 0.5, 0.6, 9), taper(9, 11, 0.6)))); } }
+    if (kind === 'daisies') { const n = 7 + Math.floor(R() * 6), Ht = Math.max(120, rIn * 2.1); for (let i = 0; i < n; i++) { const [x, z, yaw] = inner(), tilt = 5 + R() * 22, st = stem(x, z, yaw, tilt, Ht * (0.7 + 0.4 * R()), 1.1); add('stems', '#4f8f45', 'plant', st.mesh);
+        const pl = 17 + R() * 7, pet = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; pet.push(B.blade([[0, 1, 0], [Math.cos(a) * pl * 0.5, 2, Math.sin(a) * pl * 0.5], [Math.cos(a) * pl, 0.5, Math.sin(a) * pl]], [2.2, 3.4, 1.4])); }
+        add('daisy petals', '#ffffff', 'paper', aim(B.merge(pet), st.tip, tilt, yaw)); add('daisy middles', '#e6b422', 'cloth', aim(L0([[-1, 0.01], [-1, 6.5], [2, 6], [4, 0.01]], 16), st.tip, tilt, yaw)); }
+      for (let j = 0; j < 8; j++) add('leaves', '#5f9a4c', 'plant', B.blade(arc(0, 0, sy, j / 8 * Math.PI * 2, 0.5, rIn * 0.9, 0.3, 7), taper(7, 5))); }
+    if (kind === 'roses') { const n = 3 + Math.floor(R() * 4), Ht = Math.max(150, rIn * 2.6), col = ['#b5122b', '#e85d8a', '#fff3e6', '#f7c948', '#f4a582'][Math.floor(R() * 5)];
+      for (let i = 0; i < n; i++) { const [x, z, yaw] = inner(), tilt = 3 + R() * 15, st = stem(x, z, yaw, tilt, Ht * (0.75 + 0.3 * R()), 1.5); add('stems', '#3f6f35', 'plant', st.mesh);
+        const head = [[15, 9, 0], [11, 12, 2], [7, 14, 4], [3.5, 15, 6]].map((q) => q.map((v) => v * 1.5)).map(([r, h, y0]) => B.turn(ribs(L0([[y0, 0.01], [y0, r * 0.5], [y0 + h * 0.5, r], [y0 + h, r * 0.85], [y0 + h, 0.01]], 20), 5, 0.12), 'y', R() * 72));   /* nested cups, each turned a little: a rose */
+        add('roses', col, 'paper', aim(B.merge(head), st.tip, tilt, yaw));
+        for (let k = 0; k < 3; k++) { const u = 0.35 + k * 0.18, q = [x + (st.tip[0] - x) * u, sy + (st.tip[1] - sy) * u, z + (st.tip[2] - z) * u]; add('leaves', '#3f6f35', 'plant', B.blade(arc(q[0], q[2], q[1], yaw + (k % 2 ? 2 : -1.2), 0.3, 22, 0.4, 6), taper(6, 7, 0.6))); } } }
+    if (kind === 'lavender') { const n = 14 + Math.floor(R() * 10), Ht = Math.max(170, rIn * 3.2); for (let i = 0; i < n; i++) { const [x, z, yaw] = inner(), tilt = 4 + R() * 20, len = Ht * (0.7 + 0.4 * R()), st = stem(x * 0.7, z * 0.7, yaw, tilt, len, 0.9), sp = len * 0.28, t = tilt / D; add('stems', '#7a9a6a', 'plant', st.mesh);
+        const pr = [[0, 0.01]]; for (let y = 0; y <= sp; y += 3) pr.push([y, (y / 3) % 2 ? 2.2 : 3.4]); pr.push([sp + 2, 0.01]);
+        add('lavender', '#8a6bbf', 'cloth', aim(L0(pr, 10), [st.tip[0] - Math.cos(yaw) * Math.sin(t) * sp, st.tip[1] - Math.cos(t) * sp, st.tip[2] - Math.sin(yaw) * Math.sin(t) * sp], tilt, yaw)); }
+      for (let j = 0; j < 14; j++) add('leaves', '#8fa88a', 'plant', B.blade(arc(0, 0, sy, R() * 6.28, 1.0 + R() * 0.3, rIn * 1.2, 0.2, 6), taper(6, 2))); }
+    const soil = { name: CACTI[kind] ? 'gravel' : 'soil', mesh: B.lathe([[sy, 0.2], [sy, rIn]], { wall: 0, seg: 48 }), mat: B.material('soil', CACTI[kind] ? '#b39b74' : '#4a3222') };
+    return [soil].concat([...bins.values()].map((b) => ({ name: b.name, mesh: B.merge(b.L), mat: b.mat }))); }
+  // shrink a plant (round its soil centre) so it stays under a shelf: maxH in mm from the pot's foot
+  function fitUnder(list, sy, maxH) { if (!maxH || !list.length) return list; const top = Math.max(...list.map((e) => e.mesh.box[4] * 1000)); if (top <= maxH) return list; const f = Math.max(0.2, (maxH - sy) / (top - sy)), k = sy * 0.001;
+    list.forEach((e) => { if (e.name === 'soil' || e.name === 'gravel') return; const P = e.mesh.pos; for (let i = 0; i < P.length; i += 3) { P[i] *= f; P[i + 1] = k + (P[i + 1] - k) * f; P[i + 2] *= f; } e.mesh = PB().move(e.mesh, [0, 0, 0]); }); return list; }
+
   // —— plants (2027-01-01): grown from the engine's plant3d { kind 2 leafy, 3 rosette, 4 grass, 5 trailing vine, h (mm), top (rim y), r (opening radius), seed }
   // leaves are blades along a rising, arching path (width swells then tapers: sin^0.8); the soil is a flat disc just below the rim
   function plant(P3, wall) { const B = PB(), rnd = ((sd) => { let s = (Math.abs(Math.round(sd * 7 + 13)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(P3.seed), R = rnd;
@@ -104,5 +167,6 @@
     if (L.length || stems.length) out.push({ name: 'plant', mesh: B.merge(L.concat(stems)), mat: B.material('plant', green) }); return out; }
 
 
-  window.ABDG_obj3d = { book, bookTex, bookMesh, pot, potTex, plant, contents, CONTENTS, png, jpg, image, pbrOf };
+  Object.assign(CONTENTS, GROW);
+  window.ABDG_obj3d = { book, bookTex, bookMesh, pot, potTex, plant, grow, contents, CONTENTS, GROW, png, jpg, image, pbrOf };
 })();

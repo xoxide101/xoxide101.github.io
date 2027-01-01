@@ -348,5 +348,5 @@ body.abdg-rail-open>header,body.abdg-rail-open>.fv-bar,body.abdg-rail-open>.abdg
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryIt); else tryIt();
   window.ABDG = { groupHref, slug, root, part: here, parts: PARTS.map((p) => p.id), sections: SECTIONS, section: hereSec, itemOf, icon: iconHtml, loadPlugins, openPalettes, openHub, sendToHub };
   // every page: ℹ How (what the page does, how to use it) with 💾 Save at screen/print sizes, ⭐ Keep in My art, ☁ ClipArtCraft
-  if (!window.ABDG_pagehelp && !/[?&]nohelp\b/.test(location.search)) document.head.append(Object.assign(document.createElement('script'), { src: root + 'shared/abdg-pagehelp.js?v=20270101i' }));
+  if (!window.ABDG_pagehelp && !/[?&]nohelp\b/.test(location.search)) document.head.append(Object.assign(document.createElement('script'), { src: root + 'shared/abdg-pagehelp.js?v=20270101j' }));
 })();
