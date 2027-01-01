@@ -4,12 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generation — ABDGCraft</title>
-<link rel="stylesheet" href="shared/abdg-theme.css">
+<link rel="stylesheet" href="shared/abdg-theme.css?v=20261229-ui5">
 <style>
-body{margin:0;font:14px/1.35 system-ui,Segoe UI,sans-serif;background:#eef1f6;color:#1f2633}
-header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 10px;background:linear-gradient(#ffb347,#ff8a00);color:#2a1600;position:sticky;top:0;z-index:20}
-header h1{font-size:15px;margin:0}header button,header select,main button{font:inherit;font-size:12px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:4px;padding:3px 8px;cursor:pointer}
-header button:hover,main button:hover{background:#e6ecf7}header label{font-size:12px;display:inline-flex;gap:4px;align-items:center}
+body{margin:0;font:14px/1.35 system-ui,Segoe UI,sans-serif;background:var(--bg,#eef1f6);color:var(--fg,#1f2633)}
+header{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;padding:6px 12px;min-height:39px;box-sizing:border-box;background:var(--abdg-head,#2b313b);color:#fff;position:sticky;top:0;z-index:25;border-bottom:1px solid rgba(255,255,255,.08)}
+.abdg-subbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 12px;min-height:39px;box-sizing:border-box;background:linear-gradient(90deg,#9a3412,#c2410c);color:#fff;position:sticky;top:39px;z-index:20;border-bottom:1px solid rgba(255,255,255,.12)}
+.abdg-subbar h1{font-size:13.5px;font-weight:700;margin:0 4px 0 0;display:inline-flex;align-items:center;gap:6px;color:#fff;white-space:nowrap}
+.abdg-subbar svg{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.abdg-subbar button,.abdg-subbar select{display:inline-flex;align-items:center;gap:5px;height:26px;box-sizing:border-box;font:600 11.5px/1 system-ui,Segoe UI,sans-serif;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.13);color:#fff;border-radius:6px;padding:0 9px;cursor:pointer}
+.abdg-subbar select option{background:#1e293b;color:#f8fafc}
+.abdg-subbar button:hover,.abdg-subbar select:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.4)}
+.abdg-subbar label{font-size:11.5px;font-weight:600;display:inline-flex;gap:5px;align-items:center;color:#ffedd5}
+.abdg-subbar a.gen-jump{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);color:#fff;font:600 11.5px/1 system-ui;text-decoration:none;margin-left:auto}
+.abdg-subbar a.gen-jump:hover{background:rgba(255,255,255,.24)}
+main button{font:inherit;font-size:12px;border:1px solid #b9c3d3;background:#f5f7fb;border-radius:5px;padding:3px 8px;cursor:pointer}
+main button:hover{background:#e6ecf7}
 main{padding:10px 14px 320px;max-width:1500px}
 h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#a85a00;margin:16px 0 6px;border-bottom:1px solid #f0c890;padding-bottom:3px}
 .gen{background:#fff;border:1px solid #d3dae6;border-radius:6px;margin:0 0 10px;padding:6px 8px}
@@ -37,14 +46,15 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
 </style>
 </head>
 <body class="abdg-railpad">
-<header>
-  <h1 id="h1" title="Every generator on one page: press 🎲 for new ones, click one to see it big and save it; a generator’s name opens its own page">⚡ Quick generator</h1>
-  <button id="all" title="New designs in every row">🎲 All again</button>
+<header></header>
+<div class="abdg-subbar" id="genBar">
+  <h1 id="h1" title="Every generator on one page: click All again for new ones, click one to see it big and save or send to Craft Hub"><svg viewBox="0 0 16 16"><path d="M9.2 1.8L3.6 9h4.1l-.9 5.2L12.4 7H8.3l.9-5.2z"/></svg>Quick generator</h1>
+  <button id="all" title="New designs in every row"><svg viewBox="0 0 16 16"><path d="M12.5 5.5A5 5 0 1 0 13 9M12.5 2.5v3h-3"/></svg>All again</button>
   <label title="How many designs each row shows">Per row <select id="n"><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select></label>
   <label title="Black and white: drawn in black ink on white (pots as silhouettes), ready to print and colour in"><input type="checkbox" id="bw"> B/W</label>
-  <label title="Background behind the designs: white, black, transparent (a checkerboard here; saved files have none) or a colour you pick">Background <select id="bg"><option value="#ffffff">White</option><option value="#000000">Black</option><option value="none">Transparent</option><option value="pick">Pick a colour</option></select><input type="color" id="bgc" value="#f1ede5" title="The background colour (for Pick a colour)"></label>
-  <a href="#create" style="font-size:12px;color:#2a1600" title="Jump to Create: the tools where you make things yourself">✎ Create ↓</a>
-</header>
+  <label title="Background behind the designs: white, black, transparent (a checkerboard here; saved files have none) or a colour you pick">Background <select id="bg"><option value="#ffffff">White</option><option value="#000000">Black</option><option value="none">Transparent</option><option value="pick">Pick a colour</option></select><input type="color" id="bgc" value="#f1ede5" title="The background colour (for Pick a colour)" style="height:24px;width:28px;border:1px solid rgba(255,255,255,.35);border-radius:4px;background:transparent;cursor:pointer"></label>
+  <a href="#create" class="gen-jump" title="Jump to Create: the tools where you make things yourself"><svg viewBox="0 0 16 16"><path d="M10.8 2.6l2.6 2.6-7.6 7.6H3.2v-2.6l7.6-7.6z"/></svg>Create ↓</a>
+</div>
 <main>
 <div id="one"></div>
 <h2 id="genh" title="Made by the engines from a seed: every one can be made again exactly">Generate</h2>
@@ -53,10 +63,10 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
 <div class="menus" id="menus"></div>
 <p style="font-size:12px;color:#5b6678;margin-top:14px">Each row is one generator. 🎲 makes new ones; click a design to see it big, save it as SVG or PNG, or make more like it. <b>Open ↗</b> takes you to that generator’s own page with every setting.</p>
 </main>
-<div id="big"><div class="box"><div class="bar"><b id="bigT"></b><button id="bigMore" title="Another one from the same generator">🎲 Another</button><button id="bigZoom" title="Zoom in close: wheel or + −, drag to move, tiles side by side to check a repeat">🔍 Zoom</button><button id="bigSvg" title="Save as SVG (vector: sharp at any size)">⤓ SVG</button><button id="bigPng" title="Save as PNG (a picture, 2× size)">⤓ PNG</button><a id="bigOpen" title="Open this generator’s own page">Open ↗</a><button id="bigX" title="Close (Esc)">✕</button></div><div id="bigS"></div></div></div>
+<div id="big"><div class="box"><div class="bar"><b id="bigT"></b><button id="bigMore" title="Another one from the same generator">Another</button><button id="bigZoom" title="Zoom in close: wheel or + −, drag to move, tiles side by side to check a repeat">Zoom</button><button id="bigHub" style="background:#077568;color:#fff;border-color:#077568;font-weight:700" title="Send this generated artwork straight to Craft Hub (for PressCraft & ImageCraft)">Send to Craft Hub</button><button id="bigSvg" title="Save as SVG (vector: sharp at any size)">SVG</button><button id="bigPng" title="Save as PNG (a picture, 2× size)">PNG</button><a id="bigOpen" title="Open this generator’s own page">Open ↗</a><button id="bigX" title="Close (Esc)">✕</button></div><div id="bigS"></div></div></div>
 <footer id="st">Generation</footer>
 
-<script src="shared/abdg-textures.js?v=20261228-t3"></script>
+<script src="shared/abdg-textures.js?v=20270101-t4"></script>
 <script src="shared/abdg-texpics.js?v=20261228-p1"></script>
 <script src="shaders/abdg-shaders.js?v=20261228-s1"></script>
 <script src="abdcraft/abd-shapes-rows.js?v=20261227-r5"></script>
@@ -68,7 +78,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
 <script src="abdcraft/abd-shapes-town.js?v=20261227-t4"></script>
 <script src="abdcraft/abd-shapes-collect.js?v=20261228-c4"></script>
 <script src="shared/abdg-tile.js?v=20261228-t4"></script>
-<script src="shared/abdg-suite.js?v=20261228p"></script>
+<script src="shared/abdg-suite.js?v=20270101a"></script>
 <script>
 (() => {
   'use strict';
@@ -101,6 +111,8 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
     ['sky', '☁ Sky, mountains and dunes', 'Clouds, mountain ranges and desert dunes as strips', 'abdcraft/strips.html', true, (sd) => wrap(ABD_rows.render(['clouds', 'mountains', 'desert'][sd % 3], {}, sd, W, H, 'gk' + sd, bw()), W, H)],
     ['street', '🛣 Streets and walls', 'Streets and garden walls as strips', 'abdcraft/strips.html', true, (sd) => wrap(ABD_rows.render(sd % 2 ? 'street' : 'wall', {}, sd, W, H, 'gw' + sd, bw()), W, H)],
   ];
+  // for other pages and agents (Art review › Generated): every generator, and one design from a seed
+  window.ABDG_gens = { list: GENS.map((g) => ({ id: g[0], name: g[1], tip: g[2], page: g[3], wide: g[4] })), make: async (id, seed) => { const G = GENS.find((g) => g[0] === id); if (!G) throw new Error('no generator ' + id); const r = await G[5](seed); return typeof r === 'string' ? { svg: r } : r; } };
   const CREATE = [
     ['🖼 Borders', [['abdcraft/index.html', '🖼', 'Border designer', 'Put segments, corners, centre pieces and decorations together as borders'], ['abdcraft/strips.html', '➖', 'Strip composer', 'Make strips and keep them as separators or border sides'], ['artgen/index.html', '🧩', 'Components', 'Every section as parts: decorations, plants, office, geometry & maths']]],
     ['🎨 Pictures', [['compose/index.html', '🧬', 'Compose', 'Clip art × geometry in layers: shaped Spirograph, stamps along lines, fractals, booleans, text'], ['geocraft/index.html', '📐', 'Drafting (GeoCraft)', 'Compass, protractor, spirograph gears, curves from formulas, brushes, symmetry']]],
@@ -118,6 +130,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
   let cellN = 0;
   // ONE generator (?g=pots): only that one, many designs, and an obvious way into its engine; otherwise the Quick generator (every one)
   const ENG = { 'textures/index.html': 'Textures', 'abdcraft/potskins.html': 'Pot skins', 'abdcraft/bookskins.html': 'Book skins', 'abdcraft/strips.html': 'Strip composer' };
+  const API = /[?&]api=1\b/.test(location.search);   // used by other pages only through window.ABDG_gens: no rows are filled
   const ONE = (GENS.find((g) => g[0] === new URLSearchParams(location.search).get('g')) || [])[0];
   if (ONE) { const G = GENS.find((g) => g[0] === ONE); document.title = G[1].replace(/^\S+\s/, '') + ' — Generate — ABDGCraft'; $('h1').textContent = G[1]; $('h1').title = G[2];
     $('n').innerHTML = '<option>6</option><option selected>12</option><option>24</option><option>48</option>'; $('n').parentNode.firstChild.textContent = 'How many '; $('all').textContent = '🎲 New ones';
@@ -138,7 +151,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
     for (const cell of [...el.children].slice(from)) { const sd = rnd(); try { const r = await G[5](sd); const it = typeof r === 'string' ? { svg: r } : r; Object.assign(it, { gen: id, seed: sd }); items[cell.id] = it;
         cell.innerHTML = it.img ? `<img src="${it.img}" alt="">` : it.svg; cell.title = `${G[1].replace(/^\S+\s/, '')} · seed ${sd}${it.name ? ' · ' + it.name : ''} (click to see it big)`; }
       catch (e) { cell.innerHTML = `<span class="wait" title="${String(e.message).replace(/"/g, '')}">could not make this one</span>`; } } }
-  const seen = new Set(), io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const id = e.target.id.slice(2); if (!seen.has(id)) { seen.add(id); fill(id); } } }), { rootMargin: '300px' });
+  const seen = new Set(), io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !API) { const id = e.target.id.slice(2); if (!seen.has(id)) { seen.add(id); fill(id); } } }), { rootMargin: '300px' });
   document.querySelectorAll('.gen').forEach((g) => io.observe(g));
   const again = () => { seen.forEach((id) => fill(id)); };
   $('all').onclick = again; $('n').onchange = again; $('bw').onchange = again;
@@ -156,6 +169,19 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:3px 10px;font-size:12px;ba
   const fileName = (it, ext) => `abdg-${it.gen}-${it.seed}.${ext}`;
   const withBg = (svg) => { const b = bgOf(); let s = svg.replace(/<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"'); return b === 'none' ? s : s.replace(/(<svg[^>]*>)/, `$1<rect id="background" x="-50%" y="-50%" width="200%" height="200%" fill="${b}"/>`); };
   const down = (url, name) => { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); };
+  $('bigHub').onclick = async () => {
+    const it = items[bigId]; if (!it || !window.ABDG || !ABDG.sendToHub) return;
+    const G = GENS.find((g) => g[0] === it.gen);
+    const title = `${(G ? G[1].replace(/^\S+\s/, '') : it.gen)} #${it.seed}`;
+    await ABDG.sendToHub({
+      kind: it.gen === 'bg' || it.gen === 'tex' ? 'background' : 'clipart',
+      from: 'ABDGCraft Generate',
+      title,
+      svg: it.svg ? withBg(it.svg) : '',
+      png: it.img || '',
+    });
+    $('st').textContent = `Sent "${title}" to Craft Hub — ready in PressCraft & ImageCraft!`;
+  };
   $('bigSvg').onclick = () => { const it = items[bigId]; if (!it.svg) return; const u = URL.createObjectURL(new Blob([withBg(it.svg)], { type: 'image/svg+xml' })); down(u, fileName(it, 'svg')); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   $('bigPng').onclick = async () => { const it = items[bigId], b = bgOf(); let src = it.img;
     if (!src) src = URL.createObjectURL(new Blob([withBg(it.svg)], { type: 'image/svg+xml' }));

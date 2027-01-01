@@ -4,39 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ABDGCraft</title>
-<link rel="stylesheet" href="shared/abdg-theme.css?v=20261226-t2">
+<link rel="stylesheet" href="shared/abdg-theme.css?v=20261229-ui2">
 <style>
-  body { margin: 0; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; background: #e7eaf0; color: var(--abdg-ink); }
-  header { background: var(--abdg-head, #1f2737); color: var(--abdg-head-ink, #fff); padding: 0 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  header b { font-size: 15px; }
-  main { max-width: 1280px; margin: 18px auto; padding: 0 16px 40px; }
-  .intro { margin: 0 0 14px; color: #4a5265; }
-  .big-find { display: flex; gap: 8px; margin: 0 0 18px; } .big-find input { flex: 1; font: 16px system-ui; padding: 10px 14px; border-radius: 10px; border: 2px solid #c9d1de; }
-  .big-find input:focus { outline: none; border-color: #facc15; }
-  .secs { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
-  .sec { background: #fff; border: 1px solid #d3dae6; border-top: 8px solid var(--sc); border-radius: 10px; padding: 10px 14px 12px; }
-  .sec h2 { margin: 2px 0 2px; font-size: 18px; } .sec h2 a { color: var(--sc); text-decoration: none; } .sec > p { margin: 0 0 6px; color: #4a5265; font-size: 12.5px; }
-  .sec h3 { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: #8b95a8; margin: 10px 0 3px; }
-  .sec a.it { display: flex; gap: 8px; align-items: baseline; padding: 3px 6px; border-radius: 5px; color: #1d2330; text-decoration: none; }
-  .sec a.it:hover { background: #eef3fb; } .sec a.it i { font-style: normal; width: 20px; text-align: center; flex: none; } .sec a.it small { color: #6b7280; }
-  .hit { outline: 2px solid #facc15; background: #fff8d6 !important; }
-  footer { max-width: 1280px; margin: 0 auto 30px; padding: 0 16px; color: #6b7280; font-size: 12.5px; }
+  body { margin: 0; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--bg, #eef1f6); color: var(--fg, var(--abdg-ink, #1d2330)); }
+  header { background: var(--abdg-head, #1f2737); color: var(--abdg-head-ink, #fff); padding: 0 12px; min-height: 46px; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow: hidden; border-bottom: 1px solid rgba(255,255,255,.08); }
+  header b { font-size: 14px; letter-spacing: -.01em; color: #e2e8f0; white-space: nowrap; }
+  main { max-width: 1300px; margin: 18px auto; padding: 0 18px 42px; }
+  .intro { margin: 0 0 14px; color: var(--muted, #4a5265); font-size: 13.5px; }
+  .big-find { position: relative; display: flex; align-items: center; margin: 0 0 18px; }
+  .big-find .bf-ico { position: absolute; left: 14px; width: 17px; height: 17px; color: var(--muted, #64748b); pointer-events: none; }
+  .big-find input { flex: 1; font: 15px system-ui, "Segoe UI", sans-serif; padding: 11px 16px 11px 40px; border-radius: 10px; border: 1.5px solid var(--line, #cbd5e1); background: var(--panel, #fff); color: var(--fg, #0f172a); box-shadow: 0 1px 3px rgba(15,23,42,.05); transition: border-color .15s, box-shadow .15s; }
+  .big-find input:focus { outline: none; border-color: var(--accent, #2453c7); box-shadow: 0 0 0 3px rgba(36,83,199,.15); }
+  .secs { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .sec { background: var(--panel, #fff); border: 1px solid var(--line, #d3dae6); border-top: 4px solid var(--sc); border-radius: 11px; padding: 13px 16px 14px; box-shadow: 0 2px 8px rgba(15,23,42,.05); }
+  .sec h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.01em; }
+  .sec h2 a { color: var(--sc); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+  .sec h2 a .abdg-ico { width: 18px; height: 18px; }
+  .sec > p { margin: 0 0 8px; color: var(--muted, #526075); font-size: 12.5px; line-height: 1.45; }
+  .sec h3 { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #7a8599); margin: 12px 0 4px; padding-bottom: 3px; border-bottom: 1px solid var(--line, #eef1f6); }
+  .sec .it-row { display: flex; align-items: center; gap: 2px; }
+  .sec a.it { display: flex; gap: 9px; align-items: center; padding: 5px 7px; border-radius: 7px; color: var(--fg, #1d2330); text-decoration: none; transition: background .1s; }
+  .sec a.it:hover { background: var(--abdg-hover, #eef3fb); }
+  .sec a.it i { font-style: normal; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--muted, #5b6478); }
+  .sec a.it:hover i { color: var(--sc); }
+  .sec a.it small { color: var(--muted, #6b7280); font-size: 12px; margin-left: 4px; }
+  .sec a.it-eng { padding: 5px 7px; color: var(--muted, #94a3b8); border-radius: 6px; }
+  .sec a.it-eng:hover { color: var(--sc); background: var(--abdg-hover, #eef3fb); }
+  .hit { outline: 2px solid var(--accent, #2453c7); background: rgba(36,83,199,.12) !important; }
+  footer { max-width: 1300px; margin: 0 auto 30px; padding: 0 18px; color: var(--muted, #6b7280); font-size: 12.5px; }
 </style>
 </head>
 <body data-abdg-bar="header">
 <header><b style="margin-left:6px">ABDGCraft</b></header>
 <main>
-  <p class="intro">Everything is in five sections, the same as the menu at the top and the coloured index tabs on the right of every page. Not sure where something is? Type it here.</p>
-  <div class="big-find"><input id="q" type="search" placeholder="🔎 Find anything: fonts, pots, brushes, textures, paintings, convert, borders…" title="Type a word: every matching page lights up below; Enter opens the first"></div>
+  <p class="intro">Everything is in five sections, the same as the menu at the top and the coloured index tabs docked on the left of every page. Not sure where something is? Type it here.</p>
+  <div class="big-find">
+    <svg class="bf-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4l3.4 3.4"/></svg>
+    <input id="q" type="search" placeholder="Find anything: fonts, pots, brushes, textures, paintings, convert, borders…" title="Type a word: every matching page lights up below; Enter opens the first">
+  </div>
   <div class="secs" id="secs"></div>
 </main>
 <footer>Each part still works on its own; the menu, the tabs and this page only make them easy to find.</footer>
-<script src="shared/abdg-suite.js?v=20261228p"></script>
+<script src="shared/abdg-suite.js?v=20270101a"></script>
 <script>
 (() => {
   const COL = { generate: 24, create: 150, edit: 335, view: 215, use: 265 }, A = window.ABDG, esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  document.getElementById('secs').innerHTML = A.sections.map((S) => `<div class="sec" style="--sc:hsl(${COL[S.id]} 70% 42%)"><h2><a href="${S.href}" title="${esc(S.tip)}">${S.ic} ${S.l}</a></h2><p>${esc(S.tip)}</p>`
-    + S.groups.map(([g, L]) => { const rows = L.map(A.itemOf).filter(Boolean); return rows.length ? `<h3>${esc(g)}</h3>` + rows.map((x) => `<div style="display:flex"><a class="it" style="flex:1" href="${x.start}" title="${esc(x.tip)} (its own page first; ↗ goes straight in)" data-t="${esc((x.l + ' ' + (x.e || '') + ' ' + (x.tip || '') + ' ' + g + ' ' + S.l).toLowerCase())}"><i>${x.ic}</i><span>${esc(x.l)} <small>${esc(x.e)}</small></span></a>${x.start !== x.href ? `<a class="it" style="padding:3px 6px;color:#6b7280" href="${x.href}" title="Straight into the engine: ${esc(x.e)}">↗</a>` : ''}</div>`).join('') : ''; }).join('') + '</div>').join('');
+  const ico = (k) => A.icon ? A.icon(k) : k;
+  document.getElementById('secs').innerHTML = A.sections.map((S) => `<div class="sec" style="--sc:hsl(${COL[S.id]} 70% 42%)"><h2><a href="${S.href}" title="${esc(S.tip)}">${ico(S.ic)}<span>${S.l}</span></a></h2><p>${esc(S.tip)}</p>`
+    + S.groups.map(([g, L]) => { const rows = L.map(A.itemOf).filter(Boolean); return rows.length ? `<h3>${esc(g)}</h3>` + rows.map((x) => `<div class="it-row"><a class="it" style="flex:1" href="${x.start}" title="${esc(x.tip)} (its own page first; ↗ goes straight in)" data-t="${esc((x.l + ' ' + (x.e || '') + ' ' + (x.tip || '') + ' ' + g + ' ' + S.l).toLowerCase())}"><i>${ico(x.ic)}</i><span>${esc(x.l)} <small>${esc(x.e)}</small></span></a>${x.start !== x.href ? `<a class="it it-eng" href="${x.href}" title="Straight into the engine: ${esc(x.e)}">${ico('↗')}</a>` : ''}</div>`).join('') : ''; }).join('') + '</div>').join('');
   const q = document.getElementById('q'), mark = () => { const w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let first = null;
     document.querySelectorAll('a.it').forEach((a) => { const on = w.length && w.every((x) => a.dataset.t.includes(x)); a.classList.toggle('hit', !!on); if (on && !first) first = a; }); return first; };
   q.oninput = () => { const f = mark(); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };

@@ -70,9 +70,46 @@
   <span class="sep"></span>
   <button class="b pri" id="bKeep" title="★ Keep it in My textures (this browser), with its recipe, to open and change later">★ Keep</button>
   <button class="b" id="bSvg" title="💾 Save the SVG master: one seamless tile, the four layers as real named layers (Inkscape/Illustrator see them), the recipe inside">💾 SVG (layers)</button>
-  <button class="b" id="bPng" title="🖼 Save one tile as a PNG at the size picked beside it (made from the SVG)">🖼 PNG tile</button>
-  <select id="pxSel" title="Size of the saved pictures and maps, in pixels"><option>512</option><option selected>1024</option><option>2048</option><option>4096</option></select>
-  <button class="b" id="bMaps" title="🧊 Save the material maps for 3D apps (3DCraft, FormaCraft, Blender, game engines) as one ZIP: colour (the texture map), height and bump, normal, roughness, gloss, plus the SVG master and material.json">🧊 Material maps (ZIP)</button>
+  <button class="b" id="bPng" title="🖼 Save PNG at the chosen Tile, Desktop Wallpaper (up to 4K), or Print Document × DPI size">🖼 Export PNG</button>
+  <select id="pxSel" title="Output size: Square Tiles, Desktop Wallpapers (HD to 4K), or Print Documents">
+    <optgroup label="Square Tiles (px)">
+      <option value="tile:512">Tile 512×512</option>
+      <option value="tile:1024" selected>Tile 1024×1024</option>
+      <option value="tile:2048">Tile 2048×2048</option>
+      <option value="tile:4096">Tile 4096×4096</option>
+    </optgroup>
+    <optgroup label="Desktop Wallpapers (up to 4K)">
+      <option value="px:1280x720">Desktop HD 1280×720</option>
+      <option value="px:1920x1080">Desktop Full HD 1920×1080</option>
+      <option value="px:2560x1080">Ultrawide 21:9 · 2560×1080</option>
+      <option value="px:2560x1440">Desktop QHD 2K · 2560×1440</option>
+      <option value="px:3440x1440">Ultrawide QHD · 3440×1440</option>
+      <option value="px:3840x2160">Desktop 4K UHD · 3840×2160</option>
+      <option value="px:4096x2160">Cinema DCI 4K · 4096×2160</option>
+    </optgroup>
+    <optgroup label="Print Documents (× DPI)">
+      <option value="in:8.5x11">US Letter (8.5×11")</option>
+      <option value="in:11x8.5">US Letter Landscape (11×8.5")</option>
+      <option value="in:8.5x14">US Legal (8.5×14")</option>
+      <option value="in:11x17">Tabloid / Ledger (11×17")</option>
+      <option value="mm:210x297">A4 Portrait (210×297mm)</option>
+      <option value="mm:297x210">A4 Landscape (297×210mm)</option>
+      <option value="mm:297x420">A3 Poster (297×420mm)</option>
+      <option value="mm:148x210">A5 Booklet (148×210mm)</option>
+      <option value="in:6x9">Trade Book (6×9")</option>
+      <option value="in:6x4">Postcard (6×4")</option>
+      <option value="in:3.5x2">Business Card (3.5×2")</option>
+      <option value="in:12x12">Square Album (12×12")</option>
+    </optgroup>
+  </select>
+  <select id="dpiSel" title="Print DPI for Document Sizes (150–2400 DPI)">
+    <option value="150">150 DPI</option>
+    <option value="300" selected>300 DPI</option>
+    <option value="600">600 DPI</option>
+    <option value="1200">1200 DPI</option>
+    <option value="2400">2400 DPI</option>
+  </select>
+  <button class="b" id="bMaps" title="🧊 Save the material maps for 3D apps (3DCraft, FormaCraft, Blender, game engines) as one ZIP: colour (the texture map), height and bump, normal, roughness, gloss, plus metallic, ambient occlusion, ORM (packed), a DirectX normal, a ready .gltf tile, the SVG master and material.json (standard craft-pbr/1 = glTF metallic-roughness)">🧊 Material maps (ZIP)</button>
   <span id="msg"></span>
 </div>
 <main>
@@ -113,7 +150,8 @@
     <div class="note">Ground → <b>colour</b> (the texture map). Form greys → <b>height</b> (white = high): the <b>height / bump</b> map, also turned into a <b>normal</b> map. Ink → painted onto the colour. Light greys → <b>gloss</b> (white = shiny; roughness is its opposite).</div>
   </div>
 </main>
-<script src="../shared/abdg-textures.js?v=20261228-t3"></script>
+<script src="../shared/abdg-pbr.js?v=20270101a"></script>
+<script src="../shared/abdg-textures.js?v=20270101-t4"></script>
 <script src="../shared/abdg-texpics.js?v=20261228-p1"></script>
 <script src="../shaders/abdg-shaders.js?v=20261228-s1"></script>
 <script src="../shared/abdg-savesvg.js"></script>
@@ -398,15 +436,59 @@
   const png = (c) => new Promise((ok) => c.toBlob(ok, 'image/png'));
   $('bKeep').onclick = async () => { for (const id of PX.refs(rec)) if (PX.cache[id]) await PX.put(PX.cache[id], true); const M = mine(), r = T.clone(rec); r.t = Date.now(); const i = M.findIndex((x) => x.name === r.name); if (i >= 0) M.splice(i, 1); M.unshift(r); localStorage.setItem(KEY, JSON.stringify(M.slice(0, 300))); drawLibs(); say(`★ “${r.name}” kept in My textures (layers ${T.code(r).toUpperCase()})`); };
   $('bSvg').onclick = () => { save(new Blob([master()], { type: 'image/svg+xml' }), fname() + '.svg'); say('💾 SVG master saved: four named layers, the recipe inside'); };
-  $('bPng').onclick = async () => { const n = +$('pxSel').value; save(await png(await raster(T.render(rec), n)), `${fname()}-${n}.png`); say(`🖼 PNG tile saved (${n} px)`); };
-  $('bMaps').onclick = async () => { const n = +$('pxSel').value; say(`Making ${n} px maps…`); const m = await maps(n), [tile] = await Promise.all([raster(T.render(rec), n)]), b = fname();
+  function resolveExportSpec() {
+    const raw = String($('pxSel').value || 'tile:1024');
+    const dpi = Number($('dpiSel')?.value) || 300;
+    const [kind, dims] = raw.includes(':') ? raw.split(':') : ['tile', raw];
+    if (kind === 'tile') {
+      const n = Math.max(256, Math.min(4096, Number(dims) || 1024));
+      return { w: n, h: n, dpi, label: `${n}x${n}`, isTile: true };
+    }
+    if (kind === 'px') {
+      const [w, h] = dims.split('x').map(Number);
+      return { w, h, dpi: 96, label: `${w}x${h}`, isTile: false };
+    }
+    const [a, b] = dims.split('x').map(Number);
+    const wIn = kind === 'mm' ? (a / 25.4) : a;
+    const hIn = kind === 'mm' ? (b / 25.4) : b;
+    let w = Math.round(wIn * dpi), h = Math.round(hIn * dpi);
+    let capped = false;
+    const MAX_DIM = 8192;
+    if (Math.max(w, h) > MAX_DIM) {
+      const sc = MAX_DIM / Math.max(w, h);
+      w = Math.round(w * sc); h = Math.round(h * sc); capped = true;
+    }
+    return { w, h, dpi, label: `${dims}${kind}-${dpi}dpi`, isTile: false, capped };
+  }
+  async function renderToSize(spec) {
+    if (spec.isTile) return raster(T.render(rec), spec.w);
+    const tileSz = Math.min(1024, Math.max(512, Math.round(Math.min(spec.w, spec.h) / 2)));
+    const tileC = await raster(T.render(rec), tileSz);
+    const out = document.createElement('canvas');
+    out.width = spec.w; out.height = spec.h;
+    const g = out.getContext('2d');
+    const pat = g.createPattern(tileC, 'repeat');
+    if (pat) { g.fillStyle = pat; g.fillRect(0, 0, spec.w, spec.h); }
+    else { g.drawImage(tileC, 0, 0, spec.w, spec.h); }
+    return out;
+  }
+  $('bPng').onclick = async () => {
+    const spec = resolveExportSpec();
+    say(`Rendering ${spec.w} × ${spec.h} px (${spec.dpi} DPI)…`);
+    const c = await renderToSize(spec);
+    save(await png(c), `${fname()}-${spec.label}.png`);
+    say(`PNG saved: ${spec.w} × ${spec.h} px @ ${spec.dpi} DPI${spec.capped ? ' (browser 8192px cap — use SVG for infinite 2400 DPI vector)' : ''}`);
+  };
+  $('bMaps').onclick = async () => { const spec = resolveExportSpec(); const n = spec.isTile ? spec.w : Math.min(2048, Math.max(512, Math.min(spec.w, spec.h))); say(`Making ${n} px maps…`); const m = await maps(n), [tile] = await Promise.all([raster(T.render(rec), n)]), b = fname();
     const enc = async (c) => new Uint8Array(await (await png(c)).arrayBuffer());
     const files = [{ name: `${b}/${b}_preview.png`, data: await enc(tile) }, { name: `${b}/${b}_albedo.png`, data: await enc(m.albedo) }, { name: `${b}/${b}_height.png`, data: await enc(m.height) }, { name: `${b}/${b}_bump.png`, data: await enc(m.height) }, { name: `${b}/${b}_normal.png`, data: await enc(m.normal) },
       { name: `${b}/${b}.flat.png`, data: await enc(tile) }, { name: `${b}/${b}.ground.png`, data: await enc(await raster(T.render(rec, { mode: 'ground' }), n)) }, { name: `${b}/${b}.form.png`, data: await enc(m.height) },
       ...(rec.i && rec.i.on !== false && rec.i.kind !== 'none' ? [{ name: `${b}/${b}.ink.png`, data: await enc(await raster(T.render(rec, { mode: 'ink' }), n)) }] : []), { name: `${b}/${b}.light.png`, data: await enc(m.gloss) },
       { name: `${b}/${b}_roughness.png`, data: await enc(m.rough) }, { name: `${b}/${b}_gloss.png`, data: await enc(m.gloss) }, { name: `${b}/${b}.svg`, data: master() },
       { name: `${b}/material.json`, data: JSON.stringify({ name: rec.name, size: n, use: rec.use || 'material', layers: T.code(rec), layerFiles: { flat: `${b}.flat.png`, ground: `${b}.ground.png`, form: `${b}.form.png`, ink: rec.i && rec.i.on !== false && rec.i.kind !== 'none' ? `${b}.ink.png` : null, light: `${b}.light.png`, note: 'one file per layer (Ground colour, Form height, Ink marks, Light gloss); .flat is all of them together. 📂 Open pictures reads these names back' }, maps: { albedo: `${b}_albedo.png`, height: `${b}_height.png`, normal: `${b}_normal.png`, bump: `${b}_bump.png`, bumpNote: 'the same greys as height (apps that ask for a bump map take this)', normalStyle: 'OpenGL (green up)', roughness: `${b}_roughness.png`, gloss: `${b}_gloss.png` }, metalness: (rec.metal ?? 0) / 100, seamless: true, recipe: rec }, null, 2) }];
-    save(await ABDG_savesvg.zip(files), b + '-maps.zip'); say(`🧊 Material maps saved (${n} px, ZIP)`); };
+    if (window.ABDG_pbr) { const P = ABDG_pbr.set({ base: m.albedo, height: m.height, rough: m.rough, normal: m.normal, metal: (rec.metal ?? 0) / 100, strength: (rec.relief ?? 50) / 25 }), have = new Set(files.map((f) => f.name));   // the craft-pbr/1 set (glTF metallic-roughness) + a .gltf tile
+      (await ABDG_pbr.files(b, P, { png: enc, dir: b + '/' })).forEach((f) => { if (!have.has(f.name)) files.push(f); }); const mj = files.find((f) => f.name === `${b}/material.json`), J = JSON.parse(mj.data); J.pbr = ABDG_pbr.json(b, P); mj.data = JSON.stringify(J, null, 2); }
+    save(await ABDG_savesvg.zip(files), b + '-maps.zip'); say(`🧊 Material maps saved (${n} px, ZIP): PBR set (craft-pbr/1: base colour, normal GL + DX, roughness, metallic, AO, height, ORM) + .gltf + material.json`); };
   // for agents and scripts: the same as the buttons
   window.ABDG_texturesPage = { get: () => T.clone(rec), set: (r) => { push(); rec = T.clone(r); drawLayers(); draw(); }, view: setView, maps: (n = 512) => maps(n), master, snap3d: () => W.snap() };
   // opened from the Library or another app: localStorage abdg-texture-open (one go), or #recipe=<json> in the address
@@ -415,6 +497,6 @@
   drawMapsBox(); drawUse(); drawLayers(); drawLibs(); more(); draw(); setTimeout(drawShaders, 300);
 })();
 </script>
-<script src="../shared/abdg-suite.js?v=20261228p"></script>
+<script src="../shared/abdg-suite.js?v=20270101a"></script>
 </body>
 </html>

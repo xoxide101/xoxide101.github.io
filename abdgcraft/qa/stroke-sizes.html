@@ -4,10 +4,10 @@
 body{font:12px system-ui;margin:0;background:#f6f4ef;color:#222}
 header{background:#fff7d6;border-bottom:3px solid #f97316;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:2}
 h1{font-size:16px;margin:0} h2{font-size:13px;margin:12px 10px 4px}
-.row{display:flex;gap:3px;align-items:center;padding:0 10px 4px}
+.row{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:0 10px 4px}
 .row .lab{width:130px;flex:none;font-weight:600}
-.cell{background:#fff;border:1px solid #ddd;border-radius:4px;text-align:center}
-.cell svg{width:84px;height:84px;display:block}
+.cell{background:#fff;border:1px solid #ddd;border-radius:4px;text-align:center;flex:1 1 0;min-width:56px;max-width:96px}
+.cell svg{width:100%;height:auto;aspect-ratio:1;display:block}
 .cell span{font-size:10px;color:#777}
 </style></head><body>
 <header><h1>✒ Strokes over a picture</h1>
@@ -45,5 +45,5 @@ function draw() {
 document.getElementById('pic').onchange = draw;
 window.addImported = async (u) => { const b = await (await fetch(u)).blob(); const list = await ABD_procreate.read(b); list.filter((x) => /Ink Liner|Nebraska|Inker/.test(x.name)).forEach((x) => STROKES.push(['🖌 ' + x.name + ' (imported)', Object.assign({}, x.spec, x.tip && x.tip.d ? { tipD: x.tip.d } : {})])); draw(); };
 draw();
-</script><script src="../shared/abdg-suite.js?v=20261228p"></script>
+</script><script src="../shared/abdg-suite.js?v=20270101a"></script>
 </body></html>

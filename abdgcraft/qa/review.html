@@ -16,7 +16,7 @@ main{padding:10px 12px 70px}
 #g{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--sz,120px),1fr));gap:6px}
 .c{background:#fff;border:2px solid #d3dae6;border-radius:7px;text-align:center;position:relative;cursor:zoom-in}
 .c:hover{border-color:#2563eb}.c.mk{border-color:#f59e0b;background:#fff7e6}
-.c svg{width:86%;aspect-ratio:1;display:block;margin:6% auto 0}
+.c svg,.c img{width:86%;height:auto;aspect-ratio:1;display:block;margin:6% auto 0;object-fit:contain}.c .wait{width:86%;aspect-ratio:1;margin:6% auto 0;display:grid;place-items:center;font-size:22px;opacity:.5}
 .c .k{font-size:11px;padding:2px 4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4a5265}
 .c .fl{position:absolute;top:3px;right:3px;border:1px solid #cbd5e1;background:#fff;border-radius:4px;font-size:12px;padding:0 4px;cursor:pointer;opacity:.35}.c:hover .fl,.c.mk .fl{opacity:1}.c.mk .fl{background:#f59e0b;color:#fff;border-color:#d97706}
 #pg{display:flex;gap:6px;align-items:center;justify-content:center;margin:14px 0}#pg button{font:inherit;border:1px solid #b9c3d3;background:#fff;border-radius:5px;padding:4px 12px;cursor:pointer}#pg button:disabled{opacity:.4}
@@ -24,8 +24,9 @@ main{padding:10px 12px 70px}
 </style>
 </head>
 <body class="abdg-railpad">
-<header><h1 title="Look over every built-in picture one at a time, see it big, and flag the ones to redo">🧐 Art review</h1></header>
+<header><h1 title="Look over art (the hand-made pictures, generated designs, or your own), see it big, and flag the ones to redo">🧐 Art review</h1></header>
 <div id="bar">
+  <select id="src" title="Which art: the hand-made pictures, designs made fresh by the generators (from seeds), or My art (what you opened in the Viewer or kept with ⭐ from any page)"><option value="pic">🖼 Pictures (hand-made)</option><option value="gen">⚙ Generated (from seeds)</option><option value="my">⭐ My art</option></select>
   <input id="q" type="search" placeholder="🔎 Name, key or group…" title="Find pictures by name, key or group">
   <select id="kind" title="Which kind of picture"><option value="colour">Colour pictures</option><option value="line">Line art</option><option value="artist">Artist drawings</option><option value="all">Everything</option></select>
   <select id="grp" title="One group only"></select>
@@ -40,6 +41,7 @@ main{padding:10px 12px 70px}
 </div>
 <main><div id="g"></div><div id="pg"><button id="prev">◀ Back</button><span id="pn"></span><button id="next">More ▶</button></div></main>
 <div id="st">Click a picture to see it big (zoom, backgrounds, save SVG/PNG). ⚑ flags it to redo; flags are kept in this browser.</div>
+<iframe id="genf" title="the generators (hidden)" style="position:fixed;left:-3000px;top:0;width:900px;height:600px;border:0" aria-hidden="true"></iframe>
 <script src="../abdcraft/border_icons.js?v=20261226-i2"></script>
 <script src="../abdcraft/border_icons2.js?v=20261226-i2"></script>
 <script src="../abdcraft/border_icons_lineart.js"></script>
@@ -47,41 +49,79 @@ main{padding:10px 12px 70px}
 <script src="../abdcraft/border_icons_artist.js"></script>
 <script src="../abdcraft/abd-data.js"></script>
 <script src="../shared/abdg-tile.js?v=20261228-t4"></script>
-<script src="../shared/abdg-suite.js?v=20261228p"></script>
+<script src="../shared/abdg-suite.js?v=20270101a"></script>
 <script>
-// Art review: every built-in picture, filtered by kind, group and words; click → big viewer; ⚑ flags kept in this browser.
+// Art review: the hand-made pictures, generated designs (made from seeds by generate.html, in a hidden frame) or My art (the Viewer's store),
+// filtered by kind, group and words; click → big viewer; ⚑ flags kept in this browser (keys: picture key, gen:generator:seed, my:id).
 // Still works for agents: ?from=&n=&q=key-substring, and window.REVIEW = the keys in the current list.
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const Q = new URLSearchParams(location.search), ALL = Object.entries(window.LAB_ICONS || {});
+  const Q = new URLSearchParams(location.search), PIC = Object.entries(window.LAB_ICONS || {});
+  // every entry: [key, [name, group, svg-or-null], extra]   extra = { gen, seed } (made on demand) or { my } (from My art)
   const kindOf = ([k, v]) => (/^la[12]?[-_]|^line/.test(k) || /^line art/i.test(v[1] || '') ? 'line' : /^artist/i.test(v[1] || '') ? 'artist' : 'colour');
   const gname = (v) => String(v[1] || 'Other').replace(/^(Line art|Artist drawings):\s*/i, '');
   let flags = new Set(); try { flags = new Set(JSON.parse(localStorage.getItem('abdg-review-flags') || '[]')); } catch (e) { /* */ }
   const saveFlags = () => { try { localStorage.setItem('abdg-review-flags', JSON.stringify([...flags])); } catch (e) { /* */ } };
   let from = +Q.get('from') || 0, onlyMk = false; if (Q.get('q')) $('q').value = Q.get('q'); if (Q.get('n')) { const o = document.createElement('option'); o.textContent = Q.get('n'); $('n').append(o); $('n').value = Q.get('n'); }
+  if (/^(pic|gen|my)$/.test(Q.get('src') || '')) $('src').value = Q.get('src');
   const svgOf = (s) => (/^\s*<svg/.test(s || '') ? s : `<svg viewBox="0 0 24 24">${s || ''}</svg>`);
-  const itemOf = (k, v) => { const s = v[2] || '', m = s.match(/^\s*<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>\s*$/); return m ? { svg: m[2], vb: m[1].split(/[\s,]+/).map(Number), label: v[0] + ' (' + k + ')' } : { svg: s, vb: [0, 0, 24, 24], label: v[0] + ' (' + k + ')' }; };
-  function groups() { const k = $('kind').value, g = {}; ALL.forEach((e) => { if (k === 'all' || kindOf(e) === k) { const n = gname(e[1]); g[n] = (g[n] || 0) + 1; } });
-    $('grp').innerHTML = `<option value="">Every group</option>` + Object.entries(g).sort((a, b) => a[0].localeCompare(b[0])).map(([n, c]) => `<option value="${esc(n)}">${esc(n)} (${c})</option>`).join(''); }
-  function list() { const k = $('kind').value, g = $('grp').value, q = $('q').value.trim().toLowerCase();
-    return ALL.filter((e) => (k === 'all' || kindOf(e) === k) && (!g || gname(e[1]) === g) && (!onlyMk || flags.has(e[0]))
+  const split = (s, label) => { const m = String(s || '').match(/^\s*(?:<\?xml[^>]*>\s*)?<svg[^>]*?viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>\s*$/); return m ? { svg: m[2], vb: m[1].split(/[\s,]+/).map(Number), label } : { svg: s, vb: [0, 0, 24, 24], label }; };
+  // ---- the three sources
+  let GEN = null, MY = [], made = {};   // made[key] = { svg } | { img, w, h }
+  const genReady = new Promise((ok) => { const f = $('genf'); f.onload = () => { const t = Date.now(), w = () => { const G = f.contentWindow && f.contentWindow.ABDG_gens; if (G) { GEN = G; ok(G); } else if (Date.now() - t < 15000) setTimeout(w, 150); else ok(null); }; w(); }; });
+  const loadGen = () => { const f = $('genf'); if (!f.src) f.src = '../generate.html?nohelp=1&api=1'; return genReady; };
+  const SEEDS = 60;
+  function entries() { const src = $('src').value;
+    if (src === 'gen') return GEN ? Array.from({ length: SEEDS }, (_, i) => GEN.list.map((g) => [`gen:${g.id}:${i + 1}`, [`${g.name.replace(/^\S+\s/, '')} · seed ${i + 1}`, g.name.replace(/^\S+\s/, ''), null], { gen: g.id, seed: i + 1, wide: g.wide }])).flat() : [];   // seed 1 of every generator, then seed 2 …
+    if (src === 'my') return MY.map((m) => [`my:${m.id}`, [m.name || 'untitled', m.from || (m.img ? 'Opened pictures' : 'Opened SVGs'), null], { my: m }]);
+    return PIC; }
+  const groupOf = (e) => ($('src').value === 'pic' ? gname(e[1]) : e[1][1]);
+  function groups() { const k = $('kind').value, g = {}, pic = $('src').value === 'pic'; $('kind').hidden = !pic;
+    entries().forEach((e) => { if (!pic || k === 'all' || kindOf(e) === k) { const n = groupOf(e); g[n] = (g[n] || 0) + 1; } });
+    $('grp').title = pic ? 'One group only' : $('src').value === 'gen' ? 'One generator only' : 'Only what came from one page';
+    $('grp').innerHTML = `<option value="">${pic ? 'Every group' : $('src').value === 'gen' ? 'Every generator' : 'From anywhere'}</option>` + Object.entries(g).sort((a, b) => a[0].localeCompare(b[0])).map(([n, c]) => `<option value="${esc(n)}">${esc(n)} (${c})</option>`).join(''); }
+  function list() { const k = $('kind').value, g = $('grp').value, q = $('q').value.trim().toLowerCase(), pic = $('src').value === 'pic';
+    return entries().filter((e) => (!pic || k === 'all' || kindOf(e) === k) && (!g || groupOf(e) === g) && (!onlyMk || flags.has(e[0]))
       && (!q || e[0].toLowerCase().includes(q) || String(e[1][0]).toLowerCase().includes(q) || String(e[1][1]).toLowerCase().includes(q))); }
-  let cur = [];
+  const thumb = (e) => { const [k, v, x] = e, m = made[k];
+    if (v[2]) return svgOf(v[2]);
+    if (x && x.my) return x.my.img ? `<img src="${x.my.img}" alt="">` : `<svg viewBox="${(x.my.vb || [0, 0, 100, 100]).join(' ')}">${x.my.svg}</svg>`;
+    if (m) return m.img ? `<img src="${m.img}" alt="">` : m.svg; return '<div class="wait" title="being made…">⏳</div>'; };
+  let cur = [], job = 0;
   function draw() { cur = list(); window.REVIEW = cur.map(([k]) => k); const n = +$('n').value; if (from >= cur.length) from = Math.max(0, cur.length - n);
-    $('g').innerHTML = cur.slice(from, from + n).map(([k, v], i) => `<div class="c${flags.has(k) ? ' mk' : ''}" data-k="${esc(k)}" title="${esc(v[0])} · ${esc(v[1])} · key ${esc(k)} (click to see it big)">${svgOf(v[2])}<div class="k">${from + i + 1}. ${esc(v[0])}</div><button class="fl" data-fl="1" title="Flag to redo (or unflag)">⚑</button></div>`).join('') || '<p style="color:#6b7280">Nothing matches.</p>';
+    const pageL = cur.slice(from, from + n);
+    $('g').innerHTML = pageL.map((e, i) => { const [k, v] = e; return `<div class="c${flags.has(k) ? ' mk' : ''}" data-k="${esc(k)}" title="${esc(v[0])} · ${esc(v[1])} · key ${esc(k)} (click to see it big)">${thumb(e)}<div class="k">${from + i + 1}. ${esc(v[0])}</div><button class="fl" data-fl="1" title="Flag to redo (or unflag)">⚑</button></div>`; }).join('')
+      || `<p style="color:#6b7280">${$('src').value === 'my' ? 'Nothing in My art yet: open pictures in the Viewer, or use ℹ How › ⭐ Keep in My art on any page.' : $('src').value === 'gen' && !GEN ? 'Starting the generators…' : 'Nothing matches.'}</p>`;
     $('cnt').textContent = `${cur.length} shown · ${flags.size} flagged`; $('pn').textContent = cur.length ? `${from + 1}–${Math.min(from + n, cur.length)} of ${cur.length}` : '';
-    $('prev').disabled = from <= 0; $('next').disabled = from + n >= cur.length; $('onlymk').classList.toggle('on', onlyMk); document.title = 'Art review — ' + cur.length + ' — ABDGCraft'; }
-  $('g').addEventListener('click', (e) => { const c = e.target.closest('.c'); if (!c) return; const k = c.dataset.k, v = window.LAB_ICONS[k];
+    $('prev').disabled = from <= 0; $('next').disabled = from + n >= cur.length; $('onlymk').classList.toggle('on', onlyMk); document.title = 'Art review — ' + cur.length + ' — ABDGCraft';
+    if ($('src').value === 'gen' && GEN) makePage(pageL); }
+  async function makePage(L) { const my = ++job; let done = 0;
+    for (const [k, , x] of L) { if (my !== job) return; if (made[k]) continue;
+      try { const r = await GEN.make(x.gen, x.seed); made[k] = r.img ? { img: r.img } : { svg: r.svg }; } catch (e) { made[k] = { svg: `<svg viewBox="0 0 24 24"><text x="2" y="14" font-size="5">✕ ${esc(e.message).slice(0, 30)}</text></svg>` }; }
+      const c = $('g').querySelector(`.c[data-k="${CSS.escape(k)}"]`); if (c) c.firstElementChild.outerHTML = made[k].img ? `<img src="${made[k].img}" alt="">` : made[k].svg;
+      if (++done % 6 === 0) await new Promise((r) => setTimeout(r, 0)); } }
+  function bigOf(e) { const [k, v, x] = e;
+    if (v[2]) return split(v[2], v[0] + ' (' + k + ')');
+    if (x && x.my) return x.my.img ? { img: x.my.img, vb: x.my.vb, label: x.my.name } : { svg: x.my.svg, vb: x.my.vb, label: x.my.name };
+    const m = made[k]; if (!m) return null; if (m.img) { const c = $('g').querySelector(`.c[data-k="${CSS.escape(k)}"] img`); const w = (c && c.naturalWidth) || 640, h = (c && c.naturalHeight) || 400; return { img: m.img, vb: [0, 0, w, h], label: v[0] }; }
+    return split(m.svg, v[0]); }
+  $('g').addEventListener('click', (e) => { const c = e.target.closest('.c'); if (!c) return; const k = c.dataset.k, ent = cur.find((x) => x[0] === k); if (!ent) return;
     if (e.target.closest('[data-fl]')) { flags.has(k) ? flags.delete(k) : flags.add(k); saveFlags(); c.classList.toggle('mk', flags.has(k)); $('cnt').textContent = `${cur.length} shown · ${flags.size} flagged`; return; }
-    ABDG_tile.view(Object.assign(itemOf(k, v), { tile: false, bg: 'wht' })); $('st').textContent = `${v[0]} · ${v[1]} · key ${k}`; });
+    const it = bigOf(ent); if (!it) { $('st').textContent = 'Still being made: a moment…'; return; }
+    ABDG_tile.view(Object.assign(it, { tile: false, bg: 'wht' })); $('st').textContent = `${ent[1][0]} · ${ent[1][1]} · key ${k}`; });
+  async function source() { from = 0; const v = $('src').value;
+    if (v === 'gen' && !GEN) { groups(); draw(); $('st').textContent = 'Starting the generators (they make each design from its seed)…'; await loadGen(); if (!GEN) $('st').textContent = '✕ The generators did not start.'; else $('st').textContent = `${GEN.list.length} generators × ${SEEDS} seeds. Each design is made as it comes into view; flags keep the generator and seed (key gen:name:seed).`; }
+    if (v === 'my') MY = await new Promise((ok) => { try { const r = indexedDB.open('abdg-viewer', 1); r.onupgradeneeded = () => r.result.createObjectStore('it', { keyPath: 'id' }); r.onsuccess = () => { const q = r.result.transaction('it').objectStore('it').getAll(); q.onsuccess = () => ok((q.result || []).sort((a, b) => (a.id < b.id ? 1 : -1))); q.onerror = () => ok([]); }; r.onerror = () => ok([]); } catch (e) { ok([]); } });
+    groups(); draw(); }
+  $('src').onchange = source;
   $('kind').onchange = () => { groups(); from = 0; draw(); }; $('grp').onchange = () => { from = 0; draw(); }; $('q').oninput = () => { from = 0; draw(); }; $('n').onchange = () => { from = 0; draw(); };
   $('prev').onclick = () => { from = Math.max(0, from - +$('n').value); draw(); scrollTo(0, 0); }; $('next').onclick = () => { from += +$('n').value; draw(); scrollTo(0, 0); };
   $('onlymk').onclick = () => { onlyMk = !onlyMk; from = 0; draw(); };
   $('copy').onclick = async () => { const t = [...flags].join('\n'); try { await navigator.clipboard.writeText(t); $('st').textContent = `Copied ${flags.size} keys.`; } catch (e) { prompt('Flagged keys:', t.replace(/\n/g, ' ')); } };
   $('unmk').onclick = () => { if (flags.size && confirm('Clear all ' + flags.size + ' flags?')) { flags.clear(); saveFlags(); draw(); } };
   $('sz').oninput = () => document.documentElement.style.setProperty('--sz', $('sz').value + 'px');
-  groups(); draw();
+  source();
 })();
 </script>
 </body>

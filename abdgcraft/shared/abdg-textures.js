@@ -29,6 +29,21 @@
     return f + '</filter>';
   }
   const rect = (fill, extra = '') => `<rect x="0" y="0" width="${S}" height="${S}" fill="${fill}"${extra}/>`;
+  // decorative tile patterns (seamless: n tiles across the square; patterns that offset every other row use an even n)
+  const TILE_PATS = ['square', 'subway', 'diamond', 'quatrefoil', 'moroccan star', 'fish scale', 'chevron', 'ogee lantern', 'penny round'];
+  function tilePath(pat, n0) { const even = /subway|fish/.test(pat), n = even ? Math.max(2, n0 + (n0 % 2)) : Math.max(1, n0), u = S / n; let d = '';
+    for (let r = -1; r <= n; r++) for (let c = -1; c <= n; c++) { const x = c * u, y = r * u, cx = x + u / 2, cy = y + u / 2;
+      if (pat === 'square') d += `M${f2(x)} ${f2(y)}H${f2(x + u)}M${f2(x)} ${f2(y)}V${f2(y + u)}`;
+      else if (pat === 'subway') { const h = u / 2; for (const k of [0, 1]) { const yy = y + k * h, o = k ? u / 2 : 0; d += `M${f2(x)} ${f2(yy)}H${f2(x + u)}M${f2(x + o)} ${f2(yy)}V${f2(yy + h)}`; } }
+      else if (pat === 'diamond') d += `M${f2(cx)} ${f2(y)}L${f2(x + u)} ${f2(cy)}L${f2(cx)} ${f2(y + u)}L${f2(x)} ${f2(cy)}Z`;
+      else if (pat === 'quatrefoil') { const q = u / 4; d += `M${f2(cx + q)} ${f2(cy - q)}A${f2(q)} ${f2(q)} 0 0 1 ${f2(cx + q)} ${f2(cy + q)}A${f2(q)} ${f2(q)} 0 0 1 ${f2(cx - q)} ${f2(cy + q)}A${f2(q)} ${f2(q)} 0 0 1 ${f2(cx - q)} ${f2(cy - q)}A${f2(q)} ${f2(q)} 0 0 1 ${f2(cx + q)} ${f2(cy - q)}Z`; }
+      else if (pat === 'moroccan star') { const ro = u * 0.5, ri = ro * 0.64; d += Array.from({ length: 16 }, (_, k) => { const a = k * Math.PI / 8, q = k % 2 ? ri : ro; return (k ? 'L' : 'M') + f2(cx + Math.cos(a) * q) + ' ' + f2(cy + Math.sin(a) * q); }).join('') + 'Z'; }
+      else if (pat === 'fish scale') { const o = (r % 2 + 2) % 2 ? u / 2 : 0; d += `M${f2(x + o)} ${f2(y + u)}A${f2(u / 2)} ${f2(u / 2)} 0 0 1 ${f2(x + o + u)} ${f2(y + u)}M${f2(x + o + u / 2)} ${f2(y + u)}A${f2(u * 0.3)} ${f2(u * 0.3)} 0 0 1 ${f2(x + o + u / 2)} ${f2(y + u)}`; }
+      else if (pat === 'chevron') d += `M${f2(x)} ${f2(y + u)}L${f2(cx)} ${f2(y)}L${f2(x + u)} ${f2(y + u)}`;
+      else if (pat === 'ogee lantern') d += `M${f2(cx)} ${f2(y)}C${f2(cx)} ${f2(y + u * 0.32)} ${f2(x + u * 0.68)} ${f2(cy)} ${f2(x + u)} ${f2(cy)}C${f2(x + u * 0.68)} ${f2(cy)} ${f2(cx)} ${f2(y + u * 0.68)} ${f2(cx)} ${f2(y + u)}C${f2(cx)} ${f2(y + u * 0.68)} ${f2(x + u * 0.32)} ${f2(cy)} ${f2(x)} ${f2(cy)}C${f2(x + u * 0.32)} ${f2(cy)} ${f2(cx)} ${f2(y + u * 0.32)} ${f2(cx)} ${f2(y)}Z`;
+      else d += `M${f2(cx + u * 0.42)} ${f2(cy)}A${f2(u * 0.42)} ${f2(u * 0.42)} 0 1 1 ${f2(cx - u * 0.42)} ${f2(cy)}A${f2(u * 0.42)} ${f2(u * 0.42)} 0 1 1 ${f2(cx + u * 0.42)} ${f2(cy)}Z`; }
+    return { d, closed: /diamond|quatrefoil|star|ogee|penny/.test(pat), u }; }
+  const PAT = ['pat', 'Pattern', 'The tile shape: square, subway, diamond (harlequin), quatrefoil, Moroccan star, fish scale (art deco fan), chevron, ogee lantern (arabesque), penny round', 'pick', TILE_PATS];
 
   // ---- the kinds of each layer: [label, tip, settings [key, label, tip]] and make(L, P, seed) → { defs, body }
   const C = (k, l, tip) => [k, l, tip, 'colour'], N = (k, l, tip) => [k, l, tip, 'adjust'];
@@ -90,6 +105,9 @@
         (L, P, sd) => { const r = rnd(sd), n = val(L, 'count', 70, 5, 400, true), z = val(L, 'size', 22, 4, 90);
           const defs = `<radialGradient id="${P}d"><stop offset="0" stop-color="${grey(0.3)}"/><stop offset=".7" stop-color="${grey(0.62)}"/><stop offset="1" stop-color="${grey(0.62)}" stop-opacity="0"/></radialGradient>`; let b = rect(grey(0.6));
           for (let k = 0; k < n; k++) { const x = r() * S, y = r() * S, rr = z * (0.6 + r() * 0.8); b += wrap(x, y, rr, (X, Y) => `<circle cx="${f2(X)}" cy="${f2(Y)}" r="${f2(rr)}" fill="url(#${P}d)"/>`); } return { defs, body: b }; }],
+      tiled: ['Decorative tiles', 'Raised tiles with sunken grout in a pattern: subway, Moroccan star, quatrefoil, fish scale, ogee…', [PAT, N('count', 'Tiles', 'Tiles across the texture'), N('gap', 'Grout', 'Grout width'), N('dome', 'Bevel', 'How rounded each tile edge is')],
+        (L) => { const T = tilePath(L.pat || 'square', val(L, 'count', 6, 1, 40, true)), g = val(L, 'gap', T.u * 0.05, 0.4, 30), bv = val(L, 'dome', g * 1.6, 0, 40);
+          return { body: rect(grey(0.78)) + (bv > 0.2 ? `<path d="${T.d}" stroke="${grey(0.5)}" stroke-width="${f2(g + bv * 2)}" stroke-linejoin="round" fill="none" opacity=".55"/>` : '') + `<path d="${T.d}" stroke="${grey(0.1)}" stroke-width="${f2(g)}" stroke-linejoin="round" stroke-linecap="round" fill="none"/>` }; }],
     },
     i: {
       none: ['None', 'No marks', [], () => ({ body: '' })],
@@ -125,6 +143,10 @@
           const heart = (x, y, s, rot) => `<path transform="translate(${f2(x)} ${f2(y)}) rotate(${f2(rot)}) scale(${f2(s / 10)})" d="M0 8C-9 1-9-6-4-7C-2-7.5 0-6 0-4C0-6 2-7.5 4-7C9-6 9 1 0 8Z"/>`;
           for (let k = 0; k < n; k++) { const x = r() * S, y = r() * S, s = z * (0.6 + r() * 0.8), rot = (r() - 0.5) * 50; b += wrap(x, y, s, (X, Y) => heart(X, Y, s, rot)); }
           return { body: `<g fill="${L.c1 || '#d9527a'}">${b}</g>` }; }],
+      tiles: ['Tile grout and inlay', 'The lines of a tile pattern in a colour (gold grout, dark joints) with an optional inlay colour inside each shape', [PAT, C('c1', 'Grout / line colour'), C('c2', 'Inlay colour'), N('count', 'Tiles', 'Tiles across the texture (match the Form layer)'), N('width', 'Line', 'Line width'), ['look', 'Look', 'Lines only, inlay only, or both', 'pick', ['lines', 'inlay', 'lines + inlay']]],
+        (L) => { const T = tilePath(L.pat || 'square', val(L, 'count', 6, 1, 40, true)), w = val(L, 'width', T.u * 0.05, 0.3, 30), lk = L.look || 'lines';
+          const fill = T.closed && lk !== 'lines' ? `<path d="${T.d}" fill="${L.c2 || '#1f5f5b'}" fill-rule="evenodd" opacity=".9"/>` : '';
+          return { body: fill + (lk !== 'inlay' ? `<path d="${T.d}" stroke="${L.c1 || '#c9a548'}" stroke-width="${f2(w)}" stroke-linejoin="round" stroke-linecap="round" fill="none"/>` : '') }; }],
     },
     l: {
       even: ['Even', 'The same shine everywhere: satin, gloss paint, glaze', [N('level', 'Shine', 'How glossy')], (L) => ({ body: rect(grey(val(L, 'level', 0.5, 0, 1))) })],
@@ -211,6 +233,15 @@
     P('Saddle leather', { relief: 55, shine: 45, g: { on: true, kind: 'mottle', c1: '#6b3e22', c2: '#432414' }, f: { on: true, kind: 'crease' }, l: { on: true, kind: 'patchy' } }),
     P('Gold leaf', { relief: 45, shine: 95, metal: 90, g: { on: true, kind: 'mottle', c1: '#e8c25a', c2: '#b78a2c', mix: 20 }, f: { on: true, kind: 'hammered' }, l: { on: true, kind: 'even', level: 60 } }),
     P('Mermaid scales', { relief: 60, shine: 80, g: { on: true, kind: 'wash', c1: '#2bb3a3', c2: '#6a5acd', c3: '#9ad7e8' }, f: { on: true, kind: 'scales' }, l: { on: true, kind: 'bands', count: 0 } }),
+    // wall tiles (luxury decorative tiles as backgrounds, walls and 3D: Form = the raised tiles, Ink = grout / gold inlay)
+    P('Marble with gold grout', { use: 'wall', relief: 35, shine: 80, g: { on: true, kind: 'mottle', c1: '#f5f3ef', c2: '#dedad3', scale: 20 }, f: { on: true, kind: 'tiled', pat: 'square', count: -25 }, i: { on: true, kind: 'tiles', pat: 'square', count: -25, c1: '#c9a548', width: -10 }, l: { on: true, kind: 'form' } }),
+    P('Moroccan star zellige', { use: 'wall', relief: 55, shine: 85, seed: 11, g: { on: true, kind: 'mottle', c1: '#1f6f78', c2: '#154c55', scale: -50, mix: 20 }, f: { on: true, kind: 'tiled', pat: 'moroccan star', count: -15, dome: 30 }, i: { on: true, kind: 'tiles', pat: 'moroccan star', count: -15, c1: '#f2ead8', c2: '#e3b448', look: 'lines' }, l: { on: true, kind: 'patchy', level: 40 } }),
+    P('Art deco fans in black and gold', { use: 'wall', relief: 45, shine: 75, metal: 30, g: { on: true, kind: 'flat', c1: '#15161a' }, f: { on: true, kind: 'tiled', pat: 'fish scale', count: 0 }, i: { on: true, kind: 'tiles', pat: 'fish scale', count: 0, c1: '#d4af37', width: 10 }, l: { on: true, kind: 'form' } }),
+    P('Quatrefoil cream and sage', { use: 'wall', relief: 40, shine: 60, g: { on: true, kind: 'mottle', c1: '#efe8d8', c2: '#e2d8c2', mix: -40 }, f: { on: true, kind: 'tiled', pat: 'quatrefoil', count: -25 }, i: { on: true, kind: 'tiles', pat: 'quatrefoil', count: -25, c1: '#8aa58a', c2: '#c9d6c0', look: 'lines + inlay' }, l: { on: true, kind: 'even', level: 20 } }),
+    P('Ogee lantern in navy and brass', { use: 'wall', relief: 45, shine: 80, metal: 20, g: { on: true, kind: 'mottle', c1: '#1c2a4a', c2: '#142038', scale: -30 }, f: { on: true, kind: 'tiled', pat: 'ogee lantern', count: -30 }, i: { on: true, kind: 'tiles', pat: 'ogee lantern', count: -30, c1: '#c89b4a' }, l: { on: true, kind: 'form' } }),
+    P('Glazed subway', { use: 'wall', relief: 40, shine: 90, g: { on: true, kind: 'mottle', c1: '#f4f6f4', c2: '#e6ebe8', mix: -60 }, f: { on: true, kind: 'tiled', pat: 'subway', count: -15, dome: 40 }, i: { on: true, kind: 'tiles', pat: 'subway', count: -15, c1: '#b9bfbd', width: -20 }, l: { on: true, kind: 'even', level: 70 } }),
+    P('Harlequin marble diamonds', { use: 'wall', relief: 25, shine: 85, g: { on: true, kind: 'mottle', c1: '#f1eee8', c2: '#2a2a2e', mix: -80, scale: 30 }, f: { on: true, kind: 'tiled', pat: 'diamond', count: -25 }, i: { on: true, kind: 'tiles', pat: 'diamond', count: -25, c1: '#b8963e', c2: '#1d1d21', look: 'lines + inlay', width: -20 }, l: { on: true, kind: 'form' } }),
+    P('Penny round mosaic', { use: 'wall', relief: 55, shine: 70, seed: 5, g: { on: true, kind: 'wash', c1: '#2f7d8c', c2: '#4aa3a2', c3: '#e0f0ee' }, f: { on: true, kind: 'tiled', pat: 'penny round', count: 50, gap: 30 }, i: { on: true, kind: 'tiles', pat: 'penny round', count: 50, c1: '#e9ece8', width: 0, look: 'lines' }, l: { on: true, kind: 'form' } }),
     P('Terrazzo', { relief: 10, shine: 70, g: { on: true, kind: 'flat', c1: '#efe9df' }, f: { on: true, kind: 'noise', depth: -60 }, i: { on: true, kind: 'speckle', c1: '#d9785e', count: -60, size: 60 }, l: { on: true, kind: 'even', level: 30 } }),
     P('Knurled steel', { relief: 70, shine: 70, metal: 100, g: { on: true, kind: 'flat', c1: '#a3a9b0' }, f: { on: true, kind: 'bumps', count: 40 }, l: { on: true, kind: 'form' } }),
     P('Starry velvet', { relief: 25, shine: 55, g: { on: true, kind: 'mottle', c1: '#1d2452', c2: '#0f1430', scale: 30 }, f: { on: true, kind: 'noise', scale: -60 }, i: { on: true, kind: 'stars', c1: '#f0cf6a' }, l: { on: true, kind: 'bands', level: -40 } }),
@@ -227,7 +258,7 @@
     return rec;
   }
   // what a texture is for: paper (a surface to paint/print on), pigment (paint and ink settling on paper), material (a surface for 3D and fills), relief (height/bump only)
-  const USES = { paper: 'Paper', pigment: 'Pigment', material: 'Material', relief: 'Relief (bump only)' };
+  const USES = { paper: 'Paper', pigment: 'Pigment', material: 'Material', wall: 'Wall tiles', relief: 'Relief (bump only)' };
   // FILE NAMES that match the layering: name.ground / name.form / name.ink / name.light (one layer each), name.flat (one picture that is the
   // whole texture: sorted into Ground, with Form made from its detail). Other usual names are understood too.
   const FILE_ROLE = [[/\.(ground|albedo|base_?colou?r|diffuse|colou?r|col)$/i, 'g'], [/\.(form|height|bump|disp(lacement)?|relief)$/i, 'f'], [/\.(normal|nrm|nor)$/i, 'n'],

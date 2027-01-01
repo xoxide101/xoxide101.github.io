@@ -163,8 +163,9 @@ window.ABDG_starters = {
       { id: 'LP', type: 'finish', look: 'letterpress', base: 'T', amt: 45 } ] },
     'travel: seamless paper of stamps (tile)': { tile: true, layers: [
       { id: 'P', type: 'finish', look: 'aged', amt: 30, col: '#f1e6cc', seed: 9 },
-      { id: 'F', type: 'fill', src: { kind: 'deco', fam: 'pstamp', seed: 2 }, fit: 'inlay', layout: 'scatter', size: 40, gap: 25, rotJ: 25, max: 200, seed: 4 },
-      { id: 'F2', type: 'fill', src: { kind: 'deco', fam: 'pairplane', seed: 2 }, fit: 'inlay', layout: 'scatter', size: 18, gap: 160, rotJ: 40, max: 60, seed: 8 } ] },
+      { id: 'C', type: 'shape', shape: 'canvas', col: '#000', w: 0, on: false },
+      { id: 'F', type: 'fill', base: 'C', src: { kind: 'deco', fam: 'pstamp', seed: 2 }, fit: 'inlay', layout: 'scatter', size: 40, gap: 25, rotJ: 25, max: 200, seed: 4 },
+      { id: 'F2', type: 'fill', base: 'C', src: { kind: 'deco', fam: 'pairplane', seed: 2 }, fit: 'inlay', layout: 'scatter', size: 18, gap: 160, rotJ: 40, max: 60, seed: 8 } ] },
 
     'travel: airmail envelope': { layers: [
       { id: 'BG', type: 'shape', shape: 'canvas', col: '#d9d4c7', w: 0, fill: true },
@@ -208,8 +209,8 @@ window.ABDG_starters = {
       { id: 'E3', type: 'finish', look: 'letterpress', base: 'M', amt: 70 } ] },
     'travel: visa page': { layers: [
       { id: 'BG', type: 'finish', look: 'paper', amt: 30, col: '#eef3ea', seed: 6 },
-      { id: 'G', type: 'shape', shape: 'canvas', col: '#000', w: 0, on: false },
-      { id: 'GS', type: 'spiro', base: '', side: 'inside', teeth: 210, gearT: 83, pen: 92, col: '#9fc7a8', w: 0.25 },
+      { id: 'G', type: 'shape', shape: 'ellipse', aspect: 100, size: 170, col: '#000', w: 0, on: false },
+      { id: 'GS', type: 'spiro', base: 'G', side: 'inside', teeth: 210, gearT: 83, pen: 92, col: '#9fc7a8', w: 0.25 },
       { id: 'FR', type: 'shape', shape: 'rect', size: 184, aspect: 100, inner: 4, col: '#2f6b4f', w: 1.2 },
       { id: 'TT', type: 'text', text: 'VISA', font: 'Cinzel', fsize: 20, bold: true, cx: 46, cy: 40, col: '#2f6b4f' },
       { id: 'T2', type: 'text', text: 'REPUBLIC OF VALMORA', font: 'Cinzel', fsize: 5.5, bold: true, cx: 142, cy: 36, col: '#2f6b4f' },
