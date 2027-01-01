@@ -77,3 +77,10 @@ All maps in a set are the same size. Seamless sources give seamless maps: normal
 - **Previews** use `ABDG_pbr.threeMesh(THREE, mesh, material)`, the same data as the file, so what you see is what you export.
 - **First user:** Pot skins › ∑ big view › 🧊 3D look / ⬇ 3D pot (.glb), with every handle style, the teapot spout (tapered tube), lid and knob, saucer and three feet, all merged into one solid (`ABDG_pbr.build(parts)`, with `tube()` for bars along a curve). The painted pattern as a texture comes next. Books and shelves follow the same rules (they're boxes, not lathes).
 
+
+### Painted surfaces (wrap pictures)
+
+- `lathe(pts, { uv: 'wrap' })` maps the outer wall by height onto the top 90 % of a wrap-round picture (rim at the top, u = once round); the inside, floor, rim ring and every other part of a `build()` with a wrap part use the plain strip at v = 0.95.
+- The picture's bottom 10 % is that plain strip (the body colour), so handles, lids and insides come out in the plain colour.
+- `threeMesh(THREE, mesh, mat, canvas)` shows the picture; `glb(mesh, mat, { base: pngBytes })` stores it as the baseColorTexture. Set baseColorFactor to white (keep alpha) when a picture is used, since glTF multiplies them.
+- First user: Pot skins. The engine draws the front half laid flat (`render(o, seed, uid)` with `o.unwrap`: angle across, height down, no foreshortening), and two copies go round the pot.

@@ -80,15 +80,15 @@
 
   // ---- lathe: a solid of revolution from a side profile. pts = [[y, r], ...] in mm, bottom to top (outer wall).
   // o.wall mm thick walls + floor (0 = a thin open surface), o.seg around (default 96). Returns { pos, nor, uv, idx, box } (metres, glTF: Y up).
-  function lathe(pts, o = {}) { const seg = o.seg || 96, wall = Math.max(0, o.wall ?? 3), k = 0.001, P = [], N = [], U = [], I = [];
+  function lathe(pts, o = {}) { const seg = o.seg || 96, wall = Math.max(0, o.wall ?? 3), k = 0.001, P = [], N = [], U = [], I = [], WR = o.uv === 'wrap', y0 = pts[0][0], yH = pts[pts.length - 1][0] - y0 || 1;   /* uv 'wrap': the outer wall maps by height onto the top 90 % of a wrap-round picture (rim at the top), all else onto the plain strip below */
     const ring = (prof, flip) => { const L = [0]; for (let i = 1; i < prof.length; i++) L.push(L[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])); const tot = L[L.length - 1] || 1, s0 = P.length / 3;
       prof.forEach(([y, r], i) => { const a = prof[Math.max(0, i - 1)], b = prof[Math.min(prof.length - 1, i + 1)], dy = b[0] - a[0], dr = b[1] - a[1], ln = Math.hypot(dy, dr) || 1;
-        for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), f = 1; P.push(r * c * k, y * k, r * s * k); N.push(f * dy / ln * c, -f * dr / ln, f * dy / ln * s); U.push(j / seg, (flip ? 1 - L[i] / tot : L[i] / tot) * 0.5 + (flip ? 0.5 : 0)); } });
+        for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), f = 1; P.push(r * c * k, y * k, r * s * k); N.push(f * dy / ln * c, -f * dr / ln, f * dy / ln * s); U.push(j / seg, WR ? (flip ? 0.95 : 0.9 * (1 - (y - y0) / yH)) : (flip ? 1 - L[i] / tot : L[i] / tot) * 0.5 + (flip ? 0.5 : 0)); } });
       for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < seg; j++) { const a = s0 + i * (seg + 1) + j, b = a + seg + 1; I.push(a, b, a + 1, b, b + 1, a + 1); /* the reversed inner profile already turns its faces and normals inward */ } };
-    const disc = (y, r, up) => { const c0 = P.length / 3; P.push(0, y * k, 0); N.push(0, up ? 1 : -1, 0); U.push(0.5, 0.5);
-      for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2; P.push(r * Math.cos(t) * k, y * k, r * Math.sin(t) * k); N.push(0, up ? 1 : -1, 0); U.push(0.5 + 0.5 * Math.cos(t), 0.5 + 0.5 * Math.sin(t)); }
+    const disc = (y, r, up) => { const c0 = P.length / 3; P.push(0, y * k, 0); N.push(0, up ? 1 : -1, 0); U.push(0.5, WR ? 0.95 : 0.5);
+      for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2; P.push(r * Math.cos(t) * k, y * k, r * Math.sin(t) * k); N.push(0, up ? 1 : -1, 0); U.push(WR ? 0.5 : 0.5 + 0.5 * Math.cos(t), WR ? 0.95 : 0.5 + 0.5 * Math.sin(t)); }
       for (let j = 0; j < seg; j++) if (up) I.push(c0, c0 + 2 + j, c0 + 1 + j); else I.push(c0, c0 + 1 + j, c0 + 2 + j); };
-    const annulus = (y, r0, r1) => { const s0 = P.length / 3; for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); P.push(r0 * c * k, y * k, r0 * s * k, r1 * c * k, y * k, r1 * s * k); N.push(0, 1, 0, 0, 1, 0); U.push(j / seg, 0, j / seg, 1); }
+    const annulus = (y, r0, r1) => { const s0 = P.length / 3; for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); P.push(r0 * c * k, y * k, r0 * s * k, r1 * c * k, y * k, r1 * s * k); N.push(0, 1, 0, 0, 1, 0); U.push(j / seg, WR ? 0.95 : 0, j / seg, WR ? 0.95 : 1); }
       for (let j = 0; j < seg; j++) { const a = s0 + j * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } };
     const out = pts.map(([y, r]) => [y, Math.max(0, r)]); ring(out, false); disc(out[0][0], out[0][1], false);
     if (wall > 0) { const H = out[out.length - 1][0], inn = out.filter(([y]) => y >= out[0][0] + wall).map(([y, r]) => [y, Math.max(0.2, r - wall)]);
@@ -116,7 +116,9 @@
     list.forEach((m) => { pos.set(m.pos, v * 3); nor.set(m.nor, v * 3); uv.set(m.uv, v * 2); for (let i = 0; i < m.idx.length; i++) idx[q + i] = m.idx[i] + v; v += m.pos.length / 3; q += m.idx.length; }); return withBox({ pos, nor, uv, idx }); }
   function stand(m) { return move(m, [0, -m.box[1] * 1000, 0]); }
   // build a whole object from a parts list: { lathe: [[y, r]...], wall, at: [x, y, z] } | { tube: [[x, y, z]...], r } (all mm)
-  function build(parts, o = {}) { return stand(merge(parts.map((p) => p.lathe ? move(lathe(p.lathe, { wall: p.wall ?? 0, seg: o.seg || 96 }), p.at || [0, 0, 0]) : p.tube ? tube(p.tube, p.r, { seg: o.tseg || 18 }) : null))); }
+  function build(parts, o = {}) { const wr = parts.some((p) => p.uv === 'wrap');
+    return stand(merge(parts.map((p) => { const m = p.lathe ? move(lathe(p.lathe, { wall: p.wall ?? 0, seg: o.seg || 96, uv: p.uv }), p.at || [0, 0, 0]) : p.tube ? tube(p.tube, p.r, { seg: o.tseg || 18 }) : null;
+      if (m && wr && p.uv !== 'wrap') for (let i = 0; i < m.uv.length; i += 2) { m.uv[i] = 0.5; m.uv[i + 1] = 0.95; } return m; }))); }
 
   // ---- GLB (binary glTF 2.0): one mesh, one craft-pbr material, optional PNG maps { base, orm, normal } (Uint8Array). Returns an ArrayBuffer.
   function glb(m, mat, maps = {}, name = 'craft object') { const parts = [], views = [], pad4 = (n) => (n + 3) & ~3; let off = 0;
@@ -133,9 +135,10 @@
     dv.setUint32(20 + jl, off, true); dv.setUint32(24 + jl, 0x004e4942, true); let p = 28 + jl; for (const b of parts) { out.set(b, p); p += b.byteLength; } return out.buffer; }
 
   // ---- a three.js mesh of the same data (for previews: what you see is what the .glb holds)
-  function threeMesh(TH, m, mat) { const g = new TH.BufferGeometry(); g.setAttribute('position', new TH.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new TH.BufferAttribute(m.nor, 3)); g.setAttribute('uv', new TH.BufferAttribute(m.uv, 2)); g.setIndex(new TH.BufferAttribute(m.idx, 1));
+  function threeMesh(TH, m, mat, base) { const g = new TH.BufferGeometry(); g.setAttribute('position', new TH.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new TH.BufferAttribute(m.nor, 3)); g.setAttribute('uv', new TH.BufferAttribute(m.uv, 2)); g.setIndex(new TH.BufferAttribute(m.idx, 1));
     const pr = mat.pbrMetallicRoughness, c = pr.baseColorFactor, M = new (TH.MeshPhysicalMaterial || TH.MeshStandardMaterial)({ color: new TH.Color(c[0], c[1], c[2]), metalness: pr.metallicFactor, roughness: pr.roughnessFactor, side: TH.DoubleSide, transparent: c[3] < 1, opacity: c[3] });
-    const cc = mat.extensions && mat.extensions.KHR_materials_clearcoat; if (cc && 'clearcoat' in M) { M.clearcoat = cc.clearcoatFactor; M.clearcoatRoughness = cc.clearcoatRoughnessFactor; } return new TH.Mesh(g, M); }
+    const cc = mat.extensions && mat.extensions.KHR_materials_clearcoat; if (cc && 'clearcoat' in M) { M.clearcoat = cc.clearcoatFactor; M.clearcoatRoughness = cc.clearcoatRoughnessFactor; }
+    if (base) { const t = new TH.CanvasTexture(base); t.flipY = false; if ('colorSpace' in t) t.colorSpace = TH.SRGBColorSpace; t.wrapS = TH.RepeatWrapping; t.anisotropy = 8; M.map = t; } return new TH.Mesh(g, M); }
 
   window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, tube, move, merge, stand, build, glb, threeMesh };
 })();
