@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Books in 3D — ABDGCraft</title>
+<style>
+:root{--acc:#8b5cf6;--line:#e5e0d6}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 system-ui;background:#f6f4ef;color:#1f2937}
+header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#f5f0ff;border-bottom:3px solid var(--acc);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;color:#6d28d9}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.bar button,.bar select,.bar input{font:600 12px system-ui;height:28px;border:1px solid #d6d0c4;background:#fff;border-radius:6px;padding:0 8px;color:inherit}
+.bar button{cursor:pointer}.bar .sep{width:1px;height:22px;background:var(--line)}.bar label{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px}
+.card{background:#fff;border:2px solid transparent;border-radius:8px;padding:6px;cursor:pointer;box-shadow:0 1px 3px #0002}.card:hover{border-color:#c4b5fd}.card.on{border-color:var(--acc)}
+.card .pv{width:100%;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;background:#efece6;border-radius:4px;overflow:hidden}.card .pv img{max-width:92%;max-height:92%;box-shadow:2px 3px 8px #0004}
+.card b{display:block;font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{color:#6b7280}
+#big{position:sticky;bottom:0;background:#fff;border-top:3px solid var(--acc);padding:8px 12px;display:none;gap:12px;align-items:stretch;box-shadow:0 -4px 14px #0002;z-index:5}
+#big.on{display:flex}#v3{flex:none;width:min(560px,52vw);height:min(420px,46vh);background:linear-gradient(#f8f7f4,#e9e5dc);border:1px solid var(--line);border-radius:6px;position:relative}
+#v3 canvas{display:block;width:100%;height:100%}
+#side{display:flex;flex-direction:column;gap:6px;min-width:0}#side .row{display:flex;flex-wrap:wrap;gap:6px}
+#side button{font:600 12px system-ui;height:30px;border:1px solid #d6d0c4;background:#fff;border-radius:6px;padding:0 10px;cursor:pointer}#side button.pri{background:var(--acc);border-color:#6d28d9;color:#fff}
+#msg{font-size:12px;color:#374151;min-height:18px}#what{font-weight:700}#info{font-size:12px;color:#4b5563}
+</style>
+</head>
+<body class="abdg-railpad" data-abdg-bar="header">
+<header><h1 title="Book skins as real 3D books: boards, spine and page block, with the cover art wrapped on; save as a .glb for Blender, 3D viewers and printing">📘 Books in 3D</h1><a href="bookskins.html" title="The full Book skins generator (covers, spines and printable wraps with every setting)">Book skins ›</a></header>
+<div class="bar">
+  <label title="What kind of book">Kind <select id="kind"><option value="">all kinds</option><option value="book">Book (hardback)</option><option value="mini">Mini book</option><option value="mag">Magazine</option><option value="binder">Ring binder</option><option value="spiral">Spiral notebook</option><option value="note">Folded note</option></select></label>
+  <label title="Page count: sets how thick the book is (the spine grows with the pages)">Pages <input id="pages" type="number" min="8" max="1600" step="8" value="" placeholder="auto" style="width:70px"></label>
+  <span class="sep"></span>
+  <button id="again" title="A new set of books">🎲 New set</button>
+  <label title="How many to show">How many <select id="n"><option>12</option><option selected>24</option><option>48</option></select></label>
+</div>
+<div id="grid"></div>
+<div id="big"><div id="v3" title="Drag to turn the book, wheel to zoom"></div><div id="side">
+  <div id="what"></div><div id="info"></div><div id="msg"></div>
+  <div class="row">
+    <button class="pri" id="bGlb" title="Save this book as a 3D file (.glb, glTF 2.0, craft-pbr/1): boards, spine and page block with the cover picture inside the file">⬇ 3D book (.glb)</button>
+    <button id="bWrap" title="Save the flat cover wrap (back | spine | front) as an SVG in millimetres: the same picture that wraps the 3D book, ready to print">◇ Cover wrap (SVG)</button>
+    <button id="bTurn" title="Turn the book round to see the back">↻ Back</button>
+    <button id="bClose" title="Close (Esc)">✕</button>
+  </div>
+</div></div>
+<script src="abd-bookskin.js?v=20270101b3"></script>
+<script src="../shared/abdg-pbr.js?v=20270101f"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), BK = window.ABD_bookskin, PB = window.ABDG_pbr, KINDS = ['book', 'book', 'book', 'mini', 'mag', 'binder', 'spiral', 'note'];
+  let list = [], cur = -1, base = Math.floor(Math.random() * 1e5); const urls = [];
+  const opts = (it) => Object.assign({ kind: it.kind }, +$('pages').value ? { pages: +$('pages').value } : {});
+  const wrapOpts = (it) => Object.assign(opts(it), { view: 'wrap', turnIn: 0, bleed: 0 });
+  const img = (svg) => { const im = new Image(), u = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); urls.push(u); im.src = u; im.alt = ''; return im; };
+  // the engine names its material (r.mat); the craft-pbr material that matches it
+  const pbrOf = (m) => /leather|calf|morocco/i.test(m) ? 'leather' : /cloth|buckram/i.test(m) ? 'cloth' : /vinyl/i.test(m) ? 'plastic' : 'paper';
+
+  function draw() { urls.splice(0).forEach((u) => URL.revokeObjectURL(u)); const n = +$('n').value, k = $('kind').value, g = $('grid'); g.innerHTML = ''; list = [];
+    for (let i = 0; i < n; i++) { const seed = base + i * 7919, kind = k || KINDS[(seed >> 3) % KINDS.length], it = { seed, kind }, r = BK.render(Object.assign(opts(it), { view: 'front' }), seed, 'bf' + i), G = r.geom;
+      it.name = `${BK.KINDS[kind].l} · ${G.cover.w} × ${G.cover.h} mm`; it.sub = `${G.pages.count} pages · spine ${G.spine.w} mm · ${G.binding}`; list.push(it);
+      const c = document.createElement('div'); c.className = 'card'; c.title = it.name + ' · ' + it.sub + ' · click to see it in 3D'; const pv = document.createElement('div'); pv.className = 'pv'; pv.append(img(r.svg));
+      c.append(pv); c.insertAdjacentHTML('beforeend', `<b>📘 ${it.name}</b><small>${it.sub}</small>`); c.onclick = () => pick(i); g.append(c); } }
+
+  // the picture: the flat wrap (back | spine | front) on the top 90 %, then the board-edge colour (0.90–0.95) and page edges with leaf lines (0.95–1)
+  async function texture(it) { const r = BK.render(wrapOpts(it), it.seed, 'bw' + it.seed), G = r.geom, W = 2048, hA = Math.max(256, Math.min(4096, Math.round(W * G.outer.h / G.outer.w))), H = Math.round(hA / 0.9);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), u = URL.createObjectURL(new Blob([r.svg], { type: 'image/svg+xml' })), im = new Image();
+    try { await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('the cover did not draw')); im.src = u; }); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
+    g.drawImage(im, 0, 0, W, hA); const px = g.getImageData(W - 4, Math.round(hA / 2), 1, 1).data, edge = `rgb(${px[0]},${px[1]},${px[2]})`;
+    g.fillStyle = edge; g.fillRect(0, hA, W, Math.round(H * 0.95) - hA); const y0 = Math.round(H * 0.95); g.fillStyle = '#efe7d3'; g.fillRect(0, y0, W, H - y0);
+    const leaves = Math.min(512, Math.max(8, Math.round(G.pages.count / 2))); g.fillStyle = 'rgba(110,92,64,.28)'; for (let i = 0; i < leaves; i++) g.fillRect(Math.round((i + 0.5) / leaves * W), y0, 1, H - y0);
+    return { c, r, G }; }
+
+  // the solid: front and back boards, the spine, the page block set in by the squares (mm, Y up, spine on −x, front on +z)
+  function mesh(G) { const cw = G.cover.w, ch = G.cover.h, sw = Math.max(0.8, G.spine.w), bd = Math.max(0.15, Math.min(4, G.board || 0.3)), W = 2 * cw + G.spine.w, sq = G.board >= 1.5 ? 3 : 0.6;
+    const v = (y) => 0.9 * (ch / 2 - y) / ch, f0 = (cw + G.spine.w) / W;
+    const front = (f) => f === 'pz' ? (x, y) => [f0 + (x + cw / 2) / W, v(y)] : null, back = (f) => f === 'nz' ? (x, y) => [(cw / 2 - x) / W, v(y)] : null, spine = (f) => f === 'nx' ? (x, y, z) => [(cw + (z + sw / 2) / sw * G.spine.w) / W, v(y)] : null;
+    const pg = (f) => f === 'px' || f === 'py' || f === 'ny' ? (x, y, z) => [(z + sw / 2 - bd) / Math.max(0.01, sw - 2 * bd), 0.975] : null;
+    const parts = [PB.box(-cw / 2, cw / 2, -ch / 2, ch / 2, sw / 2 - bd, sw / 2, front, 0.925), PB.box(-cw / 2, cw / 2, -ch / 2, ch / 2, -sw / 2, -sw / 2 + bd, back, 0.925), PB.box(-cw / 2 - bd, -cw / 2, -ch / 2, ch / 2, -sw / 2, sw / 2, spine, 0.925)];
+    if (sw - 2 * bd > 0.3) parts.push(PB.box(-cw / 2, cw / 2 - sq, -ch / 2 + sq, ch / 2 - sq, -sw / 2 + bd, sw / 2 - bd, pg, 0.975));
+    return PB.stand(PB.merge(parts)); }
+
+  async function build(it) { const t = await texture(it), m = mesh(t.G), mn = t.r.mat || 'paper', mat = PB.material(pbrOf(mn), '#ffffff'); return { t, m, mat, mn }; }
+  const V = {}; let TH = null;
+  const loadJs = (src) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error(src + ' did not load')); document.head.append(e); });
+  async function show(it) { const box = $('v3'); if (!window.THREE || !THREE.OrbitControls) { $('msg').textContent = 'Loading the 3D viewer…'; await loadJs('../textures/three-wrap.js?v=20261228-t1'); } TH = THREE;
+    if (!V.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
+      const sc = new TH.Scene(), cam = new TH.PerspectiveCamera(30, 1, 0.001, 50), pm = new TH.PMREMGenerator(R); sc.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture;
+      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; Object.assign(V, { R, sc, cam, ctl }); const loop = () => { if ($('big').classList.contains('on')) { ctl.update(); R.render(sc, cam); } requestAnimationFrame(loop); }; loop(); }
+    const w = box.clientWidth, h = box.clientHeight; V.R.setSize(w, h); V.cam.aspect = w / h; V.cam.updateProjectionMatrix(); $('msg').textContent = 'Building the 3D book…';
+    const b = await build(it); if (V.mesh) { V.sc.remove(V.mesh); V.mesh.geometry.dispose(); if (V.mesh.material.map) V.mesh.material.map.dispose(); V.mesh.material.dispose(); }
+    V.mesh = PB.threeMesh(TH, b.m, b.mat, b.t.c); V.sc.add(V.mesh); V.b = b; b.it = it; const m = b.m, H = m.box[4] - m.box[1], z = Math.max(H, m.box[3] - m.box[0]);
+    V.ctl.target.set(0, H / 2, 0); V.cam.position.set(-z * 1.2, H * 0.75, z * 2.9); V.ctl.update(); V.z = z; V.H = H; $('bTurn').textContent = '↻ Back';
+    const G = b.t.G; $('info').textContent = `${G.cover.w} × ${G.cover.h} mm, spine ${G.spine.w} mm (${G.pages.count} pages, ${G.pages.gsm} gsm) · ${b.mn} → craft-pbr “${pbrOf(b.mn)}” · ${m.idx.length / 3} triangles · cover picture ${b.t.c.width} × ${b.t.c.height}`; $('msg').textContent = 'Drag to turn, wheel to zoom.'; }
+
+  function pick(i) { cur = i; document.querySelectorAll('.card').forEach((c, k) => c.classList.toggle('on', k === i)); $('big').classList.add('on'); $('what').textContent = '📘 ' + list[i].name; $('info').textContent = list[i].sub;
+    show(list[i]).catch((e) => { $('msg').textContent = '⚠ ' + e.message; }); }
+  const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const fname = (it) => `book-${it.kind}-${it.seed}`;
+  $('bGlb').onclick = async () => { if (cur < 0) return; const it = list[cur]; $('msg').textContent = 'Making the .glb…';
+    try { const b = V.b && V.b.it === it ? V.b : await build(it), png = new Uint8Array(await (await new Promise((ok) => b.t.c.toBlob(ok, 'image/png'))).arrayBuffer());
+      save(new Blob([PB.glb(b.m, b.mat, { base: png }, 'book ' + it.kind)], { type: 'model/gltf-binary' }), fname(it) + '.glb'); $('msg').textContent = 'Saved the 3D book.'; } catch (e) { $('msg').textContent = '⚠ ' + e.message; } };
+  $('bWrap').onclick = () => { if (cur < 0) return; const it = list[cur]; save(new Blob([BK.render(Object.assign(opts(it), { view: 'wrap' }), it.seed, 'bp' + it.seed).svg], { type: 'image/svg+xml' }), fname(it) + '-wrap.svg'); $('msg').textContent = 'Saved the cover wrap (with turn-ins and bleed for printing).'; };
+  $('bTurn').onclick = () => { if (!V.cam) return; const p = V.cam.position, t = V.ctl.target; V.cam.position.set(-(p.x - t.x) + t.x, p.y, -(p.z - t.z) + t.z); V.ctl.update(); $('bTurn').textContent = $('bTurn').textContent === '↻ Back' ? '↻ Front' : '↻ Back'; };
+  $('bClose').onclick = () => { $('big').classList.remove('on'); cur = -1; document.querySelectorAll('.card.on').forEach((c) => c.classList.remove('on')); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cur >= 0) $('bClose').click(); });
+  $('again').onclick = () => { base = Math.floor(Math.random() * 1e5); draw(); $('bClose').click(); };
+  ['kind', 'n', 'pages'].forEach((id) => $(id).addEventListener('change', () => { draw(); $('bClose').click(); }));
+  window.ABDG_SAVE = () => (cur >= 0 ? { svg: BK.render(Object.assign(opts(list[cur]), { view: 'wrap' }), list[cur].seed, 'bs').svg, name: fname(list[cur]) + '-wrap' } : null);
+  window.BOOKS3D = { list: () => list, pick, build: (i) => build(list[i]), mesh };
+  draw();
+})();
+</script>
+<script src="../shared/abdg-suite.js?v=20270101f"></script>
+</body>
+</html>

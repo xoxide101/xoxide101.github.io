@@ -116,6 +116,12 @@
     list.forEach((m) => { pos.set(m.pos, v * 3); nor.set(m.nor, v * 3); uv.set(m.uv, v * 2); for (let i = 0; i < m.idx.length; i++) idx[q + i] = m.idx[i] + v; v += m.pos.length / 3; q += m.idx.length; }); return withBox({ pos, nor, uv, idx }); }
   function stand(m) { return move(m, [0, -m.box[1] * 1000, 0]); }
   // build a whole object from a parts list: { lathe: [[y, r]...], wall, at: [x, y, z] } | { tube: [[x, y, z]...], r } (all mm)
+  // a box from x0..x1, y0..y1, z0..z1 (mm). uvf(face) → a function (x, y, z) → [u, v] to show part of a picture on that face, or null = the plain strip at v = plain (default 0.95). faces: 'px','nx','py','ny','pz','nz'
+  function box(x0, x1, y0, y1, z0, z1, uvf, plain = 0.95) { const k = 0.001, P = [], N = [], U = [], I = [];
+    const F = { px: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]], nx: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]], py: [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]],
+      ny: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]], pz: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]], nz: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]] };
+    Object.keys(F).forEach((f) => { const c = F[f], n = c[4], s0 = P.length / 3, g = uvf ? uvf(f) : null; for (let i = 0; i < 4; i++) { const q = c[i]; P.push(q[0] * k, q[1] * k, q[2] * k); N.push(n[0], n[1], n[2]); const uv = g ? g(q[0], q[1], q[2]) : [0.5, plain]; U.push(uv[0], uv[1]); } I.push(s0, s0 + 1, s0 + 2, s0, s0 + 2, s0 + 3); });
+    return withBox({ pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(I) }); }
   function build(parts, o = {}) { const wr = parts.some((p) => p.uv === 'wrap');
     return stand(merge(parts.map((p) => { const m = p.lathe ? move(lathe(p.lathe, { wall: p.wall ?? 0, seg: o.seg || 96, uv: p.uv }), p.at || [0, 0, 0]) : p.tube ? tube(p.tube, p.r, { seg: o.tseg || 18 }) : null;
       if (m && wr && p.uv !== 'wrap') for (let i = 0; i < m.uv.length; i += 2) { m.uv[i] = 0.5; m.uv[i + 1] = 0.95; } return m; }))); }
@@ -140,5 +146,5 @@
     const cc = mat.extensions && mat.extensions.KHR_materials_clearcoat; if (cc && 'clearcoat' in M) { M.clearcoat = cc.clearcoatFactor; M.clearcoatRoughness = cc.clearcoatRoughnessFactor; }
     if (base) { const t = new TH.CanvasTexture(base); t.flipY = false; if ('colorSpace' in t) t.colorSpace = TH.SRGBColorSpace; t.wrapS = TH.RepeatWrapping; t.anisotropy = 8; M.map = t; } return new TH.Mesh(g, M); }
 
-  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, tube, move, merge, stand, build, glb, threeMesh };
+  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, tube, box, move, merge, stand, build, glb, threeMesh };
 })();
