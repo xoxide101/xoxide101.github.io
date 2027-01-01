@@ -127,18 +127,26 @@
       if (m && wr && p.uv !== 'wrap') for (let i = 0; i < m.uv.length; i += 2) { m.uv[i] = 0.5; m.uv[i + 1] = 0.95; } return m; }))); }
 
   // ---- GLB (binary glTF 2.0): one mesh, one craft-pbr material, optional PNG maps { base, orm, normal } (Uint8Array). Returns an ArrayBuffer.
-  function glb(m, mat, maps = {}, name = 'craft object') { const parts = [], views = [], pad4 = (n) => (n + 3) & ~3; let off = 0;
+  // a .glb of one object, or of a scene: glbScene([{ mesh, mat, maps: { base, orm, normal } (PNG bytes), name }]) → one node, mesh and material per object (each its own pictures)
+  function glb(m, mat, maps = {}, name = 'craft object') { return glbScene([{ mesh: m, mat, maps, name }]); }
+  function glbScene(items, sceneName = 'craft scene') { const parts = [], views = [], pad4 = (n) => (n + 3) & ~3; let off = 0;
     const add = (arr, target) => { const b = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength); views.push(Object.assign({ buffer: 0, byteOffset: off, byteLength: b.byteLength }, target ? { target } : {})); parts.push(b); const p = pad4(b.byteLength) - b.byteLength; if (p) parts.push(new Uint8Array(p)); off += pad4(b.byteLength); return views.length - 1; };
-    const vP = add(m.pos, 34962), vN = add(m.nor, 34962), vU = add(m.uv, 34962), vI = add(m.idx, 34963), n = m.pos.length / 3;
-    const J = { asset: { version: '2.0', generator: 'Craft apps · craft-pbr/1' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name }],
-      accessors: [{ bufferView: vP, componentType: 5126, count: n, type: 'VEC3', min: m.box.slice(0, 3), max: m.box.slice(3) }, { bufferView: vN, componentType: 5126, count: n, type: 'VEC3' }, { bufferView: vU, componentType: 5126, count: n, type: 'VEC2' }, { bufferView: vI, componentType: 5125, count: m.idx.length, type: 'SCALAR' }],
-      meshes: [{ name, primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3, material: 0 }] }], materials: [JSON.parse(JSON.stringify(mat))], bufferViews: views, buffers: [] };
-    const tex = (png) => { const v = add(png); J.images = J.images || []; J.textures = J.textures || []; J.images.push({ bufferView: v, mimeType: 'image/png' }); J.textures.push({ source: J.images.length - 1, sampler: 0 }); J.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }]; return { index: J.textures.length - 1 }; };
-    const M0 = J.materials[0], pr = M0.pbrMetallicRoughness; if (maps.base) pr.baseColorTexture = tex(maps.base); if (maps.orm) { pr.metallicRoughnessTexture = tex(maps.orm); M0.occlusionTexture = tex(maps.orm); } if (maps.normal) M0.normalTexture = tex(maps.normal);
-    const ext = new Set(); if (M0.extensions) Object.keys(M0.extensions).forEach((e) => ext.add(e)); if (ext.size) J.extensionsUsed = [...ext];
-    J.buffers = [{ byteLength: off }]; let js = new TextEncoder().encode(JSON.stringify(J)); const jl = pad4(js.length), out = new Uint8Array(12 + 8 + jl + 8 + off), dv = new DataView(out.buffer);
+    const J = { asset: { version: '2.0', generator: 'Craft apps · craft-pbr/1' }, scene: 0, scenes: [{ name: sceneName, nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: views, buffers: [] }, ext = new Set();
+    const tex = (png) => { const v = add(png); J.images = J.images || []; J.textures = J.textures || []; J.images.push({ bufferView: v, mimeType: png[0] === 0xff && png[1] === 0xd8 ? 'image/jpeg' : 'image/png' });   /* PNG or JPEG bytes, told apart by their first bytes */ J.textures.push({ source: J.images.length - 1, sampler: 0 }); J.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }]; return { index: J.textures.length - 1 }; };
+    items.forEach((it, k) => { const m = it.mesh, n = m.pos.length / 3, a0 = J.accessors.length, maps = it.maps || {};
+      const vP = add(m.pos, 34962), vN = add(m.nor, 34962), vU = add(m.uv, 34962), vI = add(m.idx, 34963);
+      J.accessors.push({ bufferView: vP, componentType: 5126, count: n, type: 'VEC3', min: m.box.slice(0, 3), max: m.box.slice(3) }, { bufferView: vN, componentType: 5126, count: n, type: 'VEC3' }, { bufferView: vU, componentType: 5126, count: n, type: 'VEC2' }, { bufferView: vI, componentType: 5125, count: m.idx.length, type: 'SCALAR' });
+      const M0 = JSON.parse(JSON.stringify(it.mat)), pr = M0.pbrMetallicRoughness; if (maps.base) pr.baseColorTexture = tex(maps.base); if (maps.orm) { pr.metallicRoughnessTexture = tex(maps.orm); M0.occlusionTexture = tex(maps.orm); } if (maps.normal) M0.normalTexture = tex(maps.normal);
+      if (M0.extensions) Object.keys(M0.extensions).forEach((e) => ext.add(e)); J.materials.push(M0);
+      J.meshes.push({ name: it.name || 'object ' + (k + 1), primitives: [{ attributes: { POSITION: a0, NORMAL: a0 + 1, TEXCOORD_0: a0 + 2 }, indices: a0 + 3, material: k }] }); J.nodes.push({ mesh: k, name: it.name || 'object ' + (k + 1) }); J.scenes[0].nodes.push(k); });
+    if (ext.size) J.extensionsUsed = [...ext];
+    J.buffers = [{ byteLength: off }]; const js = new TextEncoder().encode(JSON.stringify(J)), jl = pad4(js.length), out = new Uint8Array(12 + 8 + jl + 8 + off), dv = new DataView(out.buffer);
     dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true); dv.setUint32(12, jl, true); dv.setUint32(16, 0x4e4f534a, true); out.set(js, 20); for (let i = 20 + js.length; i < 20 + jl; i++) out[i] = 0x20;
     dv.setUint32(20 + jl, off, true); dv.setUint32(24 + jl, 0x004e4942, true); let p = 28 + jl; for (const b of parts) { out.set(b, p); p += b.byteLength; } return out.buffer; }
+  // turn a mesh round an axis ('x' | 'y' | 'z') by deg (positions and normals), e.g. a book spine-out: turn(m, 'y', 90)
+  function turn(m, axis, deg) { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), P = Float32Array.from(m.pos), N = Float32Array.from(m.nor);
+    const rot = (A, i) => { const x = A[i], y = A[i + 1], z = A[i + 2]; if (axis === 'y') { A[i] = x * c + z * s; A[i + 2] = -x * s + z * c; } else if (axis === 'z') { A[i] = x * c - y * s; A[i + 1] = x * s + y * c; } else { A[i + 1] = y * c - z * s; A[i + 2] = y * s + z * c; } };
+    for (let i = 0; i < P.length; i += 3) { rot(P, i); rot(N, i); } return withBox({ pos: P, nor: N, uv: m.uv, idx: m.idx }); }
 
   // ---- a three.js mesh of the same data (for previews: what you see is what the .glb holds)
   function threeMesh(TH, m, mat, base) { const g = new TH.BufferGeometry(); g.setAttribute('position', new TH.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new TH.BufferAttribute(m.nor, 3)); g.setAttribute('uv', new TH.BufferAttribute(m.uv, 2)); g.setIndex(new TH.BufferAttribute(m.idx, 1));
@@ -146,5 +154,5 @@
     const cc = mat.extensions && mat.extensions.KHR_materials_clearcoat; if (cc && 'clearcoat' in M) { M.clearcoat = cc.clearcoatFactor; M.clearcoatRoughness = cc.clearcoatRoughnessFactor; }
     if (base) { const t = new TH.CanvasTexture(base); t.flipY = false; if ('colorSpace' in t) t.colorSpace = TH.SRGBColorSpace; t.wrapS = TH.RepeatWrapping; t.anisotropy = 8; M.map = t; } return new TH.Mesh(g, M); }
 
-  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, tube, box, move, merge, stand, build, glb, threeMesh };
+  window.ABDG_pbr = { standard: 'craft-pbr/1', set, files, json, gltf, maps: MAPS, normal, ao, orm, MATERIALS, material, lathe, tube, box, move, turn, merge, stand, build, glb, glbScene, threeMesh };
 })();

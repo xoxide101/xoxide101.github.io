@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D shelf — ABDGCraft</title>
+<style>
+:root{--acc:#b45309;--line:#e5e0d6}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 system-ui;background:#f6f4ef;color:#1f2937;display:flex;flex-direction:column;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#fdf3e7;border-bottom:3px solid var(--acc);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;white-space:nowrap}header a{font-size:12px;color:#92400e}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.bar button,.bar select,.bar input{font:600 12px system-ui;height:28px;border:1px solid #d6d0c4;background:#fff;border-radius:6px;padding:0 8px;color:inherit}
+.bar button{cursor:pointer}.bar button.pri{background:var(--acc);border-color:#92400e;color:#fff}.bar .sep{width:1px;height:22px;background:var(--line)}.bar label{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.bar input[type=number]{width:70px}
+#v3{flex:1;min-height:420px;position:relative;background:linear-gradient(#f8f7f4,#e4dfd4)}#v3 canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+#msg{padding:4px 12px;font-size:12px;color:#374151;background:#fff;border-top:1px solid var(--line);min-height:24px}
+</style>
+</head>
+<body class="abdg-railpad" data-abdg-bar="header">
+<header><h1 title="A bookshelf in 3D: generated books and pots at their real sizes on a wooden shelf; save the whole scene as one .glb">🪵 3D shelf</h1><a href="books3d.html" title="One book at a time, with its cover wrap">Books in 3D ›</a><a href="potskins.html" title="Pot skins: every pot setting, one pot in 3D">Pot skins ›</a></header>
+<div class="bar">
+  <label title="What goes on the shelf">Fill <select id="fill"><option value="mix">books and pots</option><option value="books">books only</option><option value="pots">pots only</option></select></label>
+  <label title="Shelf width inside, in mm">Width <input id="sw" type="number" min="300" max="2400" step="50" value="900"> mm</label>
+  <label title="Clear height between the shelf and the one above, in mm (books and pots taller than this stay off)">Height <input id="sh" type="number" min="150" max="600" step="10" value="300"> mm</label>
+  <label title="The wood of the shelf">Wood <select id="wood"><option value="#8a5a30">walnut</option><option value="#b98a55">oak</option><option value="#d9bf94">pine</option><option value="#4a2f1f">dark stained</option><option value="#f2efe8">painted white</option><option value="#2b2b2b">painted black</option></select></label>
+  <label title="Lay some books flat in a stack (as on a real shelf)"><input id="stack" type="checkbox" checked> Stacks</label>
+  <span class="sep"></span>
+  <button id="again" class="pri" title="A new shelf: new books and pots">🎲 New shelf</button>
+  <button id="bGlb" title="Save the whole shelf as one 3D file (.glb): every book and pot is its own object with its own picture and craft-pbr material">⬇ 3D shelf (.glb)</button>
+  <button id="bPng" title="Save this view as a PNG picture">🖼 Picture</button>
+</div>
+<div id="v3" title="Drag to turn, wheel to zoom, right-drag to slide"></div>
+<div id="msg"></div>
+<script src="abd-bookskin.js?v=20270101b3"></script>
+<script src="abd-potskin.js?v=20270101-p8"></script>
+<script src="../shared/abdg-pbr.js?v=20270101g"></script>
+<script src="../shared/abdg-obj3d.js?v=20270101g"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), PB = window.ABDG_pbr, OB = window.ABDG_obj3d, say = (t) => { $('msg').textContent = t; };
+  const rng = (seed) => { let s = (Math.abs(Math.round(seed)) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+  let seed = Math.floor(Math.random() * 1e6), items = [], busy = false; const V = {};
+  const BOOKS = ['book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'mini', 'mini', 'mag', 'binder'], POTFAM = [3, 1, 5, 6];
+
+  // lay out the shelf: books stand spine-out from the left (a stack now and then), pots between runs; everything at its real size, left to right until the width is full
+  async function make() { if (busy) return; busy = true; const R = rng(seed), W = +$('sw').value || 900, H = +$('sh').value || 300, D = 240, T = 18, fill = $('fill').value, wood = $('wood').value, out = [];
+    try { const woodMat = PB.material('wood staves', wood), gap = () => 0.6 + R() * 1.6;
+      out.push({ name: 'shelf', mesh: PB.merge([PB.box(-T, W + T, -T, 0, 0, D), PB.box(-T, W + T, H, H + T, 0, D), PB.box(-T, 0, -T, H + T, 0, D), PB.box(W, W + T, -T, H + T, 0, D), PB.box(0, W, 0, H, 0, 4)]), mat: woodMat });
+      let x = 6, n = 0, run = 0; const front = D - 6;
+      while (x < W - 20 && n < 80) { n++; const s = Math.floor(R() * 1e6), wantPot = fill === 'pots' || (fill === 'mix' && run > 4 && R() < 0.35);
+        say(`Building the shelf… ${out.length - 1} things`);
+        if (wantPot) { const o = { fam: POTFAM[Math.floor(R() * POTFAM.length)] }, r = ABD_potskin.render(o, s, 'sp' + s), pH = r.lathe[r.lathe.length - 1][0] - r.lathe[0][0];
+          if (pH > H - 12) continue; const b = await OB.pot(o, s, { r, wall: 3, px: 1024, seg: 64 }); let m = PB.stand(b.mesh); const w = (m.box[3] - m.box[0]) * 1000, d = (m.box[5] - m.box[2]) * 1000;
+          if (x + w > W - 4 || d > D - 8 || m.box[4] * 1000 > H - 4) { run = 0; if (x + w > W - 4 && fill !== 'pots') break; continue; }
+          m = PB.move(m, [x - m.box[0] * 1000, 0, front - 4 - d / 2 - (m.box[2] + m.box[5]) * 500]);   /* centred a little in from the front edge */ out.push({ name: 'pot ' + r.shape, mesh: m, mat: b.mat, tex: b.tex }); x += w + 8 + R() * 14; run = 0; continue; }
+        if (fill === 'pots') continue;
+        const kind = BOOKS[Math.floor(R() * BOOKS.length)], it = { kind, seed: s, pages: kind === 'mag' ? 48 + Math.floor(R() * 160) : 120 + Math.floor(R() * 700) };
+        const G = ABD_bookskin.geom(Object.assign({ view: 'wrap', turnIn: 0, bleed: 0 }, it)); if (G.cover.h > H - 6 && G.cover.w > H - 6) continue;
+        const flat = $('stack').checked && (G.cover.h > H - 6 || (run > 2 && R() < 0.12));
+        if (flat) { const k = 2 + Math.floor(R() * 3); let y = 0, wMax = 0;   // a stack of k books lying on their backs, spines out
+          for (let j = 0; j < k; j++) { const bi = { kind: 'book', seed: s + j * 31, pages: 120 + Math.floor(R() * 500) }, b = await OB.book(bi, { px: 1024 }); if (b.G.cover.h > W - x - 4) continue;
+            let m = PB.turn(PB.turn(b.mesh, 'y', 90), 'z', -90); m = PB.move(m, [x - m.box[0] * 1000 + (R() - 0.5) * 6, y - m.box[1] * 1000, front - m.box[5] * 1000 - R() * 6]); y = m.box[4] * 1000; if (y > H - 4) break;
+            wMax = Math.max(wMax, (m.box[3] - m.box[0]) * 1000); out.push({ name: 'book (lying)', mesh: m, mat: b.mat, tex: b.tex }); }
+          x += wMax + 10; run = 0; continue; }
+        if (G.cover.h > H - 6) continue; const b = await OB.book(it, { px: 1024 }); let m = PB.turn(b.mesh, 'y', 90); const w = (m.box[3] - m.box[0]) * 1000; if (x + w > W - 2) break;
+        m = PB.move(m, [x - m.box[0] * 1000, 0, front - m.box[5] * 1000 - R() * (kind === 'mini' ? 4 : 8)]); out.push({ name: ABD_bookskin.KINDS[kind].l, mesh: m, mat: b.mat, tex: b.tex }); x += w + gap(); run++; }
+      items = out; await show(W, H, D); say(`${out.length - 1} things on a ${W} × ${H} mm shelf · drag to turn, wheel to zoom · ⬇ saves it all as one .glb`);
+    } catch (e) { say('⚠ ' + e.message); } finally { busy = false; } }
+
+  const loadJs = (src) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error(src + ' did not load')); document.head.append(e); });
+  async function show(W, H, D) { const box = $('v3'); if (!window.THREE || !THREE.OrbitControls) await loadJs('../textures/three-wrap.js?v=20261228-t1'); const TH = THREE;
+    if (!V.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
+      const sc = new TH.Scene(), cam = new TH.PerspectiveCamera(32, 1, 0.005, 50), pm = new TH.PMREMGenerator(R); sc.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture;
+      const ctl = new TH.OrbitControls(cam, R.domElement); ctl.enableDamping = true; Object.assign(V, { R, sc, cam, ctl }); const fit = () => { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+      addEventListener('resize', fit); fit(); const loop = () => { ctl.update(); R.render(sc, cam); requestAnimationFrame(loop); }; loop(); }
+    if (V.group) { V.sc.remove(V.group); V.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+    V.group = new TH.Group(); items.forEach((it) => V.group.add(PB.threeMesh(TH, it.mesh, it.mat, it.tex))); V.sc.add(V.group);
+    const w = W / 1000, h = H / 1000; V.ctl.target.set(w / 2, h / 2, D / 2000); V.cam.position.set(w * 0.62, h * 0.9, D / 1000 + Math.max(w, h) * 1.25); V.ctl.update(); }
+
+  $('again').onclick = () => { seed = Math.floor(Math.random() * 1e6); make(); };
+  ['fill', 'sw', 'sh', 'wood', 'stack'].forEach((id) => $(id).addEventListener('change', make));
+  $('bGlb').onclick = async () => { if (!items.length || busy) return; say('Making the .glb…'); try { const list = [];
+      for (const it of items) list.push({ name: it.name, mesh: it.mesh, mat: it.mat, maps: it.tex ? { base: await OB.jpg(it.tex) } : {} });
+      const b = new Blob([PB.glbScene(list, 'shelf')], { type: 'model/gltf-binary' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `shelf-${seed}.glb`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      say(`Saved the shelf: ${list.length} objects, ${(b.size / 1048576).toFixed(1)} MB.`); } catch (e) { say('⚠ ' + e.message); } };
+  $('bPng').onclick = () => { if (!V.R) return; V.R.render(V.sc, V.cam); V.R.domElement.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `shelf-${seed}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'); };
+  window.ABDG_SAVE = () => { if (!V.R) return null; V.R.render(V.sc, V.cam); return V.R.domElement; };
+  window.SHELF3D = { make, items: () => items, seed: (s) => (s == null ? seed : (seed = s, make())) };
+  make();
+})();
+</script>
+<script src="../shared/abdg-suite.js?v=20270101g"></script>
+</body>
+</html>

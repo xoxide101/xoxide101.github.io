@@ -63,7 +63,8 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
 <script src="../shared/abdg-packin.js?v=20261227-i2"></script>
 <script src="../shared/abdg-adjust.js?v=20261227-a3"></script>
 <script src="abd-potskin.js?v=20270101-p8"></script>
-<script src="../shared/abdg-pbr.js?v=20270101d"></script>
+<script src="../shared/abdg-pbr.js?v=20270101g"></script>
+<script src="../shared/abdg-obj3d.js?v=20270101g"></script>
 <script>
 (function () {
   'use strict';
@@ -96,15 +97,9 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
     $('math').textContent = JSON.stringify({ seed: it.seed, recipe: it.o, math: it.res.geom }, null, 1); $('big').scrollIntoView({ block: 'nearest' }); if ($('p3d').style.display === 'block') show3d(i); }
   // 3D: the same pot as a real solid (craft-pbr/1): a lathe of its profile with the standard material. The preview draws the exact data the .glb holds.
   const P3 = {}, loadJs = (src) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error('could not load ' + src)); document.head.append(e); });
-  // the painted pattern on the 3D pot: the engine draws the front half laid flat (o.unwrap); two copies go round the pot, a plain strip below colours the inside, lid and handles
-  async function potTex(i) { const it = list[i], u = K.render(Object.assign({}, it.o, { unwrap: 1 }), it.seed, 'u3' + i); if (!u || !u.tex) return null;
-    const W = 2048, hArt = Math.max(256, Math.min(2048, Math.round(W * u.height / u.circ))), H = Math.round(hArt / 0.9), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    const url = URL.createObjectURL(new Blob([u.tex], { type: 'image/svg+xml' })), im = new Image(); try { await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('the pattern picture did not draw')); im.src = url; }); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
-    g.fillStyle = u.colour; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, W / 2, hArt); g.drawImage(im, W / 2, 0, W / 2, hArt); return c; }
-  async function pot3d(i) { const it = list[i], r = it.res && it.res.lathe ? it.res : K.render(it.o, it.seed, 'g3' + i), wall = Math.max(0, +$('wall3').value || 0), tex = $('pt3').checked ? await potTex(i).catch(() => null) : null;
-    const parts = [{ lathe: r.lathe, wall, uv: tex ? 'wrap' : undefined }].concat(S.body3d ? [] : r.parts3d || []), mat = ABDG_pbr.material(r.mat, r.colour);
-    if (tex) { const f = mat.pbrMetallicRoughness.baseColorFactor; mat.pbrMetallicRoughness.baseColorFactor = [1, 1, 1, f[3]]; }   /* glTF multiplies the picture by the factor: white keeps its colours */
-    return { r, m: ABDG_pbr.build(parts, { seg: 128 }), mat, tex }; }
+  // the 3D pot and its painted pattern come from the shared builder (shared/abdg-obj3d.js), the same one the 3D shelf uses
+  async function pot3d(i) { const it = list[i], r = it.res && it.res.lathe ? it.res : K.render(it.o, it.seed, 'g3' + i);
+    const b = await ABDG_obj3d.pot(it.o, it.seed, { r, wall: Math.max(0, +$('wall3').value || 0), pattern: $('pt3').checked, bodyOnly: !!S.body3d }); return { r, m: b.mesh, mat: b.mat, tex: b.tex }; }
   async function show3d(i) { const box = $('p3d'); box.style.display = 'block'; $('b3d').textContent = '🧊 Hide 3D';
     if (!window.THREE || !THREE.OrbitControls) { $('p3i').textContent = 'Loading the 3D viewer…'; try { await loadJs('../textures/three-wrap.js?v=20261228-t1'); } catch (e) { $('p3i').textContent = '3D viewer could not load: ' + e.message; return; } }
     const TH = THREE; if (!P3.R) { const R = new TH.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = TH.ACESFilmicToneMapping; box.append(R.domElement);
@@ -151,5 +146,5 @@ small.hint{color:#8a93a3;display:block;margin:2px 0}
   draw();
 })();
 </script>
-<script src="../shared/abdg-suite.js?v=20270101f"></script>
+<script src="../shared/abdg-suite.js?v=20270101g"></script>
 </body></html>
