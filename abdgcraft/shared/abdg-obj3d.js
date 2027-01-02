@@ -12,6 +12,15 @@
 
   // —— books (engine: abd-bookskin.js, read as is): the wrap back | spine | front with no turn-ins or bleed is exactly the three outer faces
   const pbrOf = (m) => /leather|calf|morocco/i.test(m) ? 'leather' : /cloth|buckram/i.test(m) ? 'cloth' : /vinyl/i.test(m) ? 'plastic' : 'paper';
+  // paperbacks (2027-01-01): one printed card cover (back, spine, front in one piece, no hinge), perfect bound, trimmed flush with the pages (no squares); pocket 108 × 175 or trade 152 × 229 mm
+  const isPaperback = (it) => !!(it && it.pb);
+  /* common paperback trims (mm): pocket and trade novels, then the usual computer-book sizes (7 × 9.19 in, 7 × 9.25 in, 7.38 × 9.25 in, 7.5 × 9.25 in, 7 × 10 in, 8 × 10 in) */
+  const PB_SIZES = { pocket: [108, 175, 'Pocket 108 × 175'], trade: [152, 229, 'Trade 152 × 229'], it178: [178, 233, 'Computer book 178 × 233'], it178b: [178, 235, 'Computer book 178 × 235'], it187: [187, 235, 'Computer book 187 × 235'],
+    it191: [191, 235, 'Computer book 191 × 235'], it254: [178, 254, 'Computer book 178 × 254'], it203: [203, 254, 'Workbook 203 × 254'] };
+  const PB_MIX = ['pocket', 'trade', 'it191', 'it191', 'it178', 'it187', 'it178b', 'it254', 'it203'];
+  const paperback = (seed, pages, size) => { const k = PB_SIZES[size] ? size : PB_MIX[seed % PB_MIX.length], z = PB_SIZES[k], tech = /^it/.test(k);
+    return { kind: 'mag', pb: true, pbSize: k, seed, pages: pages || (tech ? 280 + (seed % 560) : 180 + (seed % 420)), o: { bind: 'perfect', hinge: 0, w: z[0], h: z[1] } }; };
+  const label = (it) => (isPaperback(it) ? 'Paperback' : ((window.ABD_bookskin && ABD_bookskin.KINDS[it.kind]) || { l: 'Book' }).l);
   const bookOpts = (it) => Object.assign({ kind: it.kind || 'book' }, it.pages ? { pages: it.pages } : {}, it.o || {});
   async function bookTex(it, px = 2048) { const BK = window.ABD_bookskin; if (!BK) throw new Error('the book engine (abd-bookskin.js) is not loaded');
     const r = BK.render(Object.assign(bookOpts(it), { view: 'wrap', turnIn: 0, bleed: 0 }), it.seed, 'bw' + it.seed), G = r.geom, W = px, hA = Math.max(128, Math.min(4096, Math.round(W * G.outer.h / G.outer.w))), H = Math.round(hA / 0.9);
@@ -21,7 +30,7 @@
     for (let i = 0; i < leaves; i++) g.fillRect(Math.round((i + 0.5) / leaves * W), y0, 1, H - y0);
     return { c, r, G }; }
   // the solid: front and back boards, the spine, the page block set in by the squares (spine on −x, front cover facing +z)
-  function bookMesh(G) { const B = PB(), cw = G.cover.w, ch = G.cover.h, sw = Math.max(0.8, G.spine.w), bd = Math.max(0.15, Math.min(4, G.board || 0.3)), W = 2 * cw + G.spine.w, sq = G.board >= 1.5 ? 3 : 0.6;
+  function bookMesh(G) { const B = PB(), cw = G.cover.w, ch = G.cover.h, sw = Math.max(0.8, G.spine.w), bd = G.binding === 'perfect' ? Math.max(0.3, G.board || 0) : Math.max(0.15, Math.min(4, G.board || 0.3)),   /* a paperback cover is ~0.3 mm card */ W = 2 * cw + G.spine.w, sq = G.binding === 'case' || G.binding === 'ring' ? 3 : 0;   /* hardcovers: boards stand out past the pages by the squares; paperbacks, magazines, notebooks: trimmed flush, square all round */
     const v = (y) => 0.9 * (ch / 2 - y) / ch, f0 = (cw + G.spine.w) / W;
     const front = (f) => f === 'pz' ? (x, y) => [f0 + (x + cw / 2) / W, v(y)] : null, back = (f) => f === 'nz' ? (x, y) => [(cw / 2 - x) / W, v(y)] : null, spine = (f) => f === 'nx' ? (x, y, z) => [(cw + (z + sw / 2) / sw * G.spine.w) / W, v(y)] : null;
     const pg = (f) => f === 'px' || f === 'py' || f === 'ny' ? (x, y, z) => [(z + sw / 2 - bd) / Math.max(0.01, sw - 2 * bd), 0.975] : null;
@@ -182,5 +191,5 @@
 
 
   Object.assign(CONTENTS, GROW);
-  window.ABDG_obj3d = { book, bookTex, bookMesh, pot, potTex, plant, grow, contents, CONTENTS, GROW, png, jpg, image, pbrOf };
+  window.ABDG_obj3d = { book, bookTex, bookMesh, paperback, isPaperback, label, PB_SIZES, pot, potTex, plant, grow, contents, CONTENTS, GROW, png, jpg, image, pbrOf };
 })();
