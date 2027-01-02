@@ -9,21 +9,27 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg', el = (t, a = {}, txt) => { const e = document.createElement(t); Object.assign(e, a); if (txt != null) e.textContent = txt; return e; };
   let css = false; function style() { if (css) return; css = true; document.head.append(el('style', { textContent: `
-.v3t{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.v3t .dial{display:inline-flex;align-items:center;gap:3px;font:600 12px system-ui;user-select:none}.v3t .dial svg{cursor:grab;touch-action:none}.v3t .dial b{font:600 11px system-ui;min-width:32px;color:#6b7280}
+.v3t{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.v3t .dial{display:inline-flex;align-items:center;gap:3px;font:600 12px system-ui;user-select:none}.v3t .dial svg{cursor:grab;touch-action:none}.v3t .dial svg:focus{outline:2px solid #f59e0b;border-radius:50%}.v3t .dial input{width:46px;height:22px;font:600 11px system-ui;border:1px solid #e5e0d6;border-radius:5px;padding:0 3px;color:#6b7280;-moz-appearance:textfield}.v3t .dial input::-webkit-inner-spin-button{opacity:.5}.v3t .dial .deg{font:600 11px system-ui;color:#6b7280;margin-left:-2px}.v3t .dial .z0{height:20px;min-width:20px;padding:0 3px;font:700 12px system-ui;border:1px solid #e5e0d6;border-radius:5px;background:#fff;color:#b45309;cursor:pointer}
 .v3t label{display:inline-flex;align-items:center;gap:4px;font:600 12px system-ui}.v3t select,.v3t button{font:600 12px system-ui;height:28px;border:1px solid #d6d0c4;background:#fff;border-radius:6px;padding:0 8px;color:inherit;cursor:pointer}
 .v3t .pop{position:relative}.v3t .pan{position:absolute;z-index:8000;top:32px;left:0;background:#fff;border:1px solid #d6d0c4;border-radius:8px;box-shadow:0 8px 24px #0003;padding:8px 10px;display:none;min-width:250px}
 .v3t .pan.on{display:block}.v3t .pan label{display:grid;grid-template-columns:96px 1fr 38px;gap:6px;margin:4px 0;font-weight:600}.v3t .pan input[type=range]{width:100%}.v3t .pan output{font:600 11px system-ui;color:#6b7280;text-align:right}` })); }
 
   // a little round dial: drag round it or wheel; 0 at the top (zero-centred); double-click snaps back to 0
-  function dial(host, label, tip, min, max, onInput) { style(); const w = el('span', { className: 'dial', title: tip }, label), sv = document.createElementNS(NS, 'svg'), out = el('b');
-    sv.setAttribute('width', 30); sv.setAttribute('height', 30); sv.setAttribute('viewBox', '-15 -15 30 30');
+  // a little round dial: drag round it (Shift+drag = fine), wheel = 1° (Shift = 10°), arrow keys when clicked, type the number, ⟲ = back to 0; 0 at the top (zero-centred)
+  function dial(host, label, tip, min, max, onInput) { style(); const w = el('span', { className: 'dial', title: tip + ' · Shift+drag = fine · wheel = 1° (Shift = 10°) · click it, then ← → · type a number · ⟲ = 0' }, label), sv = document.createElementNS(NS, 'svg'),
+      out = el('input', { type: 'number', min, max, step: 'any', title: 'Type the angle (decimals allowed) and press Enter' }), zero = el('button', { type: 'button', className: 'z0', title: 'Back to 0' }, '⟲');
+    sv.setAttribute('width', 30); sv.setAttribute('height', 30); sv.setAttribute('viewBox', '-15 -15 30 30'); sv.setAttribute('tabindex', '0');
     sv.innerHTML = '<circle r="13" fill="#fff" stroke="#b45309" stroke-width="1.5"/><circle r="9.5" fill="#fdf3e7" stroke="#e5e0d6"/><line y1="-14.5" y2="-12" stroke="#92400e" stroke-width="1.5"/><line class="p" y1="-2" y2="-10" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/><circle r="2" fill="#b45309"/>';
-    w.append(sv, out); host.append(w); let v = 0; const span = 150, M = Math.max(Math.abs(min), Math.abs(max)), p = sv.querySelector('.p');
-    const set = (x, fire) => { v = Math.max(min, Math.min(max, Math.round(x))); p.setAttribute('transform', `rotate(${(v / M) * span})`); out.textContent = (v > 0 ? '+' : '') + v + '°'; if (fire) onInput(v); };
+    w.append(sv, out, el('span', { className: 'deg' }, '°'), zero); host.append(w); let v = 0; const span = 150, M = Math.max(Math.abs(min), Math.abs(max)), p = sv.querySelector('.p');
+    const set = (x, fire) => { v = Math.max(min, Math.min(max, Math.round(x * 10) / 10)); p.setAttribute('transform', `rotate(${(v / M) * span})`); if (document.activeElement !== out) out.value = v; zero.style.visibility = v ? 'visible' : 'hidden'; if (fire) onInput(v); };
     const fromPt = (e) => { const r = sv.getBoundingClientRect(), a = Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI; return Math.max(-span, Math.min(span, a)) / span * M; };
-    sv.addEventListener('pointerdown', (e) => { sv.setPointerCapture(e.pointerId); set(fromPt(e), true); sv.onpointermove = (m) => set(fromPt(m), true); });
-    sv.addEventListener('pointerup', () => { sv.onpointermove = null; }); sv.addEventListener('dblclick', () => set(0, true));
-    sv.addEventListener('wheel', (e) => { e.preventDefault(); set(v + (e.deltaY < 0 ? 5 : -5), true); }, { passive: false }); set(0, false); return { set, get: () => v }; }
+    sv.addEventListener('pointerdown', (e) => { sv.setPointerCapture(e.pointerId); sv.focus(); if (e.shiftKey) { const x0 = e.clientX, y0 = e.clientY, v0 = v; sv.onpointermove = (m) => set(v0 + ((m.clientX - x0) - (m.clientY - y0)) * 0.1, true); return; }   /* fine: 0.1° per pixel */
+      set(fromPt(e), true); sv.onpointermove = (m) => set(fromPt(m), true); });
+    sv.addEventListener('pointerup', () => { sv.onpointermove = null; }); sv.addEventListener('dblclick', () => set(0, true)); zero.onclick = () => set(0, true);
+    sv.addEventListener('wheel', (e) => { e.preventDefault(); set(v + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 10 : 1), true); }, { passive: false });
+    sv.addEventListener('keydown', (e) => { const st = e.shiftKey ? 10 : e.altKey ? 0.1 : 1, K = e.key; const d = K === 'ArrowRight' || K === 'ArrowUp' ? st : K === 'ArrowLeft' || K === 'ArrowDown' ? -st : null; if (d != null) { e.preventDefault(); e.stopPropagation(); set(v + d, true); } else if (K === 'Home' || K === '0') { e.preventDefault(); e.stopPropagation(); set(0, true); } });
+    out.addEventListener('change', () => set(+out.value || 0, true)); out.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { set(+out.value || 0, true); out.blur(); } }); out.addEventListener('blur', () => { out.value = v; });
+    set(0, false); return { set, get: () => v }; }
 
   // a zero-centred slider row (0 in the middle = normal); double-click = 0
   function slider(host, label, tip, onInput) { const l = el('label', { title: tip + ' · 0 = normal · double-click = back to 0' }, label), r = el('input', { type: 'range', min: -100, max: 100, value: 0 }), o = el('output', {}, '0');
