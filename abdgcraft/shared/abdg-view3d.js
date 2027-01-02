@@ -43,6 +43,9 @@
     [['soft', 'soft'], ['#ffffff', 'white'], ['#111111', 'black'], ['none', 'see-through'], ['custom', 'colour…']].forEach(([v, t]) => bg.append(el('option', { value: v }, t))); const bgl = el('label', {}, 'Background '); bgl.append(bg, bgc); wrap.append(bgl);
     [bg, bgc].forEach((x) => x.addEventListener('input', () => apply()));
     // ✨ Light: how the light blends: brightness, warm or cool, shadow strength, softness
+    // ☀ Brightness right in the bar (zero-centred: − darker, + lighter; double-click = 0); same value as ✨ Light › Light
+    const brl = el('label', { title: 'Brightness: darker (−) or lighter (+) · 0 = normal · double-click = back to 0' }, '☀ '), BR = el('input', { type: 'range', min: -100, max: 100, value: 0 }), BRo = el('output', {}, '0'); BR.style.width = '90px'; BRo.style.cssText = 'font:600 11px system-ui;color:#6b7280;min-width:28px';
+    brl.append(BR, BRo); wrap.append(brl); BR.addEventListener('input', () => { SL.light.set(+BR.value); apply(); }); BR.addEventListener('dblclick', () => { BR.value = 0; SL.light.set(0); apply(); });
     const pop = el('span', { className: 'pop' }), lb = el('button', { type: 'button', title: 'Light: brightness, warm or cool light, shadow strength and softness (how the light blends)' }, '✨ Light'), pan = el('div', { className: 'pan' }); pop.append(lb, pan); wrap.append(pop);
     lb.onclick = (e) => { e.stopPropagation(); pan.classList.toggle('on'); }; document.addEventListener('pointerdown', (e) => { if (!pop.contains(e.target)) pan.classList.remove('on'); });
     const SL = { light: slider(pan, 'Light', 'Brighter or darker', () => apply()), warm: slider(pan, 'Warmth', 'Warm (sunny, +) or cool (daylight blue, −) light', () => apply()), dark: slider(pan, 'Shadow strength', 'Darker or lighter shadows', () => apply()), soft: slider(pan, 'Softness', 'Soft, blurry shadow edges (+) or crisp ones (−)', () => apply()) };
@@ -52,7 +55,7 @@
       const az = (-25 + DS.get()) * Math.PI / 180, rr = s * 0.9 + 0.5; sun.castShadow = on; sun.position.set(c[0] + Math.sin(az) * rr, b[4] + s * 0.6 + 0.6, c[2] + Math.cos(az) * rr); sun.target.position.set(c[0], c[1], c[2]);
       const cm = sun.shadow.camera, q = s * 0.9 + 0.1; cm.left = -q; cm.right = q; cm.top = q; cm.bottom = -q; cm.near = 0.02; cm.far = rr * 3 + s * 3; cm.updateProjectionMatrix();
       const w = SL.warm.get() / 100; sun.color.copy(w >= 0 ? mix(new TH.Color('#ffffff'), new TH.Color('#ffc078'), w) : mix(new TH.Color('#ffffff'), new TH.Color('#b9d2ff'), -w));
-      R.toneMappingExposure = Math.pow(2, SL.light.get() / 100); const d = SL.dark.get(); sun.intensity = 0.9 * (1 + d / 250); floor.material.opacity = Math.max(0, Math.min(0.85, 0.22 * Math.pow(2, d / 55)));
+      R.toneMappingExposure = 0.8 * Math.pow(2, SL.light.get() / 50);   /* 0 = a touch darker than before (the room light washed wood out); ±100 = ±2 stops */ if (BR.value != SL.light.get()) { BR.value = SL.light.get(); } BRo.textContent = (SL.light.get() > 0 ? '+' : '') + SL.light.get(); if (sc.environment) sc.environmentIntensity = Math.max(0.2, 1 + SL.light.get() / 200); const d = SL.dark.get(); sun.intensity = 0.9 * (1 + d / 250); floor.material.opacity = Math.max(0, Math.min(0.85, 0.22 * Math.pow(2, d / 55)));
       sun.shadow.normalBias = s * 0.003; sun.shadow.bias = -0.0002;   /* bias scaled to the thing: a fixed 20 mm lifted the floor above a low dish’s foot and cut a hole in its shadow */
       sun.shadow.radius = Math.max(0.5, 2.5 * Math.pow(2, SL.soft.get() / 35)); sun.shadow.blurSamples = 16;
       floor.visible = on; floor.position.set(c[0], opt.floorY ? opt.floorY() : b[1], c[2]); sc.traverse((o) => { if (o.isMesh && o !== floor && o.userData.v3cast !== false) { o.castShadow = on; o.receiveShadow = on; } });
